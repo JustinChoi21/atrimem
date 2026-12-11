@@ -1,0 +1,11 @@
+AtriMem
+Copyright 2026 Justin Choi
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+"AtriMem" is the project's name; the license does not grant permission to use
+it as a trade name or trademark beyond what section 6 of the license allows.
+
+This repository does not bundle third-party source code, fonts or images.
+The quick-note home-screen icons (atrium/app/web/static/capture-icon-*.png)
+are drawn by ops/gen_capture_icons.py in this repository.
+Dependencies are installed from PyPI under their own licenses (see uv.lock).

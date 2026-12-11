@@ -1,0 +1,24 @@
+{# SCR-091 Accept invite — also the reset link. `link` is None when the link is used, replaced,
+   expired or its member is not active: then only "ask your admin" shows. #}
+{% extends "_auth.html" %}
+{% block title %}{{ t('auth.' ~ link.purpose.value ~ '.title') if link else t('auth.invite.expired_title') }}{% endblock %}
+{% block card %}
+{% if link %}
+{% set kind = link.purpose.value %}
+<h1>{{ t('auth.' ~ kind ~ '.title') }}</h1>
+<p class="auth-lead">{{ t('auth.' ~ kind ~ '.lead', name=link.member.name) }}</p>
+{% if error %}<p class="notice notice-err" role="alert">{{ t(error, min=min_length) }}</p>{% endif %}
+<form class="auth-form" method="post" action="{{ action }}">
+  <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+  <input type="hidden" name="lang" value="{{ locale }}">
+  <input type="email" name="email" value="{{ link.member.email or '' }}" autocomplete="username" hidden readonly>
+  <label>{{ t('auth.new_password') }}<input type="password" name="password" autocomplete="new-password" minlength="{{ min_length }}" required autofocus></label>
+  <label>{{ t('auth.confirm_password') }}<input type="password" name="confirm" autocomplete="new-password" minlength="{{ min_length }}" required></label>
+  <p class="auth-hint">{{ t('auth.password_rule', min=min_length) }}</p>
+  <button class="btn btn-primary" type="submit">{{ t('auth.set_password') }}</button>
+</form>
+{% else %}
+<h1>{{ t('auth.invite.expired_title') }}</h1>
+<p class="auth-lead">{{ t('auth.invite.expired_body') }}</p>
+{% endif %}
+{% endblock %}

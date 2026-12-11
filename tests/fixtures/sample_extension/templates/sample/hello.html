@@ -1,0 +1,7 @@
+{# The sample extension's screen (#148) — drawn in the core's shell, labels from its own catalog. #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+{{ ui.page_head('sample.hello.title') }}
+<p class="sample-greeting">{{ t('sample.hello.line', name=name, count=people) }}</p>
+{% endblock %}

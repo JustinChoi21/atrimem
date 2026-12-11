@@ -1,0 +1,1438 @@
+# Korean text of the demo workspace (#190). Every person, shop, book and figure here is invented.
+# The format is described in ops/demo/content.py. `[<area>.<key>]` is a page of that area.
+
+[workspace]
+company = "종이등 베이커리"
+owner = "윤서진"
+instructions = "종이등 베이커리 주인 윤서진의 기록입니다. 한국어로 짧게 쓰고, 새 페이지를 만들기 전에 먼저 검색해 주세요."
+date = "{m}/{d}({w})"
+weekdays = ["월", "화", "수", "목", "금", "토", "일"]
+contents = "이 안에 있는 것"
+see = "같이 보기"
+
+# -- people -----------------------------------------------------------------------------------------
+
+[people]
+jiho = ["박지호", "매장 매니저", "평일 오픈 담당. 포스 정산도 같이 본다."]
+sua = ["남수아", "주말 제빵사", "토·일 새벽 4시 출근. 크루아상 성형이 제일 깔끔하다."]
+daniel = ["다니엘 러스컴", "바리스타", "커피 메뉴와 원두 재고 담당."]
+minkyung = ["오민경", "케이크 디자이너(프리랜서)", "홀케이크 도안. 최소 5일 전에 부탁해야 한다."]
+wendell = ["웬델 애시그로브", "밀브룩 제분 영업", "강력분·통밀. 전화보다 메일 답이 빠르다."]
+lina = ["리나 카스텔", "카스텔 유제품", "버터·생크림. 화·금 배송."]
+theo = ["테오 마르쉬", "언덕길 로스터스 대표", "하우스 블렌드 원두. 샘플을 잘 챙겨 준다."]
+harper = ["하퍼 퀼런", "건물 관리인", "1호점 건물. 간판·배관은 이분께 먼저."]
+yejin = ["도예진", "회계사", "분기 세금과 급여 신고."]
+owen = ["오언 탈벗", "오븐 수리 기사", "데크 오븐 전문. 당일 방문은 오전 7시 전에 연락."]
+carla = ["카를라 벤튼", "북쪽창 카페 대표", "도매 거래처. 스콘과 식빵을 주 3회 가져간다."]
+junseo = ["문준서", "마을 도서관 행사 담당", "월례 행사 간식 단체 주문."]
+emi = ["에미 와타리", "도예 공방 운영", "선물세트에 들어가는 작은 접시를 같이 만든다."]
+priya = ["프리야 낸든", "꽃집 주인", "옆 가게. 케이크 장식 꽃을 부탁하는 사이."]
+nolan = ["놀란 피어스", "토요 파머스 마켓 운영", "부스 배정과 전기 사용 신청."]
+felix = ["펠릭스 오톨런", "상가 중개인", "2호점 자리 같이 보는 중."]
+misook = ["조미숙", "독서 모임 지기", "매달 둘째 수요일 모임."]
+seoyeon = ["윤서림", "동생", "여행 계획은 늘 서림이가 먼저 꺼낸다."]
+dohyun = ["강도현", "남편", "주말 배달과 선반 만들기 담당."]
+
+# -- areas (top pages) ------------------------------------------------------------------------------
+
+[areas.shop]
+title = "가게 운영"
+summary = "매일 문을 열고 닫는 데 필요한 것 전부"
+body = ["매장 일은 여기부터 본다. 새로 온 사람에게도 이 페이지를 먼저 보여 준다."]
+
+[areas.recipes]
+title = "레시피 노트"
+summary = "배합표, 실험 기록, 실패한 이유"
+body = ["배합은 전부 밀가루 100 기준 비율로 적는다. 바꿀 때는 왜 바꿨는지 한 줄이라도 남기기."]
+
+[areas.orders]
+title = "손님과 주문"
+summary = "단체 주문, 도매, 손님 반응"
+body = ["손님이 한 말은 잊기 전에 적는다. 주문은 날짜, 수량, 받는 사람 이 세 가지부터."]
+
+[areas.partners]
+title = "거래처와 돈"
+summary = "공급처 조건, 원가, 세금 일정"
+body = ["거래 조건이 바뀌면 바로 고친다. 지난 단가는 지우지 말고 아래에 남겨 둔다."]
+
+[areas.projects]
+title = "프로젝트"
+summary = "2호점, 선물세트, 주방 바꾸기"
+body = ["한 번에 세 개까지만. 넷째가 생기면 하나는 멈춘다."]
+
+[areas.marketing]
+title = "홍보"
+summary = "사진, 글, 이벤트와 그 결과"
+body = ["거창한 광고보다 동네 사람이 한 번 더 오게 하는 일에 시간을 쓴다."]
+
+[areas.personal]
+title = "나와 가족"
+summary = "건강, 집안일, 가족 일정"
+body = ["가게 말고 나머지 절반. 일요일 저녁에 한 번씩 훑어본다."]
+
+[areas.learning]
+title = "읽고 배운 것"
+summary = "책 메모, 영어 표현, AI 쓰는 법"
+body = ["다 읽지 않아도 적는다. 한 권에 한 줄이면 충분하다."]
+
+[areas.travel]
+title = "여행"
+summary = "다녀온 곳, 가고 싶은 곳, 짐 목록"
+body = ["일 년에 두 번은 가게 문을 닫고 떠나기로 했다."]
+
+[areas.inbox]
+title = "받은 메모함"
+summary = "휴대폰에서 바로 던져 넣은 메모"
+body = ["정리는 나중에. 일주일에 한 번 제자리로 옮긴다."]
+
+# -- shop -------------------------------------------------------------------------------------------
+
+[shop.sales-log]
+kind = "log"
+title = "매출 일지"
+summary = "하루 매출과 손님 수, 그날의 특이점 한 줄"
+body = ["마감 정산이 끝나면 포스 숫자를 Claude에게 불러 주고 한 줄씩 남긴다. 월요일은 쉬는 날."]
+log = { times = 40, every = 1, hour = 18, by = "Claude", closed = 0, line = "손님 {n}명, 매출 ${amount}. {pick}", n = [58, 96], per = [10.8, 13.4], weekend = 1.4, pick = ["크루아상 오전에 품절", "비 와서 오후가 조용했다", "식빵이 평소보다 빨리 나감", "커피만 사 가는 손님이 많았음", "단체 주문 한 건 포함", "소금빵 두 번 구움", "오후 세 시 이후 한산", "스콘 여섯 개 남아서 직원 나눔", "처음 온 손님이 많았다", "케이크 예약 두 건"] }
+
+[shop.open-check]
+kind = "guide"
+title = "오픈 체크리스트"
+summary = "새벽 4시 반부터 문 여는 7시까지"
+body = ["1. 데크 오븐 예열 (윗불 230, 아랫불 210)\n2. 냉장 반죽 꺼내서 실온 40분\n3. 진열장 유리 닦기\n4. 커피 머신 물 흘리기, 첫 샷은 버린다", "5. 문 앞 조명 켜기. 깜빡하면 손님이 아직 안 연 줄 안다.", "비 오는 날은 입구 매트부터 깔 것. 지난번에 손님이 미끄러질 뻔했다."]
+about = ["jiho"]
+
+[shop.close-check]
+kind = "guide"
+title = "마감 체크리스트"
+summary = "마지막 손님이 나간 뒤 40분 안에 끝내기"
+body = ["1. 남은 빵 수량 적기\n2. 오븐 끄고 문 살짝 열어 두기\n3. 냉장고 온도 두 대 모두 확인\n4. 포스 정산 후 매출 일지 한 줄", "남은 빵은 화·목에 나눔 냉장고로 보낸다. 나머지 요일은 직원이 나눠 가져간다."]
+
+[shop.handover]
+kind = "log"
+title = "매장 인수인계"
+summary = "다음 사람이 알아야 할 것만 짧게"
+body = ["좋은 소식이든 나쁜 소식이든 한 줄이면 된다."]
+entries_every = 3
+closed = 0
+entries = ["유당 없는 우유 두 팩 남음. 내일 배송 때 같이 요청했어요.", "3번 테이블 다리가 흔들려요. 일단 받침 끼워 놨습니다.", "단골 어르신이 호밀빵 얇게 썰어 달라고 하세요. 7번 두께.", "카드 단말기 한 번 멈춤. 껐다 켜니 괜찮아졌어요.", "빵칼 새로 갈았으니 조심하세요.", "쇼핑백 작은 사이즈가 한 묶음 남았습니다.", "창가 자리 콘센트가 안 돼요. 하퍼 씨에게 말해 뒀어요.", "소금빵 찾는 손님이 많아서 오후에 한 판 더 구웠어요.", "디카페인 원두 오늘 다 썼습니다.", "화장실 물비누 채웠어요.", "얼음이 천천히 얼어요. 필터 볼 때가 된 듯.", "도서관 주문 상자는 냉장고 맨 아래 칸에 있어요.", "아이 손님이 우산 두고 갔어요. 계산대 밑에 보관 중.", "버터가 평소보다 무르게 왔어요. 리나 씨에게 사진 보냄.", "오늘 처음 온 손님 세 분이 파머스 마켓에서 보고 오셨대요.", "저울 건전지 교체 완료.", "스콘 반죽 내일 것까지 준비해 뒀습니다.", "계산대 앞 안내문 새로 뽑아서 붙였어요."]
+
+[shop.staff-schedule]
+kind = "status"
+title = "근무표"
+summary = "이번 주와 다음 주, 빈 자리 표시"
+body = ["| 요일 | 새벽 | 오전 | 오후 |\n|---|---|---|---|\n| 화~금 | 서진 | 지호 | 다니엘 |\n| 토 | 수아 | 지호 | 다니엘 |\n| 일 | 수아 | 서진 | 지호 |", "수아 씨가 다음 주 일요일에 빠진다. 그날 새벽은 내가 들어간다."]
+about = ["jiho", "sua", "daniel"]
+
+[shop.new-staff]
+kind = "guide"
+title = "새 직원 첫 주"
+summary = "첫날부터 닷새 동안 가르치는 순서"
+body = ["첫날은 일을 시키지 않는다. 빵 이름 외우고 하나씩 다 먹어 보기.", "- 둘째 날: 포장과 진열\n- 셋째 날: 포스, 커피 주문 받기\n- 넷째 날: 혼자 계산대 한 시간\n- 다섯째 날: 같이 점심 먹으면서 어려운 점 듣기"]
+
+[shop.allergy]
+kind = "policy"
+title = "알레르기 안내 원칙"
+summary = "확실하지 않으면 안 된다고 말한다"
+body = ["견과, 달걀, 우유, 밀. 모든 빵이 같은 주방에서 나온다는 말을 반드시 같이 한다.", "손님이 물으면 기억으로 답하지 말고 [표를 보고]({w:allergy-table}) 답한다."]
+
+[shop.allergy-table]
+kind = "reference"
+under = "allergy"
+title = "빵별 알레르기 표"
+summary = "진열대 순서대로 정리한 표"
+body = ["| 빵 | 우유 | 달걀 | 견과 |\n|---|---|---|---|\n| 식빵 | O | - | - |\n| 크루아상 | O | O | - |\n| 호두 호밀 | - | - | O |\n| 소금빵 | O | - | - |", "| 무화과 깜빠뉴 | - | - | - |\n| 흑임자 쿠키 | O | O | - |"]
+
+[shop.oven-care]
+kind = "guide"
+title = "데크 오븐 관리"
+summary = "주 1회 청소, 분기 1회 점검"
+body = ["돌판은 물로 닦지 않는다. 마른 솔로 긁고 식은 뒤에 행주질.", "아랫불이 왼쪽만 약하다. 오언 씨 말로는 열선 하나가 늙은 것. 다음 점검 때 교체하기로.", "열선 교체 완료. 왼쪽 오른쪽 색이 이제 똑같이 난다."]
+about = ["owen"]
+
+[shop.fridge]
+kind = "log"
+title = "냉장고 온도 문제"
+summary = "작은 냉장고가 가끔 6도까지 올라간다"
+body = ["아침에 보니 6도. 문이 덜 닫혀 있었던 것 같다.", "이번엔 문 문제가 아니었다. 뒤쪽 먼지를 청소하니 3도로 내려감.", "한 달에 한 번 뒤판 청소하기로 정하고 할 일에 넣었다."]
+
+[shop.holidays]
+kind = "reference"
+title = "쉬는 날 정하기"
+summary = "매주 월요일과 일 년에 두 번 긴 휴가"
+body = ["긴 휴가는 한 달 전에 문 앞과 계산대에 붙인다.", "도매 거래처에는 6주 전에 먼저 알린다. [북쪽창 카페]({w:north-window})가 제일 영향이 크다."]
+
+[shop.waste]
+age = 65
+title = "남는 빵 줄이기"
+summary = "하루 평균 14개에서 6개로"
+body = ["일주일 동안 세어 보니 하루 평균 14개가 남는다. 대부분 오후 네 시 이후 구운 것.", "마지막 굽기를 세 시에서 두 시로 당겼다. 남는 수가 9개로 줄었다.", "바게트 남은 것은 러스크로. 요즘은 평균 6개."]
+
+[shop.packaging]
+title = "포장재 바꾸기"
+summary = "비닐 대신 종이, 창 있는 봉투는 유지"
+body = ["손님은 안이 보이는 봉투를 좋아한다. 전부 종이로 바꾸면 빵 이름을 다시 물어본다.", "식빵만 창 있는 종이봉투, 나머지는 무지 봉투에 도장 찍기로 결정."]
+
+[shop.music]
+title = "매장 음악"
+summary = "아침은 조용하게, 점심엔 조금 밝게"
+body = ["7시부터 10시는 피아노. 점심 이후는 다니엘이 고른 목록.", "가사 있는 노래는 주문 받을 때 헷갈린다는 의견이 있어서 오전에는 빼기로."]
+about = ["daniel"]
+
+[shop.safety]
+kind = "policy"
+title = "주방 안전 약속"
+summary = "칼, 오븐, 바닥 세 가지만은 꼭"
+body = ["- 칼을 들고 움직일 때는 소리 내어 말한다\n- 오븐 장갑은 젖으면 바로 교체\n- 바닥에 물이 보이면 본 사람이 닦는다", "구급상자는 커피 머신 아래 서랍. 밴드는 매달 첫날 채운다."]
+
+[shop.inspection]
+kind = "status"
+title = "위생 점검 준비"
+summary = "다음 점검 전에 볼 것"
+body = ["- ☐ 손 씻는 곳 온수 확인\n- ☐ 식재료 라벨에 날짜 적기\n- ☐ 바닥 배수구 덮개 교체\n- ☐ 냉장고 온도 기록 한 달치 출력\n- ☐ 직원 위생 교육 수료증 모으기\n- ☐ 청소 도구 걸이 달기"]
+ticks = 4
+
+[shop.coffee-menu]
+title = "커피 메뉴 줄이기"
+summary = "열한 가지에서 일곱 가지로"
+body = ["하루에 한 잔도 안 나가는 메뉴가 네 개. 줄 서는 시간이 길어지는 이유이기도 하다.", "바닐라 라테만 남기고 시럽 메뉴를 뺐다. 항의한 손님은 한 분.", "아침 줄이 확실히 짧아졌다. 다니엘도 만족."]
+about = ["daniel"]
+
+[shop.tools]
+kind = "reference"
+title = "소모품 교체 주기"
+summary = "언제 갈았는지 잊지 않으려고"
+body = ["- 빵칼: 두 달\n- 정수 필터: 석 달\n- 얼음 기계 필터: 반년, 모델 PL-20\n- 오븐 장갑: 여섯 주\n- 저울 건전지: 반년", "정수 필터는 이름을 헷갈리지 않게 빈 상자를 하나 남겨 두기."]
+
+[shop.meeting]
+kind = "log"
+title = "월요 직원 회의"
+summary = "쉬는 날 전화로 20분, 결정만 적는다"
+body = ["**결정** 소금빵은 하루 두 번, 10시와 2시에 굽는다.", "**결정** 근무 바꾸기는 사흘 전까지 말하기. 급한 일은 예외.", "**결정** 팁은 매주 일요일에 나눈다. 새벽 근무도 똑같이.", "**결정** 2호점 이야기는 자리가 정해지면 모두에게 같은 날 한다."]
+about = ["jiho", "sua", "daniel"]
+
+# -- recipes ----------------------------------------------------------------------------------------
+
+[recipes.sourdough]
+kind = "reference"
+title = "기본 사워도우 배합"
+summary = "지금 매장에서 쓰는 배합, 수분 76%"
+body = ["- 강력분 90\n- 통밀 10\n- 물 74\n- 소금 2\n- 르방 20", "물을 74에서 76으로 올렸다. 속이 훨씬 촉촉하고 다음 날 토스트도 낫다.", "겨울 밀가루로 바뀌면 다시 74부터. 포대 날짜를 꼭 볼 것."]
+see = ["levain", "flour-price"]
+
+[recipes.levain]
+kind = "guide"
+title = "르방 밥 주는 시간표"
+summary = "하루 두 번, 새벽 5시와 오후 4시"
+body = ["1 : 2 : 2 (르방 : 물 : 밀가루). 여름처럼 더운 주방에서는 1 : 3 : 3.", "쉬는 날은 냉장고에 넣고 일요일 저녁에 꺼낸다. 첫 번째 밥은 버리는 셈 친다."]
+
+[recipes.dough-temp]
+kind = "log"
+title = "반죽 온도 일지"
+summary = "믹싱 끝난 온도와 1차 발효 시간"
+body = ["목표는 24도. 2도만 벗어나도 발효가 30분씩 달라진다."]
+log = { times = 26, every = 2, hour = 6, closed = 0, line = "{n}도, 1차 발효 {amount}분. {pick}", n = [23.0, 25.6], per = [7.4, 8.3], digits = 1, pick = ["얼음물 사용", "물 온도 그대로", "주방이 서늘했음", "반죽 힘이 좋다", "조금 질다", "통밀 새 포대"] }
+
+[recipes.salt-bread]
+kind = "reference"
+title = "소금빵"
+summary = "버터 14g, 바닥이 바삭해야 한다"
+body = ["버터 12g으로 시작. 바닥이 덜 바삭하다.", "14g으로 올리고 아랫불을 10도 높였다. 바닥 소리가 달라졌다. 이걸로 확정.", "굵은 소금은 굽기 직전에. 발효 전에 올리면 녹아 버린다."]
+see = ["butter", "sales-log"]
+
+[recipes.croissant]
+kind = "guide"
+title = "크루아상 이틀 공정"
+summary = "첫날 접기, 둘째 날 성형과 굽기"
+body = ["첫날: 반죽, 냉장 휴지 1시간, 3절 접기 세 번. 접을 때마다 40분 쉰다.", "둘째 날: 4mm로 밀어 성형, 27도에서 2시간 반.", "수아 씨 방법: 마지막 접기 전에 냉동실 15분. 층이 훨씬 또렷하다."]
+about = ["sua"]
+
+[recipes.croissant-fail]
+under = "croissant"
+title = "크루아상 버터가 새는 이유"
+summary = "세 번 실패하고 찾은 원인"
+body = ["발효실 온도가 30도였다. 버터가 먼저 녹는다.", "27도로 낮추니 해결. 온도계를 문 쪽 말고 안쪽에 둘 것."]
+
+[recipes.milk-bread]
+kind = "reference"
+title = "우유 식빵"
+summary = "탕종 20%, 사흘 지나도 부드럽게"
+body = ["- 강력분 100\n- 우유 62\n- 탕종 20\n- 설탕 8\n- 버터 10\n- 소금 1.8", "도매용은 설탕을 6으로. 샌드위치에 쓰는 카페에서 덜 단 것을 원한다."]
+see = ["north-window"]
+
+[recipes.rye]
+kind = "reference"
+title = "호두 호밀빵"
+summary = "호밀 30%, 호두는 물에 불려서"
+body = ["호두를 그냥 넣으면 반죽 물을 빨아들여 속이 퍽퍽하다. 20분 불리고 물기를 뺀다.", "얇게 써는 손님이 많다. 구운 다음 날 썰어야 부서지지 않는다."]
+
+[recipes.fig]
+title = "무화과 깜빠뉴"
+summary = "반건조 무화과 25%, 와인에 하룻밤"
+body = ["무화과를 레드 와인에 하룻밤 재웠다. 색이 예쁘다.", "와인 향이 부담스럽다는 손님이 있어서 홍차로 바꿔 봄. 반응이 더 좋다."]
+
+[recipes.scone]
+kind = "reference"
+title = "플레인 스콘"
+summary = "차가운 버터, 손대는 시간은 3분 안에"
+body = ["버터는 콩알 크기로 남겨 둔다. 다 풀어 버리면 쿠키가 된다.", "크림으로 반죽하면 도매 배송 뒤에도 덜 부서진다. 북쪽창 카페에는 이 버전으로 나간다."]
+
+[recipes.sesame-cookie]
+title = "흑임자 쿠키"
+summary = "선물세트용, 열흘 보관 가능"
+body = ["흑임자 페이스트 15%. 고소하지만 색이 너무 어둡다.", "겉에 흰깨를 굴리니 사진이 잘 나온다. 선물세트 첫 번째 쿠키로 확정."]
+see = ["gift-box"]
+
+[recipes.citron-cake]
+title = "유자 파운드케이크"
+summary = "유자청 18%, 윗면에 글레이즈"
+body = ["유자청을 20% 넣으니 가운데가 안 익는다.", "18%로 줄이고 165도에서 48분. 사흘째 되는 날이 가장 맛있다."]
+see = ["gift-box"]
+
+[recipes.baguette]
+kind = "reference"
+title = "바게트 다시 배우기"
+summary = "칼집이 안 벌어지는 문제와 씨름 중"
+body = ["칼집이 안 벌어진다. 성형이 느슨한 것 같다.", "성형 뒤 천에 올려 45분. 칼 각도는 눕혀서 30도.", "열 개 중 일곱 개 성공. 나머지 셋은 손님이 모르는 차이지만 나는 안다."]
+
+[recipes.sweet-potato]
+title = "고구마 치즈 빵 실험"
+summary = "속이 질어서 세 번째 시도 중"
+body = ["고구마를 쪘더니 속이 질다.", "오븐에 구워서 수분을 날리니 훨씬 낫다. 크림치즈는 고구마의 3분의 1."]
+
+[recipes.gluten-free]
+title = "글루텐 없는 빵을 안 하는 이유"
+summary = "같은 주방에서는 약속할 수 없다"
+body = ["한 달에 두세 분이 묻는다. 쌀가루 빵 자체는 만들 수 있다.", "밀가루가 날리는 주방이라 안전하다고 말할 수 없다. 대신 전문 빵집을 소개한다."]
+see = ["allergy"]
+
+[recipes.jam]
+title = "딸기잼 한 냄비"
+summary = "설탕 45%, 레몬은 마지막에"
+body = ["딸기 5kg에 설탕 45%. 거품은 걷되 너무 열심히 걷지 않는다.", "병은 120도 오븐에서 15분. 뚜껑은 끓는 물."]
+
+[recipes.new-ideas]
+age = 55
+kind = "status"
+title = "새 메뉴 후보"
+summary = "한 달에 하나만 골라서 시험한다"
+body = ["- ☐ 대파 크림치즈 베이글\n- ☐ 감자 포카치아\n- ☐ 옥수수 식빵\n- ☐ 단호박 깜빠뉴\n- ☐ 쑥 카스텔라\n- ☐ 콩가루 크림빵"]
+ticks = 3
+
+[recipes.focaccia]
+age = 22
+title = "감자 포카치아"
+summary = "점심 메뉴로 시험 판매 중"
+body = ["삶은 감자를 반죽에 15% 넣었다. 다음 날도 촉촉하다.", "점심에 조각으로 팔아 보니 첫날 스무 조각이 한 시간 만에 나갔다."]
+
+[recipes.bagel]
+title = "대파 크림치즈 베이글"
+summary = "향은 좋은데 손이 많이 간다"
+body = ["대파를 오븐에 말려서 쓰니 크림치즈에 물이 안 생긴다.", "하루 24개가 한계. 주말에만 팔기로."]
+
+[recipes.yield]
+kind = "reference"
+title = "한 판에 몇 개 나오나"
+summary = "오븐 한 판 기준 개수와 시간"
+body = ["| 빵 | 한 판 | 굽는 시간 |\n|---|---|---|\n| 소금빵 | 24 | 16분 |\n| 크루아상 | 18 | 19분 |\n| 스콘 | 30 | 21분 |\n| 깜빠뉴 | 8 | 42분 |"]
+
+[recipes.water]
+title = "물 온도 계산법"
+summary = "목표 온도에 3을 곱하고 나머지를 뺀다"
+body = ["물 온도 = 목표 x 3 - 실온 - 밀가루 온도 - 믹서 열. 우리 믹서는 열이 8도쯤 난다.", "이제 ChatGPT에 실온만 불러 주면 물 온도를 바로 알려 준다. 새벽에 계산 안 해도 돼서 편하다."]
+
+# -- orders -----------------------------------------------------------------------------------------
+
+[orders.feedback]
+kind = "log"
+title = "손님이 한 말"
+summary = "칭찬도 불평도 들은 그대로"
+body = ["좋게 고쳐 적지 않는다. 들은 말 그대로."]
+entries_every = 5
+closed = 0
+entries = ["\"식빵 끝부분만 따로 팔면 안 돼요?\"", "\"소금빵은 어제 것도 맛있네요. 데우니까 똑같아요.\"", "\"문 여는 시간이 30분만 빨랐으면.\" 출근길 손님 두 번째.", "\"커피가 예전보다 진해졌어요.\" 좋다는 뜻인지 못 물어봤다.", "\"아이가 여기 쿠키 아니면 안 먹어요.\"", "\"케이크 글씨가 조금 작았어요. 맛은 최고였고요.\"", "\"호밀빵 반 개도 팔아요?\" 혼자 사는 분들이 자주 묻는다.", "\"주차할 데가 없어서 그냥 지나친 적이 많아요.\"", "\"선물할 건데 상자가 예쁘면 좋겠어요.\"", "\"직원분이 제 이름을 기억해 줘서 놀랐어요.\" 다니엘 얘기.", "\"포카치아 매일 해 주세요.\"", "\"줄이 짧아졌네요, 요즘.\""]
+
+[orders.order-rules]
+kind = "policy"
+title = "예약 주문 원칙"
+summary = "홀케이크 5일 전, 단체 주문 3일 전"
+body = ["- 홀케이크는 닷새 전까지\n- 빵 30개 이상은 사흘 전까지\n- 변경은 하루 전 정오까지", "급한 부탁은 일단 듣는다. 다만 새벽 반죽이 끝난 뒤에는 안 된다고 분명히 말한다.", "예약금은 케이크만 받는다."]
+
+[orders.library]
+title = "마을 도서관 월례 행사"
+summary = "매달 쿠키 80개와 작은 빵 40개"
+body = ["문준서 씨 담당. 행사 시작 한 시간 전에 뒷문으로 가져간다.", "견과 없는 것으로만. 아이들이 많이 온다.", "지난달에는 흑임자 쿠키가 제일 먼저 없어졌다고 한다."]
+about = ["junseo"]
+see = ["library-order", "allergy-table"]
+
+[orders.north-window]
+age = 74
+title = "북쪽창 카페 도매"
+summary = "스콘과 식빵, 주 3회 배송"
+body = ["화·목·토 아침 6시 반까지. 스콘 30개, 식빵 6줄.", "카를라 씨가 스콘을 40개로 늘리고 싶어 한다. 오븐 한 판이 30개라 애매하다.", "한 판 반을 굽고 남는 건 매장에서 팔기로. 새 수량은 다음 주부터."]
+about = ["carla"]
+see = ["scone", "yield", "invoice-flow"]
+
+[orders.market]
+age = 75
+title = "토요 파머스 마켓"
+summary = "한 달에 두 번 부스, 빵 120개"
+body = ["소금빵이 제일 잘 나간다. 9시에 시작해서 11시면 거의 끝.", "- ☐ 차양 새로 사기\n- ☐ 카드 단말기 보조 배터리\n- ☐ 시식용 집게\n- ☐ 가게 약도 찍힌 엽서\n- ☐ 잔돈 준비", "마켓에서 온 손님이 다음 주에 매장에도 온다. 엽서가 효과가 있다."]
+ticks = 4
+about = ["nolan"]
+see = ["postcard"]
+
+[orders.cakes]
+kind = "status"
+title = "홀케이크 예약 현황"
+summary = "앞으로 2주 예약과 도안 상태"
+body = ["- ☐ {d+2} 생일, 6호, 유자 크림\n- ☐ {d+3} 환갑, 8호, 글씨 두 줄\n- ☐ {d+6} 결혼기념일, 5호\n- ☐ {d+9} 돌잔치, 2단, 토끼 도안\n- ☐ {d+10} 회사 행사, 시트 케이크", "체크 표시는 도안 확정이라는 뜻."]
+ticks = 2
+age = 12
+about = ["minkyung"]
+see = ["cake-flowers"]
+
+[orders.cake-flowers]
+title = "케이크에 올리는 꽃"
+summary = "농약 안 쓴 꽃만, 전날 오후에 받기"
+body = ["프리야 씨가 농약 안 쓴 꽃만 따로 빼 준다.", "줄기는 테이프로 감아서 크림에 직접 닿지 않게. 손님에게 먹지 말라고 꼭 말하기."]
+about = ["priya"]
+
+[orders.regulars]
+title = "단골 취향"
+summary = "이름 대신 별명으로 적어 둔다"
+body = ["- 파란 모자 어르신: 호밀빵 얇게\n- 강아지 두 마리: 바게트, 봉투 필요 없음\n- 소방서 팀: 금요일 소금빵 12개", "- 수요일 쌍둥이: 쿠키 하나를 반으로\n- 첼로 선생님: 늘 마지막 남은 깜빠뉴"]
+
+[orders.refund]
+kind = "policy"
+title = "환불과 사과"
+summary = "이유를 묻기 전에 먼저 바꿔 준다"
+body = ["빵은 묻지 않고 바꿔 준다. 케이크는 사진을 보고 이야기한다.", "사과는 짧게, 해결은 바로. 길게 설명하면 변명처럼 들린다."]
+
+[orders.school]
+title = "초등학교 바자회"
+summary = "쿠키 200개, 포장은 학부모회가"
+body = ["쿠키 두 종류로 200개. 재료비만 받기로 했다.", "반응이 좋아서 다음 학기에도 하자고 한다. 빵 만들기 체험도 물어봤다.", "체험은 열 명까지. 오븐 앞은 어른만."]
+
+[orders.office]
+title = "사무실 아침 빵 정기 주문"
+summary = "매주 수요일, 사람 수대로 한 상자"
+body = ["길 건너 사무실 두 곳이 관심 있다. 수요일 아침 18개, 25개.", "한 달 시험해 보니 배달이 문제. 도현이가 출근길에 들러 주기로 했다."]
+about = ["dohyun"]
+see = ["office-box-task"]
+
+[orders.phone]
+kind = "guide"
+title = "전화 주문 받을 때"
+summary = "끊기 전에 꼭 되읽어 준다"
+body = ["이름, 날짜, 시간, 개수. 끊기 전에 네 가지를 소리 내어 되읽는다.", "영어가 급하게 나올 때는 문자로 한 번 더 받는다. 실수가 거의 없어졌다."]
+see = ["english"]
+
+[orders.half-loaf]
+title = "반 개 판매 시험"
+summary = "호밀과 깜빠뉴만, 2주 동안"
+body = ["반 개를 찾는 손님이 많다. 큰 빵 두 종류만 2주 시험.", "하루 여섯 개쯤 나간다. 한 개 손님이 줄지는 않았다. 계속하기로."]
+see = ["feedback"]
+
+[orders.gift-wrap]
+title = "선물 포장 요청"
+summary = "리본은 두 가지 색만"
+body = ["색을 고르게 하면 줄이 길어진다. 초록과 남색 두 가지만.", "상자는 작은 것 하나, 큰 것 하나. 작은 상자에 쿠키 여섯 개가 딱 맞는다."]
+
+# -- partners ---------------------------------------------------------------------------------------
+
+[partners.suppliers]
+kind = "reference"
+title = "공급처 한눈에"
+summary = "무엇을 누구에게, 무슨 요일에"
+body = ["| 품목 | 어디 | 배송 |\n|---|---|---|\n| 밀가루 | 밀브룩 제분 | 수 |\n| 버터·크림 | 카스텔 유제품 | 화·금 |\n| 원두 | 언덕길 로스터스 | 목 |", "급할 때는 새벽 도매시장. 값은 15%쯤 비싸다."]
+about = ["wendell", "lina", "theo"]
+
+[partners.flour-price]
+age = 76
+kind = "log"
+title = "밀가루 단가 기록"
+summary = "강력분 25kg 한 포대 기준"
+body = ["한 포대 $21.40. 열 포대부터 배송비 없음.", "$22.10으로 올랐다. 웬델 씨 말로는 운송비 때문.", "석 달치를 미리 약속하면 $21.60. 창고 자리를 재 보고 결정하기.", "스무 포대 약속하고 $21.60으로 고정."]
+about = ["wendell"]
+
+[partners.butter]
+title = "버터 두 가지 비교"
+summary = "크루아상은 발효 버터, 나머지는 기본"
+body = ["발효 버터가 파운드당 $1.30 비싸다. 크루아상에서는 차이가 확실하고 식빵에서는 모르겠다.", "크루아상과 소금빵만 발효 버터로. 한 달에 $180 정도 아낀다."]
+about = ["lina"]
+
+[partners.coffee-beans]
+title = "원두 시음 노트"
+summary = "하우스 블렌드를 바꿀지 고민 중"
+body = ["샘플 A: 초콜릿 향, 우유랑 잘 맞음. 샘플 B: 산미가 있어서 빵이랑 먹으면 튄다.", "직원 네 명 중 세 명이 A. 다음 달부터 A로 바꾼다."]
+about = ["theo", "daniel"]
+
+[partners.cost-sheet]
+age = 62
+kind = "reference"
+title = "빵 원가표"
+summary = "재료비만, 인건비는 따로"
+body = ["| 빵 | 재료비 | 판매가 |\n|---|---|---|\n| 소금빵 | $0.74 | $3.50 |\n| 크루아상 | $1.12 | $4.25 |\n| 우유 식빵 | $2.05 | $8.00 |", "| 유자 파운드 | $4.60 | $18.00 |\n| 스콘(도매) | $0.58 | $2.10 |", "Claude가 영수증 사진을 읽고 재료비를 다시 계산해 줬다. 크루아상만 4센트 올랐다."]
+see = ["flour-price", "butter"]
+
+[partners.price-change]
+title = "가격 올리기 고민"
+summary = "2년 만에, 식빵과 커피만"
+body = ["전부 조금씩 올릴지, 몇 개만 올릴지. 손님은 소금빵 값을 제일 잘 기억한다.", "식빵 50센트, 커피 25센트. 소금빵은 그대로. 2주 전에 안내문 붙이기.", "올리고 한 달, 식빵 판매 수는 거의 그대로. 걱정이 컸던 것 같다."]
+see = ["cost-sheet"]
+
+[partners.tax-calendar]
+kind = "reference"
+title = "세금 일정"
+summary = "분기마다 도예진 회계사와 확인"
+body = ["분기 끝나고 열흘 안에 영수증을 넘긴다. 늦으면 서로 힘들다.", "- ☐ 판매세 신고 자료\n- ☐ 급여 내역\n- ☐ 장비 구입 영수증\n- ☐ 차량 사용 기록"]
+ticks = 3
+about = ["yejin"]
+see = ["receipts-task"]
+
+[partners.receipts]
+kind = "guide"
+title = "영수증 정리하는 법"
+summary = "받자마자 사진, 매주 일요일에 분류"
+body = ["받는 즉시 사진을 찍는다. 종이는 월별 봉투.", "일요일 저녁에 AI에게 사진을 주고 날짜, 가게, 금액, 종류로 표를 만들게 한다. 한 시간 걸리던 일이 10분."]
+see = ["ai-uses"]
+
+[partners.invoice-flow]
+kind = "guide"
+title = "도매 청구서 보내는 순서"
+summary = "매달 마지막 날, 15일 안에 입금"
+body = ["1. 배송 기록과 수량 맞추기\n2. 청구서 만들기\n3. 보내기 전에 지호 씨가 한 번 더 보기", "늦는 곳에는 전화부터. 메일만 보내면 서로 어색해진다."]
+about = ["carla", "jiho"]
+
+[partners.insurance]
+title = "가게 보험 갱신"
+summary = "보장은 그대로, 배달 차량만 추가"
+body = ["도현이 차로 배달하는 날이 늘었다. 지금 보험으로 되는지 확인 필요.", "업무용 특약을 더하면 한 달 $22. 안 할 이유가 없다."]
+
+[partners.lease]
+title = "1호점 임대 조건"
+summary = "3년 남음, 갱신 요청은 반년 전"
+body = ["하퍼 씨와 이야기할 것: 뒷문 조명, 간판 자리, 여름 냉방비 나누기.", "뒷문 조명은 건물에서 달아 주기로. 간판은 같은 크기면 괜찮다고 한다."]
+about = ["harper"]
+see = ["sign"]
+
+[partners.cash-flow]
+kind = "status"
+title = "이번 달 돈 흐름"
+summary = "큰돈 나가는 날만 표시"
+body = ["- 임대료: 매달 1일\n- 급여: 격주 금요일\n- 밀가루: 약속 물량 반씩 두 번", "이번 달은 2호점 조사비가 따로 나간다. 여유 자금 석 달치는 건드리지 않기."]
+see = ["second-budget"]
+
+[partners.pos-fee]
+title = "카드 수수료 다시 보기"
+summary = "한 달 $60 정도 줄일 수 있다"
+body = ["지금 2.9%. 다른 회사 두 곳에 견적을 받았다.", "2.6%에 단말기 무료. 다만 정산이 하루 늦다. 바꾸는 쪽으로 기울었다."]
+
+[partners.energy]
+title = "전기 요금 줄이기"
+summary = "오븐 켜는 순서를 바꿨더니"
+body = ["오븐 두 대를 동시에 켜던 것을 20분 차이로 켰다.", "첫 달 $47 줄었다. 예열 시간은 그대로."]
+
+[partners.grant-letter]
+title = "소상공인 지원금 신청"
+summary = "설비 교체 항목으로 준비 중"
+body = ["오븐 교체비의 30%까지. 견적서 두 장이 필요하다.", "- ☐ 견적서 두 장\n- ☐ 지난해 매출 요약\n- ☐ 가게 소개 한 쪽\n- ☐ 신청서 검토 부탁"]
+ticks = 2
+about = ["yejin"]
+see = ["new-oven"]
+
+# -- projects ---------------------------------------------------------------------------------------
+
+[projects.second-shop]
+age = 70
+kind = "goal"
+title = "2호점 준비"
+summary = "굽지 않는 작은 매장, 내년 봄이 목표"
+body = ["1호점에서 구워서 가져가는 작은 매장. 자리는 여덟 석이면 된다.", "**정한 것** 주방은 만들지 않는다. 커피와 빵, 그리고 따뜻한 불빛.", "자리 세 곳을 봤다. 물가 쪽이 마음에 남는다. 남은 건 임대 조건."]
+about = ["felix"]
+see = ["visit-task", "second-sites", "second-budget"]
+
+[projects.second-sites]
+age = 40
+under = "second-shop"
+title = "자리 세 곳 비교"
+summary = "강변, 학교 앞, 병원 1층"
+body = ["| | 강변 | 학교 앞 | 병원 1층 |\n|---|---|---|---|\n| 크기 | 좋음 | 작음 | 큼 |\n| 아침 손님 | 보통 | 많음 | 많음 |\n| 주차 | 좋음 | 없음 | 유료 |", "토요일 아침 두 시간씩 서서 사람을 세어 봤다. 강변 84명, 학교 앞 31명, 병원 52명.", "평일에는 병원이 1등. 그래도 우리 빵이랑 어울리는 건 강변."]
+about = ["felix"]
+
+[projects.second-budget]
+age = 38
+under = "second-shop"
+title = "2호점 예산"
+summary = "상한 $68,000, 넘으면 멈춘다"
+body = ["- 보증금과 첫 달: $11,000\n- 공사: $24,000\n- 커피 장비: $13,500\n- 간판과 조명: $4,000", "예비비 15%를 더하니 $60,400. 상한 안쪽.", "공사 견적이 $26,500으로 왔다. 바닥을 그대로 쓰면 맞출 수 있다."]
+
+[projects.second-name]
+under = "second-shop"
+title = "2호점 이름"
+summary = "종이등은 그대로, 뒤에 한 마디만"
+body = ["후보: 종이등 강변점, 작은 종이등, 종이등 물가.", "손님 열 분께 물었더니 일곱 분이 '작은 종이등'."]
+
+[projects.second-hiring]
+under = "second-shop"
+title = "2호점에 필요한 사람"
+summary = "매니저 한 명, 오전 파트 두 명"
+body = ["지호 씨가 2호점을 맡고 싶어 한다. 그러면 1호점 매니저를 새로 뽑아야 한다.", "새로 뽑기 전에 두 달은 같이 일하기. 사람부터, 자리는 그다음."]
+about = ["jiho"]
+
+[projects.gift-box]
+age = 60
+kind = "goal"
+title = "선물세트 만들기"
+summary = "쿠키, 파운드, 작은 접시 한 상자"
+body = ["상자를 열었을 때 종이등 불빛 같은 느낌이면 좋겠다.", "구성: 흑임자 쿠키 6, 유자 파운드 반 줄, 에미 씨 접시 하나.", "- ☐ 상자 견본 받기\n- ☐ 접시 30개 먼저 주문\n- ☐ 배송 시험 세 곳\n- ☐ 설명 카드 문구\n- ☐ 사진 찍기\n- ☐ 예약 페이지 열기"]
+ticks = 4
+about = ["emi"]
+see = ["gift-cost", "gift-photo-task", "sesame-cookie", "citron-cake"]
+
+[projects.gift-cost]
+age = 45
+under = "gift-box"
+title = "선물세트 원가와 가격"
+summary = "재료와 상자 $17.20, 판매가 $42"
+body = ["접시 $7, 상자 $2.80, 빵과 쿠키 $6.10, 카드와 끈 $1.30.", "$39와 $42 사이에서 고민. 배송비를 따로 받으니 $42로."]
+
+[projects.gift-shipping]
+age = 20
+under = "gift-box"
+title = "배송 시험"
+summary = "접시가 깨지지 않는지 세 번 보내 보기"
+body = ["서림이네로 첫 상자. 접시는 무사, 쿠키 하나가 부러졌다.", "쿠키를 세워서 담으니 전부 멀쩡. 사흘 안에 도착하는 곳까지만 받기로."]
+about = ["seoyeon"]
+
+[projects.gift-card]
+under = "gift-box"
+title = "설명 카드 문구"
+summary = "세 문장, 손글씨 느낌으로"
+body = ["\"새벽 네 시 반, 종이등을 켜고 구웠습니다. 하나는 지금, 하나는 내일 아침에 드세요.\"", "ChatGPT가 준 열 가지 중에 고른 건 없지만, 읽다 보니 내 문장이 나왔다."]
+
+[projects.new-oven]
+age = 50
+kind = "goal"
+title = "주방 오븐 바꾸기"
+summary = "3단 데크 오븐, 쉬는 주에 설치"
+body = ["지금 오븐은 12년째. 한 판 크기가 작아서 도매 수량을 못 늘린다.", "견적 두 곳. 설치비까지 $14,800과 $16,200.", "문 폭을 재 보니 2cm 모자란다. 문틀을 잠깐 떼야 한다. 하퍼 씨 허락 받음."]
+about = ["owen", "harper"]
+see = ["oven-quote-task", "grant-letter", "north-window"]
+
+[projects.oven-move]
+age = 18
+under = "new-oven"
+title = "오븐 설치하는 날 순서"
+summary = "이틀 안에 끝내고 사흘째 시험 굽기"
+body = ["- ☐ 문 폭 다시 재기\n- ☐ 전기 용량 확인\n- ☐ 헌 오븐 가져갈 사람 찾기\n- ☐ 문틀 떼고 붙이기\n- ☐ 바닥 수평 맞추기\n- ☐ 시험 굽기: 소금빵, 깜빠뉴"]
+ticks = 2
+about = ["owen"]
+
+[projects.class]
+title = "토요 빵 교실"
+summary = "여섯 명, 두 시간, 소금빵 한 가지"
+body = ["첫 시험 수업. 여섯 명이 딱 좋다. 여덟 명이면 오븐 앞이 복잡하다.", "반죽은 미리 해 두고 성형부터 시작. 다들 자기 빵 사진을 엄청 찍는다.", "에미 씨 공방이랑 번갈아 열어 보자는 이야기가 나왔다."]
+about = ["emi"]
+
+[projects.website]
+age = 34
+title = "홈페이지 고치기"
+summary = "메뉴보다 영업시간을 먼저 보여 주기"
+body = ["손님이 제일 많이 찾는 건 영업시간과 주차. 그런데 맨 아래에 있다.", "- ☐ 영업시간 맨 위로\n- ☐ 옛날 메뉴 지우기\n- ☐ 휴대폰에서 글씨 크기\n- ☐ 주차 안내 그림\n- ☐ 케이크 예약 양식", "Claude Code로 직접 고쳐 봤다. 모르는 건 물어보면서 하니 반나절 걸렸다."]
+ticks = 3
+see = ["ai-uses"]
+
+[projects.sign]
+title = "새 간판"
+summary = "종이등 모양 그대로, 불빛만 따뜻하게"
+body = ["지금 간판은 밤에 하얗게 보인다. 전구 색만 바꿔도 될 것 같다.", "따뜻한 색 전구로 바꿨다. 지나가던 분이 새로 연 가게냐고 물었다."]
+
+[projects.year-goals]
+kind = "goal"
+title = "올해 이루고 싶은 것"
+summary = "가게 셋, 나 둘"
+body = ["가게: 새벽 근무 주 4일로 줄이기, 선물세트 시작하기, 2호점 자리 정하기.\n나: 10km 한 번 완주, 책 여덟 권.", "새벽 근무는 주 5일까지 왔다. 하나만 더."]
+see = ["running", "books"]
+
+[projects.not-now]
+title = "지금은 안 하기로 한 것"
+summary = "좋은 생각이지만 때가 아닌 것들"
+body = ["- 배달 앱 입점: 수수료가 크고 빵이 식는다\n- 유튜브: 시간이 없다", "- 프랜차이즈 문의: 고맙지만 아니다. 정중하게 답장했다."]
+
+# -- marketing --------------------------------------------------------------------------------------
+
+[marketing.sns-log]
+kind = "log"
+title = "SNS 올린 기록"
+summary = "무엇을 올렸고 반응이 어땠는지"
+body = ["일주일에 두 번이면 충분하다. 숫자보다 댓글을 본다."]
+log = { times = 14, every = 4, hour = 20, line = "{pick}. 좋아요 {n}, 댓글 {amount}", n = [64, 210], per = [0.05, 0.12], pick = ["소금빵 바닥 소리 영상", "새벽 주방 사진", "수아 씨 크루아상 접는 손", "비 오는 날 창가", "남은 바게트로 만든 러스크", "파머스 마켓 부스", "첫 포카치아 조각", "옆 꽃집 꽃을 올린 케이크"] }
+
+[marketing.photo-guide]
+kind = "guide"
+title = "빵 사진 찍는 법"
+summary = "창가 오전 9시, 휴대폰이면 된다"
+body = ["창가 두 번째 테이블, 오전 9시. 형광등은 끈다.", "자른 면을 보여 주면 반응이 두 배. 손이 같이 나오면 더 좋다."]
+
+[marketing.postcard]
+title = "가게 약도 엽서"
+summary = "파머스 마켓에서 나눠 주는 것"
+body = ["앞면은 종이등 그림, 뒷면은 약도와 영업시간.", "300장 중 41장이 매장으로 돌아왔다. 쿠키 하나와 바꿔 주기로 한 게 잘 먹혔다."]
+see = ["market"]
+
+[marketing.stamp-card]
+title = "도장 카드"
+summary = "열 번이면 식빵 한 줄"
+body = ["커피 한 잔보다 식빵 한 줄이 낫다. 집에 가져가서 가족이 같이 먹으니까.", "한 달에 스물두 명이 다 채웠다. 잃어버린 분도 그냥 이어서 찍어 드린다."]
+
+[marketing.newsletter]
+age = 72
+title = "한 달에 한 번 소식지"
+summary = "구독 312명, 짧게 세 가지만"
+body = ["새 빵 하나, 쉬는 날, 주방 이야기 하나. 그 이상은 안 읽는다.", "제목에 빵 이름을 넣으니 여는 사람이 늘었다.", "다음 호 초안은 ChatGPT가 먼저 쓰고 내가 절반을 지운다."]
+
+[marketing.reviews]
+title = "온라인 리뷰 답글"
+summary = "이틀 안에, 복사한 티 안 나게"
+body = ["별 하나에도 답한다. 무엇을 바꿨는지 한 줄만.", "주차 이야기가 제일 많다. 뒷골목 무료 자리 지도를 답글에 붙이기 시작했다."]
+
+[marketing.parking-map]
+age = 16
+title = "주차 안내 그림"
+summary = "뒷골목 무료 자리 여섯 칸"
+body = ["걸어서 2분. 그림 한 장이면 설명이 끝난다.", "계산대 옆과 홈페이지에 같이 올리기."]
+see = ["website"]
+
+[marketing.morning-set]
+title = "아침 세트 시험"
+summary = "커피와 빵 하나, 7시부터 9시까지"
+body = ["$6.50. 따로 사는 것보다 75센트 싸다.", "2주 해 보니 아침 손님 한 명이 쓰는 돈이 80센트 늘었다. 계속한다."]
+
+[marketing.birthday]
+title = "가게 생일 행사"
+summary = "여섯 살, 종이등 여섯 개"
+body = ["작게 하기로. 종이등 여섯 개 달고 손님마다 쿠키 하나.", "- ☐ 종이등 주문\n- ☐ 쿠키 150개\n- ☐ 직원 단체 사진\n- ☐ 첫 손님께 식빵"]
+ticks = 3
+
+[marketing.local-paper]
+title = "동네 신문 인터뷰"
+summary = "예상 질문과 내 대답"
+body = ["\"왜 종이등인가요?\" 어릴 때 할머니 댁 마당에 걸려 있던 불빛이 좋아서.", "기사 나온 주말에 처음 온 손님이 많았다. 소금빵이 점심 전에 끝났다."]
+
+[marketing.voice]
+kind = "policy"
+title = "우리 가게 말투"
+summary = "친절하지만 들뜨지 않게"
+body = ["느낌표는 한 글에 하나까지. '최고', '유일' 같은 말은 쓰지 않는다.", "AI에게 글을 부탁할 때 이 페이지를 먼저 읽게 한다."]
+
+# -- personal ---------------------------------------------------------------------------------------
+
+[personal.running]
+kind = "log"
+title = "달리기 기록"
+summary = "쉬는 날과 오후, 주 2~3회"
+body = ["목표는 10km 한 번 완주. 빠르기는 신경 쓰지 않는다."]
+log = { times = 24, every = 3, hour = 16, line = "{n}km, {amount}분. {pick}", n = [3.2, 7.4], per = [6.3, 7.1], digits = 1, pick = ["강변길, 바람 조금", "다리가 무거웠다", "도현이랑 같이", "마지막 1km가 제일 좋았다", "무릎 괜찮음", "반환점을 조금 멀리"] }
+
+[personal.diary]
+kind = "log"
+title = "하루 한 줄"
+summary = "쓰고 싶은 날만 쓰는 일기"
+body = ["못 쓴 날을 세지 않는다."]
+entries_every = 4
+entries = ["새벽에 별이 많았다. 오븐 앞보다 문밖이 더 오래 기억난다.", "지호 씨가 혼자 오픈을 다 했다. 나는 처음으로 7시까지 잤다.", "하은이가 빵 이름을 새로 지었다. 구름빵은 이미 있다고 말해 줬다.", "손목이 아파서 반죽을 수아 씨에게 맡겼다. 맡겨도 되는 일이었다.", "아무 일도 없는 좋은 날.", "서림이랑 한 시간 통화. 여행 이야기만 했다.", "실패한 반죽으로 저녁에 피자를 구웠다. 가족 반응은 오늘 최고.", "엄마가 좋아하던 노래가 가게에서 나왔다.", "2호점 생각에 잠이 안 왔다. 적어 두니 잠이 왔다.", "손님이 직접 키운 바질을 주고 갔다.", "비가 와서 일찍 닫고 셋이 영화를 봤다.", "처음으로 5km를 안 쉬고 뛰었다.", "하은이 이가 빠졌다. 오늘은 부드러운 빵만.", "새 커피가 마음에 든다. 하루에 두 잔까지만.", "강변에 앉아 있다가 여기구나 싶었다."]
+
+[personal.health]
+title = "손목과 허리"
+summary = "하루 10분 스트레칭이 약보다 낫다"
+body = ["반죽 30분마다 손목 돌리기. 무거운 포대는 둘이 든다.", "서서 하는 허리 스트레칭 세 가지. 오븐 타이머 울릴 때 하면 잊지 않는다."]
+
+[personal.meals]
+title = "평일 저녁 돌려 막기"
+summary = "20분 안에 되는 것만"
+body = ["- 월: 김치볶음밥\n- 화: 된장국과 달걀말이\n- 수: 파스타\n- 목: 남은 것 전부 넣은 카레", "금요일은 시켜 먹기. 죄책감 없이."]
+
+[personal.haeun-school]
+title = "하은이 학교 일정"
+summary = "발표회, 소풍, 상담"
+body = ["발표회에서 나무 역할. 대사는 없지만 제일 오래 서 있는다.", "- ☐ 갈색 티셔츠\n- ☐ 소풍 동의서\n- ☐ 상담 시간 정하기\n- ☐ 도서관 책 반납"]
+ticks = 2
+
+[personal.garden]
+title = "베란다 화분"
+summary = "바질은 성공, 고수는 세 번째 도전"
+body = ["바질은 잘 자란다. 포카치아에 바로 올려 쓴다.", "고수는 또 실패. 물을 너무 많이 준 것 같다."]
+
+[personal.home-fix]
+title = "집에서 고칠 것"
+summary = "도현이와 나눠서 한 달에 두 개씩"
+body = ["- ☐ 욕실 환풍기\n- ☐ 현관 센서등\n- ☐ 하은이 방 선반\n- ☐ 싱크대 문 경첩\n- ☐ 창문 틈 막기\n- ☐ 자전거 바람 넣기"]
+ticks = 4
+about = ["dohyun"]
+
+[personal.weekend]
+title = "주말에 셋이 갈 곳"
+summary = "차로 한 시간 안쪽"
+body = ["호수 공원 오리배, 헌책방 거리, 사과 농장.", "천문대는 저녁 8시까지만 입장. 하은이가 또 가자고 한다."]
+
+[personal.parents]
+title = "부모님 전화하는 날"
+summary = "일요일 아침, 시차 생각해서"
+body = ["일요일 아침 7시면 그쪽은 밤이다. 길게 말고 자주.", "아버지는 새 빵 이야기를 좋아하신다. 사진을 미리 보내 두면 할 말이 많아진다."]
+
+[personal.phone-habit]
+title = "휴대폰 덜 보기"
+summary = "저녁 8시 이후 부엌 서랍에"
+body = ["첫 주는 실패. 주문 알림 때문에 자꾸 꺼냈다.", "주문 알림을 지호 씨와 번갈아 받기로 하니 된다."]
+
+[personal.drawer]
+title = "비공개 서랍"
+summary = "AI에게도 기본으로는 안 보이는 칸"
+body = ["여기 아래는 전부 민감 표시. 필요할 때만 잠깐 열어 준다."]
+sensitive = true
+
+[personal.surprise-party]
+under = "drawer"
+title = "도현이 깜짝 생일 계획"
+summary = "절대 들키지 말 것"
+body = ["토요일 저녁, 가게 문 닫고. 손님인 척 서림이가 먼저 들어온다.", "케이크는 민경 씨에게 따로 부탁. 주문표에는 가짜 이름으로."]
+
+[personal.raise-plan]
+under = "drawer"
+title = "직원 급여 올리기 초안"
+summary = "아직 아무에게도 말하지 않음"
+body = ["세 명 모두 시간당 $1.50. 2호점 예산과 따로 계산한다.", "시작은 다음 분기 첫 급여부터. 말할 때는 한 명씩 앉아서."]
+
+[personal.checkup]
+under = "drawer"
+title = "건강검진 메모"
+summary = "전체적으로 괜찮음, 잠만 더 자기"
+body = ["큰 문제 없음. 의사 선생님 말은 한 가지, 잠을 더 자라.", "새벽 근무를 하루 줄인 뒤로 낮에 덜 졸린다."]
+
+[personal.letter]
+under = "drawer"
+title = "하은이에게 쓰는 편지"
+summary = "스무 살 생일에 줄 것"
+body = ["네가 처음 만든 쿠키는 별 모양이었는데 구우니까 구름이 됐어. 그게 더 예뻤어."]
+
+# -- learning ---------------------------------------------------------------------------------------
+
+[learning.books]
+kind = "status"
+title = "올해 읽은 책"
+summary = "목표 여덟 권"
+body = ["- ☐ 작은 가게의 긴 하루\n- ☐ 새벽에 일하는 사람들\n- ☐ 밀밭을 걷는 법\n- ☐ 두 번째 문을 열 때\n- ☐ 느린 손의 경제학\n- ☐ 파도와 레시피\n- ☐ 우리 동네 불빛 지도"]
+ticks = 5
+see = ["book-small-shop", "book-second-door", "book-slow-hands"]
+
+[learning.book-small-shop]
+title = "『작은 가게의 긴 하루』"
+summary = "손님 수보다 다시 오는 사람 수"
+body = ["하루 매출보다 '이번 주에 두 번 온 사람'을 세라는 말이 남는다.", "그래서 도장 카드를 다시 시작했다. 책 한 권 값은 했다."]
+see = ["stamp-card"]
+
+[learning.book-second-door]
+title = "『두 번째 문을 열 때』"
+summary = "2호점이 망하는 이유는 대개 1호점"
+body = ["둘째 가게를 열면 첫째 가게가 흔들린다. 사람을 먼저 세우고 자리를 나중에 고르라고 한다.", "밑줄: 내가 없어도 되는 하루를 먼저 만들 것."]
+see = ["second-hiring"]
+
+[learning.book-slow-hands]
+title = "『느린 손의 경제학』"
+summary = "빨리 만드는 것과 덜 버리는 것"
+body = ["속도를 10% 줄였더니 버리는 게 절반이 됐다는 공방 이야기.", "우리 가게로 치면 마지막 굽기를 당긴 일과 같다."]
+see = ["waste"]
+
+[learning.book-night-workers]
+title = "『새벽에 일하는 사람들』"
+summary = "우유 배달, 청소, 빵"
+body = ["빵집 이야기는 두 쪽뿐인데 제일 많이 접어 뒀다.", "모임에서 같이 읽기로. 미숙 씨는 신문 배달 장이 좋았다고 한다."]
+about = ["misook"]
+
+[learning.book-wheat]
+title = "『밀밭을 걷는 법』"
+summary = "밀 품종이 이렇게 많은 줄 몰랐다"
+body = ["같은 강력분이라도 수확 연도에 따라 물을 먹는 양이 다르다.", "웬델 씨에게 물었더니 포대 옆 숫자가 수확 연도라고 알려 줬다."]
+see = ["sourdough"]
+
+[learning.book-wave]
+title = "『파도와 레시피』"
+summary = "섬 식당 주인의 일 년"
+body = ["메뉴가 매일 바뀌는 식당. 나는 못 하겠지만 부럽다.", "다음 여행 때 섬에 가 보고 싶어졌다."]
+see = ["jeju"]
+
+[learning.book-club]
+kind = "log"
+title = "독서 모임"
+summary = "매달 둘째 수요일 저녁"
+body = ["이번 책은 짧은 소설. 다섯 명이 왔고 다 읽은 사람은 둘.", "다음 장소는 우리 가게. 마감하고 스콘 남겨 두기.", "가게에서 하니 다들 늦게까지 남았다. 석 달에 한 번은 여기서."]
+about = ["misook"]
+see = ["book-club-task"]
+
+[learning.english]
+kind = "log"
+title = "가게 영어 표현"
+summary = "손님에게 들은 말, 바로 써먹을 말"
+body = ["들은 날 바로 적고 다음 날 한 번 써 본다."]
+entries_every = 6
+entries = ["**We're fresh out of those.** 그건 방금 다 나갔어요.", "**Could you hold one for me?** 하나 맡아 주실래요?", "**It's on the house.** 서비스예요.", "**I'll take whatever's warm.** 따뜻한 걸로 아무거나요.", "**Do you want that sliced?** 썰어 드릴까요?", "**That hits the spot.** 딱 이 맛이에요.", "**Let me double-check that for you.** 한 번 더 확인해 볼게요.", "**We can have it ready by noon.** 정오까지 준비해 드릴 수 있어요.", "**Sorry about the wait.** 기다리게 해서 죄송해요.", "**Day-old is half off.** 어제 빵은 반값이에요."]
+
+[learning.ai-uses]
+age = 76
+kind = "guide"
+title = "AI에게 맡기는 일"
+summary = "잘 되는 것과 아직 안 되는 것"
+body = ["잘 되는 것: 영수증 정리, 메일 초안, 매출 요약, 영어 문장 다듬기.", "안 되는 것: 맛 표현. 그건 먹어 본 사람이 써야 한다.", "어느 앱에서 물어봐도 같은 기록을 본다. 그래서 설명을 두 번 안 한다.", "주문 확정과 돈 보내는 일은 맡기지 않는다. 초안까지만."]
+see = ["sales-log", "receipts", "voice"]
+
+[learning.ai-prompts]
+kind = "reference"
+under = "ai-uses"
+title = "자주 쓰는 부탁 문장"
+summary = "복사해서 쓰는 문장 모음"
+body = ["- 오늘 매출을 매출 일지에 한 줄로 남겨 줘\n- 이번 주에 기한이 있는 일만 보여 줘\n- 이 메일에 공손하지만 짧게 답장 초안 써 줘", "- 지난 한 달 손님이 한 말에서 반복되는 것 세 가지만 뽑아 줘\n- 2호점 관련 기록을 다 읽고 빠진 걱정거리를 말해 줘"]
+
+[learning.ai-checks]
+kind = "policy"
+under = "ai-uses"
+title = "AI가 고친 것 확인하기"
+summary = "아침에 커피 마시며 5분"
+body = ["첫 화면에서 밤사이 바뀐 것을 훑는다. 이상하면 되돌리기 한 번.", "숫자가 들어간 것은 꼭 원본과 맞춰 본다."]
+
+[learning.podcast]
+title = "새벽에 듣는 것"
+summary = "반죽할 때 귀가 심심해서"
+body = ["동네 가게 주인들 인터뷰, 역사 이야기 40분짜리.", "요리 방송은 안 듣는다. 일하는 기분이 들어서."]
+
+[learning.pottery]
+title = "도자기 수업 첫날"
+summary = "반죽이랑 비슷한데 완전히 다르다"
+body = ["흙은 힘을 주면 화를 낸다. 빵 반죽보다 정직하다.", "첫 그릇은 기울었지만 소금 그릇으로 쓰는 중."]
+about = ["emi"]
+
+[learning.numbers]
+title = "숫자 보는 연습"
+summary = "매출보다 먼저 볼 세 가지"
+body = ["1. 손님 한 명이 쓰는 돈\n2. 버린 빵 수\n3. 이번 주에 두 번 온 사람", "도예진 회계사 조언: 한 달에 한 번, 같은 날 같은 시간에 볼 것."]
+about = ["yejin"]
+see = ["cash-flow"]
+
+# -- travel -----------------------------------------------------------------------------------------
+
+[travel.jeju]
+age = 28
+title = "제주 닷새"
+summary = "서림이와 둘이, 빵집 네 곳"
+body = ["첫날은 아무것도 안 하기. 둘째 날부터 하루 한 곳만.", "- ☐ 비행기\n- ☐ 숙소 이틀은 동쪽\n- ☐ 르방 맡기기\n- ☐ 렌터카\n- ☐ 가게 휴무 안내\n- ☐ 하은이 선물 목록", "르방은 수아 씨가 봐 주기로 했다. 사람보다 르방이 걱정이라니."]
+ticks = 3
+about = ["seoyeon", "sua"]
+see = ["holidays", "packing"]
+
+[travel.jeju-bakeries]
+under = "jeju"
+title = "제주에서 가 볼 빵집"
+summary = "당근, 쑥, 보리"
+body = ["당근 케이크 집, 보리빵 골목, 쑥 찐빵 노포.", "보리빵은 막걸리로 발효한다고 한다. 물어볼 것: 몇 도에서 몇 시간."]
+
+[travel.kyoto]
+title = "교토에서 배운 것"
+summary = "오래된 가게는 간판이 작다"
+body = ["아침 6시에 문 여는 빵집. 손님이 들어오면 하던 말을 멈추고 인사한다.", "진열대가 낮다. 아이 눈높이. 우리도 쿠키를 아래 칸으로 옮겼다.", "영수증 뒤에 손글씨로 오늘의 빵을 적어 준다."]
+
+[travel.portland]
+title = "포틀랜드 사흘"
+summary = "빵집 다섯 곳, 발이 아팠다"
+body = ["사워도우는 다들 진하게 굽는다. 우리 것은 순한 편.", "마지막 날 간 곳은 빵을 반 개씩 팔았다. 여기서 반 개 판매를 생각했다."]
+see = ["half-loaf"]
+
+[travel.packing]
+kind = "reference"
+title = "짐 쌀 때 보는 목록"
+summary = "매번 잊는 것부터"
+body = ["- 충전기 두 개\n- 하은이 애착 담요\n- 접는 장바구니\n- 멀미약", "- 작은 저울. 남편은 웃지만 늘 쓴다."]
+
+[travel.camping]
+title = "첫 캠핑"
+summary = "더치오븐으로 빵 굽기 성공"
+body = ["숯을 뚜껑에 열네 개, 아래에 여덟 개. 35분.", "옆 텐트에서 냄새 맡고 왔다. 반을 나눠 드렸다."]
+about = ["dohyun"]
+
+[travel.wishlist]
+title = "언젠가 갈 곳"
+summary = "기한 없는 목록"
+body = ["- ☐ 호밀빵의 나라, 핀란드\n- ☐ 리스본 커스터드 타르트\n- ☐ 교토 새벽 시장\n- ☐ 트빌리시 화덕 빵"]
+ticks = 1
+
+[travel.grandma-house]
+title = "할머니 댁 마당"
+summary = "종이등이 걸려 있던 곳"
+body = ["감나무 아래 종이등 세 개. 가게 이름은 거기서 왔다.", "지금은 다른 분이 사신다. 담 너머로 감나무만 보고 왔다."]
+see = ["local-paper"]
+
+[travel.road-trip]
+title = "바닷가 하루 여행"
+summary = "새벽 5시 출발, 해 뜨는 것 보기"
+body = ["출발이 새벽 5시인데 나한테는 늦잠이다.", "모래 묻은 스콘도 맛있었다. 보온병 두 개 필수."]
+
+# -- inbox ------------------------------------------------------------------------------------------
+
+[inbox.memo-bowl]
+title = "메모: 쿠키 그릇을 계산대 왼쪽으로"
+body = ["오른손잡이가 많으니 왼쪽이 덜 걸린다. 일주일 해 보기."]
+age = 6
+
+[inbox.memo-sign]
+title = "메모: '오늘의 빵' 칠판"
+body = ["교토에서 본 것처럼. 글씨는 다니엘이 예쁘게 쓴다."]
+age = 4
+
+[inbox.memo-call]
+title = "메모: 자전거 가게 사장님 단체 주문 문의"
+body = ["다음 달 모임, 40명쯤. 명함은 계산대 서랍."]
+new = 380
+
+[inbox.memo-tea]
+title = "메모: 유자차를 일 년 내내"
+body = ["찾는 분이 꾸준하다. 유자청 남는 양 확인하기."]
+new = 1130
+
+# -- tasks ------------------------------------------------------------------------------------------
+# due / done: days from the seeding day (negative = past). `ai` = made by that AI client.
+
+[tasks.butter-order]
+title = "버터 발주 넣기"
+text = "발효 버터와 기본 버터 수량 따로. 리나 씨는 오후 2시까지 받는다."
+status = "ready"
+priority = "p1"
+due = 0
+repeat = 6
+every = 7
+owed = "lina"
+
+[tasks.receipts-weekly]
+title = "이번 주 영수증 정리"
+text = "사진 찍어 둔 것을 AI에게 주고 표로 만들기."
+status = "ready"
+due = 3
+repeat = 5
+every = 7
+
+[tasks.cake-call]
+title = "돌잔치 케이크 도안 확정 전화"
+text = "토끼 귀 모양과 글씨 색만 정하면 된다."
+status = "ready"
+priority = "p1"
+due = 0
+ai = "Claude"
+new = 160
+owed = "minkyung"
+
+[tasks.library-order]
+title = "도서관 행사 쿠키 80개 준비"
+text = "견과 없는 것으로만. [행사 메모]({w:library}) 확인."
+status = "in_progress"
+priority = "p1"
+due = 1
+owed = "junseo"
+notes = ["쿠키 두 종류로 확정. 상자는 네 개."]
+
+[tasks.newsletter-task]
+title = "소식지 초안 읽고 고치기"
+text = "ChatGPT가 초안을 써 뒀다. 절반으로 줄이기."
+status = "ready"
+due = 0
+ai = "ChatGPT"
+new = 250
+
+[tasks.visit-task]
+title = "강변 자리 임대 조건 물어보기"
+text = "관리비 포함인지, 간판 크기 제한, 첫 달 면제 가능한지."
+status = "in_progress"
+priority = "p1"
+due = -1
+owed = "felix"
+notes = ["펠릭스 씨가 건물주와 통화하기로 했다.", "관리비는 별도. 간판은 작은 것만."]
+
+[tasks.filter-task]
+title = "얼음 기계 필터 교체"
+text = "지난번에 적어 둔 모델명은 [소모품 교체 주기]({w:tools})에."
+status = "ready"
+due = 0
+age = 5
+
+[tasks.oven-quote-task]
+title = "오븐 견적 두 곳 비교해서 결정"
+text = "설치비, 보증 기간, 헌 오븐 가져가는지 세 가지만 본다."
+status = "in_progress"
+priority = "p2"
+due = 4
+owed = "owen"
+
+[tasks.gift-photo-task]
+title = "선물세트 사진 찍기"
+text = "접시가 먼저 보이게. 창가 오전 9시."
+status = "ready"
+due = 2
+
+[tasks.receipts-task]
+title = "분기 자료 회계사에게 보내기"
+text = "차량 사용 기록만 남았다."
+status = "ready"
+priority = "p1"
+due = 5
+owed = "yejin"
+
+[tasks.bike-reply]
+title = "자전거 가게 단체 주문 답장 보내기"
+text = "40명 기준 두 가지 구성으로 답장 초안을 써 뒀습니다. 읽고 보내 주세요."
+status = "ready"
+due = 1
+ai = "Claude"
+new = 45
+
+[tasks.flour-check]
+title = "밀가루 약속 물량 남은 포대 세기"
+text = "기록으로는 일곱 포대가 남아야 합니다. 창고에서 한 번 세어 주세요."
+status = "ready"
+due = 2
+ai = "Claude"
+new = 700
+
+[tasks.review-reply]
+title = "주차 불편 리뷰 세 건 답글 확인"
+text = "답글 초안에 주차 그림을 붙였습니다. 말투만 봐 주세요."
+status = "ready"
+due = 1
+ai = "ChatGPT"
+new = 820
+
+[tasks.book-club-task]
+title = "독서 모임용 스콘 열두 개 남겨 두기"
+status = "ready"
+priority = "p3"
+due = 6
+owed = "misook"
+
+[tasks.office-box-task]
+title = "사무실 정기 주문 다음 달 수량 확인"
+status = "ready"
+due = 8
+
+[tasks.lights]
+title = "뒷문 조명 달리는 날짜 확인"
+status = "in_progress"
+due = 7
+owed = "harper"
+
+[tasks.school-talk]
+title = "하은이 선생님 상담 시간 잡기"
+status = "ready"
+due = 3
+
+[tasks.gift-dohyun]
+title = "도현이 생일 선물 찾아오기"
+text = "공방에 맡긴 것. 들키지 않게 가게로."
+status = "ready"
+due = 9
+sensitive = true
+
+[tasks.plates]
+title = "접시 30개 잔금 확인"
+text = "에미 씨에게 완성 날짜도 같이 물어보기."
+status = "in_progress"
+due = 6
+owed = "emi"
+
+[tasks.market-power]
+title = "파머스 마켓 전기 사용 신청"
+status = "ready"
+due = 10
+owed = "nolan"
+
+[tasks.website-form]
+title = "케이크 예약 양식 시험해 보기"
+text = "휴대폰에서 날짜 고르는 칸이 작습니다. 크게 바꾼 버전을 올려 뒀어요."
+status = "in_progress"
+due = 4
+ai = "Claude Code"
+new = 330
+
+[tasks.half-price]
+title = "어제 빵 반값 바구니 시험"
+status = "backlog"
+priority = "p3"
+
+[tasks.chalkboard]
+title = "오늘의 빵 칠판 사기"
+status = "backlog"
+priority = "p3"
+
+[tasks.kids-class]
+title = "어린이 빵 교실 일정 생각해 보기"
+status = "backlog"
+priority = "p3"
+
+[tasks.apron]
+title = "직원 앞치마 새로 맞추기"
+status = "backlog"
+
+[tasks.piano]
+title = "중고 피아노 놓을 자리 재 보기"
+status = "backlog"
+priority = "p3"
+
+[tasks.passport-photo]
+title = "하은이 여권 사진 찍기"
+status = "backlog"
+
+[tasks.sample-rye]
+title = "호밀 비율 40% 시험"
+status = "backlog"
+
+[tasks.window]
+title = "창틀 틈 점검 부탁하기"
+status = "backlog"
+owed = "harper"
+
+[tasks.pos-switch]
+title = "카드 단말기 회사 바꾸기"
+status = "backlog"
+ai = "Claude"
+
+[tasks.box-sample]
+title = "선물 상자 견본 주문"
+status = "done"
+done = -24
+
+[tasks.price-notice]
+title = "가격 안내문 붙이기"
+status = "done"
+done = -47
+
+[tasks.heater]
+title = "오븐 열선 교체 예약"
+status = "done"
+done = -31
+owed = "owen"
+
+[tasks.bean-choice]
+title = "하우스 블렌드 정하기"
+status = "done"
+done = -36
+owed = "theo"
+
+[tasks.count-people]
+title = "2호점 후보 앞에서 사람 세기"
+status = "done"
+done = -18
+notes = ["강변 84, 학교 앞 31, 병원 52."]
+
+[tasks.postcard-print]
+title = "약도 엽서 300장 인쇄"
+status = "done"
+done = -52
+
+[tasks.parking-draw]
+title = "주차 안내 그림 만들기"
+status = "done"
+done = -9
+ai = "ChatGPT"
+
+[tasks.insurance-add]
+title = "배달 차량 보험 특약 추가"
+status = "done"
+done = -27
+
+[tasks.market-canopy]
+title = "마켓용 차양 사기"
+status = "done"
+done = -40
+
+[tasks.test-ship]
+title = "선물세트 배송 시험 첫 상자 보내기"
+status = "done"
+done = -12
+owed = "seoyeon"
+
+[tasks.bulb]
+title = "간판 전구 따뜻한 색으로 교체"
+status = "done"
+done = -21
+
+[tasks.summary-month]
+title = "지난달 매출 요약 읽기"
+text = "손님 수는 4% 늘고 한 명이 쓰는 돈은 그대로입니다."
+status = "done"
+done = -6
+ai = "Claude"
+
+[tasks.recipe-cards]
+title = "배합표 벽에 붙일 카드로 만들기"
+status = "done"
+done = -15
+ai = "Claude Code"
+
+[tasks.allergy-print]
+title = "알레르기 표 코팅해서 걸기"
+status = "done"
+done = -33
+
+[tasks.shoes]
+title = "주방 신발 세 켤레 주문"
+status = "done"
+done = -58
+
+[tasks.levain-backup]
+title = "르방 말려서 비상용 한 병 만들기"
+status = "done"
+done = -64
+
+[tasks.thanks-paper]
+title = "동네 신문 기자님께 빵 보내기"
+status = "done"
+done = -44
+
+# -- the last 24 hours --------------------------------------------------------------------------------
+# `minutes` before the seeding moment · `by` = the AI client (none = the owner in the console).
+
+[[recent]]
+page = "gift-box"
+minutes = 8
+by = "Claude"
+add = "설명 카드 문구가 정해져서 남은 일은 사진과 예약 페이지입니다."
+
+[[recent]]
+page = "staff-schedule"
+minutes = 26
+add = "금요일은 지호 씨가 오후, 다니엘이 오전."
+
+[[recent]]
+page = "cakes"
+minutes = 52
+by = "Claude"
+tick = true
+
+[[recent]]
+page = "second-budget"
+minutes = 75
+by = "ChatGPT"
+add = "바닥 공사를 빼고 다시 계산하면 예비비 포함 $61,700입니다. 상한까지 $6,300 남습니다."
+
+[[recent]]
+page = "website"
+minutes = 110
+by = "Claude Code"
+tick = true
+
+[[recent]]
+page = "jeju"
+minutes = 140
+by = "Gemini CLI"
+tick = true
+
+[[recent]]
+page = "ai-prompts"
+minutes = 190
+by = "Claude"
+add = "- 어제 바뀐 것 중에 내가 확인해야 할 것만 알려 줘"
+
+[[recent]]
+page = "north-window"
+minutes = 215
+by = "Claude"
+add = "새 수량으로 첫 주 배송표를 만들었습니다. 화 40, 목 40, 토 45."
+
+[[recent]]
+page = "cost-sheet"
+minutes = 290
+by = "ChatGPT"
+add = "| 감자 포카치아 조각 | $0.82 | $4.00 |"
+
+[[recent]]
+page = "books"
+minutes = 415
+by = "ChatGPT"
+tick = true
+
+[[recent]]
+page = "newsletter"
+minutes = 240
+by = "ChatGPT"
+add = "이번 호 초안: 감자 포카치아, 다음 휴무, 오븐이 커지는 이야기. 420자. [읽고 고치기]({t:newsletter-task})로 할 일을 만들어 뒀습니다."
+
+[[recent]]
+page = "second-sites"
+minutes = 540
+by = "Claude"
+add = "펠릭스 씨가 보낸 조건표를 옮겼습니다. 강변은 관리비가 별도라 병원보다 한 달 $140 비쌉니다.\n\n| 한 달 | 강변 | 병원 1층 |\n|---|---|---|\n| 임대료 | $2,650 | $2,900 |\n| 관리비 | $390 | 포함 |\n| 합계 | $3,040 | $2,900 |"
+
+[[recent]]
+page = "focaccia"
+minutes = 610
+by = "Gemini CLI"
+add = "마흔 조각 기준 배합: 강력분 2kg, 감자 300g, 물 1.5kg, 소금 42g."
+
+[[recent]]
+page = "reviews"
+minutes = 650
+by = "ChatGPT"
+add = "이번 주 새 리뷰 일곱 건. 좋은 말 여섯, 주차 이야기 하나."
+
+[[recent]]
+page = "home-fix"
+minutes = 760
+tick = true
+
+[[recent]]
+page = "suppliers"
+minutes = 800
+by = "Claude"
+add = "카스텔 유제품은 다음 주 금요일 배송이 하루 당겨집니다."
+
+[[recent]]
+page = "oven-move"
+minutes = 900
+by = "Claude"
+tick = true
+
+[[recent]]
+page = "parking-map"
+minutes = 960
+by = "Claude Code"
+add = "홈페이지에 올렸습니다. 휴대폰에서는 눌러서 크게 볼 수 있어요."
+
+[[recent]]
+page = "new-ideas"
+minutes = 1010
+tick = true
+
+[[recent]]
+page = "tax-calendar"
+minutes = 1060
+by = "Claude"
+add = "차량 사용 기록 빼고 다 모였습니다. 회계사님께 보낼 메일 초안도 준비했어요."
+
+[[recent]]
+page = "camping"
+minutes = 1120
+by = "Gemini CLI"
+add = "다음 캠핑 때 쓸 숯 개수 표를 정리했습니다. 25cm 냄비면 위 열넷, 아래 여덟."
+
+[[recent]]
+page = "holidays"
+minutes = 1190
+by = "ChatGPT"
+add = "제주 일정에 맞춘 휴무 안내문 초안: \"닷새 동안 쉬고, 더 맛있게 돌아오겠습니다.\""
+
+[[recent]]
+page = "numbers"
+minutes = 1260
+by = "Claude"
+add = "지난 4주: 한 명이 쓰는 돈 $12.10, 하루에 남은 빵 6개, 주 2회 이상 온 손님 73명."
+
+[[recent]]
+page = "market"
+minutes = 1330
+by = "Claude"
+tick = true

@@ -1,0 +1,21 @@
+{# SCR-093 — outside the shell so a stranger never sees the sidebar. Always a link home. #}
+<!doctype html>
+<html lang="{{ locale }}" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t('errors.' ~ status ~ '.title') }} · {{ t('app.name') }}</title>
+  <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
+  <link rel="stylesheet" href="{{ static_url('app.css') }}">
+</head>
+<body>
+  <main class="error-page">
+    <section class="error-card">
+      <p class="error-code">{{ t('errors.code', status=status) }}</p>
+      <h1>{{ t('errors.' ~ status ~ '.title') }}</h1>
+      <p>{{ t('errors.' ~ status ~ '.body') }}</p>
+      <a class="btn btn-primary" href="{{ home }}">{{ t('auth.sign_in') if status == 401 else t('errors.home') }}</a>
+    </section>
+  </main>
+</body>
+</html>

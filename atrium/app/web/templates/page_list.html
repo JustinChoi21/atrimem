@@ -1,0 +1,25 @@
+{# SCR-077 — Pages: kind badge · title with its one-line summary · what each page is about · when it
+   last changed, filtered by kind (SCREENS §10). Search finds parts of words in the title, the
+   summary and the latest body, Korean included (ADR-014). With capture on, one line opens the
+   quick note screen (SCR-096 · issue 134). #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% from "_list.html" import list_query with context %}
+{% block topbar_action %}<a class="btn btn-primary btn-sm" href="{{ spec.form.new_path }}">{{ t('pages.new') }}</a>{% endblock %}
+{% block content %}
+{% call ui.page_head(spec.title_key, 'page_list') %}<a class="btn btn-primary" href="{{ spec.form.new_path }}">{{ t('pages.new') }}</a>{% endcall %}
+{% if capture_path %}<p class="pages-capture"><a href="{{ capture_path }}">{{ t('capture.screen.open') }}</a></p>{% endif %}
+{% call(row, name) list_query(view, rows, 'pages.empty.title', 'pages.empty.body') %}
+{%- if name == 'kind' -%}
+{%- if row.cells.kind.empty %}<span class="muted">—</span>{% else %}<span class="badge badge-accent page-kind">{{ ent.label(row.cells.kind) }}</span>{% endif -%}
+{%- elif name == 'title' -%}
+<a href="{{ row.href }}" title="{{ row.id }}">{{ ent.label(row.cells.title) or row.id }}</a>
+{%- if row.retracted %} {{ ui.badge('entity.retracted', 'warn') }}{% endif %}
+{%- if row.change and row.change.via is not none %} {{ ui.via(row.change.via) }}{% endif %}
+{%- if row.cells.summary.empty %}<p class="page-summary muted">{{ t('pages.no_summary') }}</p>{% else %}<p class="page-summary">{{ ent.label(row.cells.summary) }}</p>{% endif -%}
+{%- elif name == 'about' -%}
+{%- for other in row.about %}{{ ent.show(other) }}{% if not loop.last %}, {% endif %}{% else %}<span class="muted">—</span>{% endfor -%}
+{%- else -%}{{ ent.show(row.updated) }}{%- endif -%}
+{% endcall %}
+{% endblock %}

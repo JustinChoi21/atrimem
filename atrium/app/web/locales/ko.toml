@@ -1,0 +1,973 @@
+# 한국어 카탈로그 — en.toml과 같은 키를 갖는다(ADR-008 ④). 여기 없는 키는 영어로 보인다.
+
+[app]
+name = "Atrium"
+build = "빌드"  # 빌드 줄의 숨은 이름(issue 174)
+build_commit = "커밋 {commit}"  # 그 title — 전체 커밋
+
+[common]
+help = "도움말"
+via = "{client} 경유"
+confirm = "확인할까요?"
+yes = "예"
+no = "아니요"
+via_ai = "AI 경유"
+skip_to_content = "본문으로 건너뛰기"
+
+[locale]
+short = "KO"
+name = "한국어"
+current = "언어: {name}."  # the switch's accessible name, before the target (issue 170)
+switch_to = "다음 언어로 바꾸기:"
+
+[theme]
+dark = "다크 테마"
+on = "켬"
+off = "끔"
+
+[nav]
+label = "주 메뉴"
+open_menu = "메뉴 열기"
+collapse = "접기"
+home = "홈"
+map = "지도"
+review = "검토"
+tasks = "작업"
+meetings = "미팅"
+decisions = "결정"
+people = "사람"
+facts = "사실"
+pages = "페이지"
+systems = "시스템"
+activity = "활동"
+docs = "문서"
+profile = "프로필"
+connections = "연결"
+users = "사용자"
+company = "회사"
+system = "시스템 상태"
+skins = "스킨"
+
+[nav.group]
+work = "업무"
+knowledge = "지식"
+settings = "설정"
+
+[help.home]
+line1 = "오늘 화면은 “오늘 무엇을 하나”에 답합니다: 나에게 넘어온 일, 내 열린 작업, 에이전트가 한 일."
+line2 = "모든 블록은 내 권한으로 읽고, 블록마다 전체 화면 링크가 있습니다. 검토는 메뉴에 그대로 있습니다."
+line3 = "빠른 메모는 받은 편지함 페이지에 저장됩니다. JavaScript 없이도 됩니다."
+
+[help.docs]
+line1 = "이 프로젝트의 문서를 읽기 전용으로 봅니다: 대시보드 · 정본 문서 · 결정 기록."
+line2 = "그림과 개요는 대시보드 페이지에서 보고, 문서 링크를 누르면 여기 문서로 옵니다."
+line3 = "문서를 고치려면 저장소의 파일을 고칩니다."
+
+[docs]
+dashboard = "대시보드"
+dashboard_hint = "정본 문서에서 그린 그림과 개요입니다. 페이지마다 전체 화면으로, 스크립트 없이 열립니다."
+official = "정본 문서"
+decisions = "결정 기록 (ADR)"
+empty = "이 폴더에 문서가 없습니다."
+read_only = "읽기 전용"
+
+[home.empty]
+title = "아직 아무것도 없습니다"
+body = "회사의 일이 여기에 나타납니다."
+
+[list]
+search = "검색"
+filters = "필터"
+any = "전체"
+apply = "적용"
+remove_filter = "필터 해제"
+include_retracted = "철회 항목 포함"
+hide_retracted = "철회 항목 숨기기"
+pages = "페이지"
+previous = "이전"
+next = "다음"
+page_of = "{page} / {pages} 페이지"
+no_matches = "일치하는 항목이 없습니다"
+clear_filters = "필터 지우기"
+
+[list.results]
+one = "결과 {count}건"
+other = "결과 {count}건"
+
+[auth]
+sign_in = "로그인"
+sign_out = "로그아웃"
+email = "이메일"
+password = "비밀번호"
+new_password = "새 비밀번호"
+confirm_password = "비밀번호 확인"
+set_password = "비밀번호 설정"
+password_rule = "{min}자 이상으로 정하세요."
+forgot = "비밀번호를 잊으셨나요? 관리자에게 재설정 링크를 요청하세요."
+language = "언어"
+wrong = "이메일 또는 비밀번호가 맞지 않습니다."
+limited = "시도가 너무 많습니다. 몇 분 뒤에 다시 시도하세요."
+
+[auth.notice]
+password_set = "비밀번호를 설정했습니다. 그 비밀번호로 로그인하세요."
+signed_out = "로그아웃했습니다."
+
+[auth.invite]
+title = "비밀번호 설정"
+lead = "{name} 님, 환영합니다. 비밀번호를 정하면 계정 준비가 끝납니다."
+expired_title = "이 링크는 더 이상 쓸 수 없습니다"
+expired_body = "이미 사용했거나, 새 링크로 바뀌었거나, 만료된 링크입니다. 관리자에게 새 링크를 요청하세요."
+
+[auth.reset]
+title = "새 비밀번호 정하기"
+lead = "{name} 님, 새 비밀번호를 정하세요. 모든 기기에서 로그아웃됩니다."
+
+[oauth]
+title = "앱 권한 허용"
+lead = "{client}이(가) {name} 님으로 {company}에 접근하려고 합니다."
+access = "접근 범위"
+acts_as_you = "앱은 회원님으로 동작하며 회원님의 역할을 넘지 않습니다. 언제든 연결을 끊을 수 있습니다."
+return_to = "답하면 {host}(으)로 돌아갑니다."
+allow = "허용"
+deny = "거부"
+only_if_you_started = "방금 직접 {client} 연결을 시작한 경우에만 허용하세요. 그렇지 않다면 거부를 누르세요."
+registered = "등록:"
+expired_title = "이 요청은 더 이상 쓸 수 없습니다"
+expired_body = "이미 답했거나 만료된 요청입니다. 앱에서 다시 연결을 시작하세요."
+sensitive_off = "민감 항목 읽기: 꺼짐. 관리자가 설정 › 연결에서 이 연결에 켤 수 있습니다."
+
+[oauth.scope]
+read = "읽기만 — 검색과 읽기"
+write = "읽기와 쓰기 — 만들기와 고치기 포함"
+
+[password]
+mismatch = "두 비밀번호가 다릅니다."
+too_short = "{min}자 이상으로 정하세요."
+too_long = "비밀번호가 너무 깁니다."
+wrong_current = "현재 비밀번호가 맞지 않습니다."
+
+[errors]
+code = "오류 {status}"
+home = "홈으로"
+
+[errors.401]
+title = "로그인이 필요합니다"
+body = "이 화면을 보려면 로그인하세요."
+
+[errors.403]
+title = "허용되지 않습니다"
+body = "이 화면에 접근할 권한이 없거나 폼이 만료되었습니다. 새로 고친 뒤 다시 시도하세요."
+
+[errors.404]
+title = "화면을 찾을 수 없습니다"
+body = "없는 화면이거나 옮겨졌습니다."
+
+[errors.405]
+title = "허용되지 않습니다"
+body = "이 화면은 그렇게 쓸 수 없습니다."
+
+[errors.409]
+title = "다른 사람이 바꿨습니다"
+body = "화면을 연 뒤 이 항목이 바뀌었습니다. 새로 고쳐 최신 내용을 보세요."
+
+[errors.500]
+title = "문제가 생겼습니다"
+body = "요청을 끝내지 못했습니다. 아무것도 저장되지 않았습니다. 잠시 뒤 다시 시도하세요."
+
+[types.person]
+singular = "사람"
+plural = "사람"
+
+[types.person.fields]
+name = "이름"
+kind = "구분"
+title = "직함"
+email = "이메일"
+phone = "전화"
+role = "역할"
+active = "활성"
+locale = "언어"
+timezone = "시간대"
+memo = "메모"
+
+[types.person.values.kind]
+member = "팀원"
+contact = "연락처"
+
+[types.person.values.role]
+admin = "관리자"
+member = "멤버"
+
+[types.task]
+singular = "작업"
+plural = "작업"
+
+[types.task.fields]
+title = "제목"
+description = "설명"
+status = "상태"
+priority = "우선순위"
+assignee = "담당자"
+due = "마감"
+project = "프로젝트"
+owed_to = "약속 상대"
+source = "출처"
+source_ref = "출처 미팅"
+sensitive = "민감"
+
+[types.task.values.status]
+backlog = "백로그"
+ready = "준비됨"
+in_progress = "진행 중"
+done = "완료"
+
+[types.task.values.priority]
+p1 = "P1"
+p2 = "P2"
+p3 = "P3"
+
+[types.task.values.source]
+direct = "직접"
+meeting = "미팅"
+ai = "AI"
+
+[relations]
+about = "관련 대상"
+works_at = "소속"
+attended = "참석"
+part_of = "소속 묶음"
+owed_to = "약속 상대"
+derived_from = "출처 미팅"
+child_of = "상위 페이지"
+mentions = "언급한 항목"
+
+[relations_in]
+about = "관련 페이지"
+works_at = "소속된 사람"
+attended = "참석자"
+part_of = "포함된 작업"
+owed_to = "약속한 작업"
+derived_from = "여기서 나온 작업"
+child_of = "하위 페이지"
+mentions = "언급된 곳"
+
+
+[validation]
+required = "필수 항목입니다."
+not_applicable = "여기에는 해당하지 않는 항목입니다."
+unknown_field = "이 타입에 없는 항목입니다."
+not_text = "글자를 입력하세요."
+one_line = "한 줄로 입력하세요."
+too_long = "너무 깁니다."
+not_email = "올바른 이메일 주소를 입력하세요."
+not_in_values = "목록에 있는 값 중에서 고르세요."
+not_bool = "예 또는 아니요를 고르세요."
+not_int = "정수를 입력하세요."
+not_date = "날짜를 입력하세요(YYYY-MM-DD)."
+not_datetime = "날짜와 시각을 입력하세요."
+datetime_needs_offset = "시간대 오프셋을 함께 입력하세요."
+not_ref = "있는 항목을 고르세요."
+sensitive = "민감한 정보로 보여 여기에 저장할 수 없습니다."
+not_found = "없는 항목입니다."
+not_url = "올바른 링크를 입력하세요(https://…)."
+not_cursor = "이 페이지 링크는 더 이상 쓸 수 없습니다. 첫 페이지부터 다시 보세요."
+duplicate = "이미 있습니다."
+locked = "바꿀 수 없습니다."
+not_member = "팀원을 고르세요."
+cycle = "페이지를 자기 자신이나 자기 하위 페이지 밑에 둘 수 없습니다."
+parent_retracted = "철회된 페이지입니다. 살아 있는 페이지를 고르세요."
+too_deep = "페이지는 {max}단까지만 겹칠 수 있습니다."
+too_many = "한 번에 최대 {max}개까지 요청할 수 있습니다."
+not_together = "{other} 인자와 함께 보낼 수 없습니다."
+too_few = "최소 {min} 이상으로 요청하세요."
+not_filter = "쓸 수 없는 필터 값입니다."
+out_of_range = "글 범위를 벗어난 위치입니다."
+match_count = "이 글이 {count}번 나옵니다. 정확히 한 번 나와야 합니다."
+heading_count = "이 제목의 절이 {count}개입니다. 정확히 하나여야 합니다."
+heading_required = "제목 줄을 포함한 새 절 전체를 보내세요. 빈 줄을 뺀 첫 줄이 제목이어야 합니다(절을 지울 때만 빈 글)."
+invalid_bundle = "가져오기 묶음이 형식에 맞지 않습니다 — `atrium import plan`으로 확인하세요."
+
+[rejection]
+unknown_action = "없는 동작입니다."
+type_off = "이 워크스페이스에서 꺼 둔 타입입니다."
+not_a_write = "데이터를 바꾸는 동작이 아닙니다."
+human_only = "사람이 콘솔에서만 할 수 있습니다."
+out_of_scope = "이 토큰은 읽기 전용입니다. 쓰기 범위의 토큰을 발급받으세요."
+unknown_actor = "활성 팀원 계정이 아닙니다."
+forbidden = "이 동작을 할 권한이 없습니다."
+invalid = "확인이 필요한 항목이 있습니다."
+not_found = "없는 항목입니다."
+retracted = "철회된 항목입니다. 먼저 복원하세요."
+not_retracted = "철회되지 않은 항목입니다."
+conflict = "화면을 연 뒤 이 항목이 바뀌었습니다. 새로 고쳐 최신 내용을 보세요."
+no_change = "바뀐 것이 없습니다."
+cmd_reused = "이 요청은 이미 다른 변경에 쓰였습니다."
+link_not_allowed = "이 두 항목은 이렇게 연결할 수 없습니다."
+field_owned = "이 연결은 항목의 필드나 본문에서 바꾸세요."
+not_available = "아직 쓸 수 없습니다."
+changed_after = "그 뒤에 {target}이(가) 바뀌어 되돌릴 수 없습니다."
+already_undone = "이미 되돌렸습니다(#{seq})."
+not_undoable = "이 변경은 되돌릴 수 없습니다."
+marked_parent = "{id}는 민감 표시가 있고 아래에 페이지 {count}개가 남아 있습니다. 먼저 표시를 풀거나 아래 페이지를 옮기거나 철회하세요."
+
+[boundary]
+secret_token = "액세스 토큰이나 API 키"
+private_key = "개인 키"
+password = "비밀번호"
+card_number = "카드 번호"
+ssn = "사회보장번호"
+bank_account = "계좌 번호"
+resident_registration_number = "주민등록번호"
+passport_number = "여권 번호"
+credential_pair = "계정과 비밀번호"
+product_key = "제품 키·라이선스 키"
+
+# MCP (ADR-010 · SCREENS §11) — AI 클라이언트가 읽는 글. 도구 결과는 영어로 나간다(atrium/app/mcp/tools.py).
+[mcp]
+undo_hint = "되돌리려면 콘솔 Activity에서 커밋 #{seq}를 여세요."
+sensitive_note = "일부 항목은 이 연결에서 보이지 않을 수 있습니다 — 사용자에게 필요하면 콘솔에서 보거나 관리자에게 이 연결의 설정을 바꿔 달라고 하도록 안내하세요."
+
+[mcp.tools]
+revise_page = "페이지의 새 제목 · 본문(마크다운, 최대 50,000자) · `kind` · `summary` 중 하나 이상을 저장한다. 새 본문은 페이지의 다음 리비전이 되고 이전 리비전은 남는다. 본문은 전체를 보내고, 사이에 바뀐 것을 막으려면 `base_ver`(읽은 `ver`)를 함께 보낸다. `kind`(note · guide · policy · reference · goal · log · status)와 한 줄 `summary`(최대 200자)는 페이지 내용에 맞게 두고, 비어 있으면 채운다. 한 줄 · 한 절만 고칠 때는 edit_page, 기록 페이지에 더할 때는 append_page를 쓴다. 쓴 뒤 본문이 그 종류의 크기 기준을 넘으면 응답에 `size_warning`(`길이/기준 (kind)`)이 붙는다 — 쓰기는 그대로 저장된다."
+edit_page = "페이지 본문의 일부를 고쳐 다음 리비전으로 남긴다 — `base_ver`(읽은 `ver`)가 필수다. `section`(제목 글자 — get의 `outline` · 그 제목의 절이 정확히 하나)과 `content`(제목 줄을 포함한 새 절 전체 — 빈 줄을 뺀 첫 줄이 제목이 아니면 거절, `''`는 그 절을 지운다), 또는 `old`(본문에 정확히 한 번 나오는 글)와 `new` 중 하나를 보낸다. 나머지 본문은 그대로다. 한 줄 · 한 절 수정은 이 도구, 기록 페이지 덧붙이기는 append_page, 통째 다시 쓰기는 revise_page. 쓴 뒤 본문이 그 종류의 크기 기준을 넘으면 응답에 `size_warning`(`길이/기준 (kind)`)이 붙는다 — 쓰기는 그대로 저장된다."
+append_page = "페이지 본문 끝에 빈 줄 하나를 두고 `content`를 붙여 다음 리비전으로 남긴다. 앞 본문은 그대로다. `base_ver`는 선택 — 없으면 그때의 최신 본문 뒤에 붙는다. 기록(log) 페이지는 이 도구로 덧붙이기만 하고, 있는 글을 고칠 때는 edit_page를 쓴다. 쓴 뒤 본문이 그 종류의 크기 기준을 넘으면 응답에 `size_warning`(`길이/기준 (kind)`)이 붙는다 — 쓰기는 그대로 저장된다."
+describe_schema = "이 워크스페이스에 켜진 타입의 필드 · 값 목록 · 관계 · 목록 필터 · 동작별 등급 · create·update 입력 스키마를 알려 준다. 쓰기 전에 부른다."
+search = "전문 검색(한국어 부분 일치 · 1~2글자 낱말 포함). `type`으로 한 타입만 찾을 수 있다. 결과마다 처음 찾은 곳 앞뒤의 `excerpt`가 실리고, 페이지 결과에는 `kind`와 `summary`도 실린다. 검색어가 객체 id 하나(`W-12`)면 그 객체가 맨 앞이다. 전체는 get으로 읽는다. `limit`(기본 20 · 최대 100)과 `cursor`로 넘긴다."
+get = "id로 객체 하나와 그 외부 참조 · 콘솔 링크를 가져온다. `links_total`은 관계 개수다. 연결(관계 자체)을 보려면 `include_links=true`를 준다(페이지의 하위 페이지도 — `child_of` 관계, 또는 `list`의 `parent` 필터에 이 페이지 id): 최대 100개이고 항목마다 상대 쪽 `title`이 실리며, 자기 쪽에서 나가는 것이 먼저, 이 객체로 오는 것이 뒤다(각각 오래된 것부터) — `links_truncated`는 잘렸는지다. 8,000자가 넘는 글은 잘린다: `truncated`에 필드 이름, `ranges`에 필드별 `offset` · `length` · `next_offset`(끝이면 null), 페이지면 본문 `outline`(제목과 시작 위치)이 실린다. `offset`(받은 `next_offset`)으로 이어 읽거나 `section`(제목 글자)으로 페이지 절 하나를 읽는다. 이때 `offset`은 그 절 안의 위치다. 기록 페이지의 끝은 `tail`로 마지막 N자(최대 8,000)를 읽고, `ranges`가 그 시작 위치를 알려 준다. `tail`은 `offset` · `section`과 함께 보내지 않는다. 위치는 글자 수로 센다."
+list = "한 타입의 목록. `filters`는 타입의 목록 필터(describe_schema 참고) — 페이지는 `kind`로, 미분류는 `null`로 거른다. 철회된 항목은 `include_retracted`일 때만. `query`를 주면 검색에 걸린 것만 관련도순으로, 객체 id(`W-12`)면 그 객체가 맨 앞이다. 항목에는 긴 글(페이지 본문 · 작업 설명 등)이 없다 — get으로 읽고, 길면 `offset`이나 `section`을 쓴다. `limit`(기본 20 · 최대 100)과 `cursor`로 넘긴다."
+list_activity = "최근 변경(커밋)을 새것부터 요약으로 — 누가 · 언제 · 어떤 동작 · 요약 줄 · 이벤트마다 닿은 객체(`type` · `target` · `ver`). `actor` · `via` · `target`과 시간 범위 `since` / `until`(UTC ISO-8601 · `until`은 그 시각 전까지)로 거른다. `limit`(기본 20 · 최대 100)과 `cursor`로 넘긴다. 바뀐 내용은 `detail=true`(이벤트마다 전후 전체 · `limit` 최대 20)나 `get`으로 본다."
+create = "`fields`로 `type`의 객체를 만든다(입력 스키마는 describe_schema). 페이지를 만들 때는 `kind`와 `summary`(무엇을 위한 페이지인지, 무엇을 담는지 한 줄)를 채운다. 사람만 할 수 있는 동작은 거절된다. `idempotency_key`를 주면 다시 보내도 안전하다. 본문이 종류의 크기 기준을 넘는 페이지는 응답에 `size_warning`(`길이/기준 (kind)`)이 붙는다 — 그대로 저장된다."
+update = "객체의 필드를 고친다. 바뀌는 것만 보내고, 읽은 `ver`를 `base_ver`로 주면 그 사이 바뀐 경우 거절된다."
+link = "스키마가 허용하는 관계를 두 객체 사이에 더한다(`from` · `rel` · `to`)."
+unlink = "두 객체 사이의 관계를 뺀다(`from` · `rel` · `to`)."
+add_external_ref = "객체가 다른 시스템의 무엇에 해당하는지 적는다: `ext_id`나 `url`, 선택 `system`(S-n)과 `label`. 비밀값·토큰은 넣지 않는다."
+remove_external_ref = "객체의 외부 참조(get의 `ref`)를 뺀다."
+set_task_status = "작업을 backlog · ready · in_progress · done으로 옮긴다. `base_ver`(읽은 `ver`)를 주면 그사이 바뀐 경우 거절된다."
+assign_task = "작업을 팀원(P-n)에게 맡긴다. `assignee: null`이면 담당을 푼다."
+add_task_note = "작업에 진행 메모를 하나 더한다(최대 5,000자). 메모는 순서대로 남고 고칠 수 없다 — 바로잡으려면 새 메모를 더한다."
+
+# -- 공통 타입 화면 (SCR-100 · 101 · 102) --------------------------------------------------------
+
+[time]
+just_now = "방금"
+
+[time.minutes_ago]
+one = "{count}분 전"
+other = "{count}분 전"
+
+[time.hours_ago]
+one = "{count}시간 전"
+other = "{count}시간 전"
+
+[time.days_ago]
+one = "{count}일 전"
+other = "{count}일 전"
+
+[help.entity_list]
+line1 = "이 타입의 모든 항목입니다. 검색은 한국어를 포함해 낱말 일부로도 찾습니다."
+line2 = "필터로 좁히고, 열 머리를 누르면 그 열로 정렬합니다."
+line3 = "철회한 항목은 포함하기를 켜야 보입니다."
+
+[help.entity_detail]
+line1 = "항목 하나의 필드, 관계, 다른 시스템으로 가는 링크입니다."
+line2 = "관계는 이 타입에 허용된 종류만 고를 수 있습니다."
+line3 = "철회는 지우지 않고 숨깁니다. 관리자가 복원할 수 있습니다."
+
+[help.entity_form]
+line1 = "* 표시는 필수 항목입니다."
+line2 = "편집하는 동안 다른 사람이 바꾸면, 덮어쓰기 전에 알려 드립니다."
+line3 = "비밀번호·키·계좌번호는 넣지 마세요 — 저장이 거절됩니다."
+
+[entity]
+new = "새 {type}"
+edit = "편집"
+edit_title = "{type} 편집"
+create = "만들기"
+save = "저장"
+cancel = "취소"
+retracted = "철회됨"
+retracted_reason = "철회됨: {reason}"
+restore = "복원"
+updated_by = "{name}님이 {when} 수정"
+relations = "관계"
+no_relations = "아직 없습니다."
+no_relation_kinds = "이 타입에는 관계가 없습니다."
+find_to_link = "연결할 항목 찾기"
+add = "추가"
+add_relation = "관계 추가"
+no_candidates = "연결할 항목이 없습니다. 다른 검색어로 찾아 보세요."
+remove = "제거"
+refs = "외부 참조"
+refs_hint = "원본으로 가는 링크만 두세요. 고객 작업물이나 원본 숫자를 여기에 옮기지 마세요."
+no_refs = "외부 참조가 없습니다."
+add_ref = "참조 추가"
+retract = "철회"
+retract_hint = "철회하면 목록과 검색에서 숨겨집니다. 지워지지는 않습니다."
+reason = "사유"
+conflict = "{name}님이 {when} 바꿨습니다 — 다시 불러와 최신 내용을 확인하세요. 입력한 내용은 아래에 그대로 있습니다."
+reload = "다시 불러오기"
+utc_hint = "UTC 기준 시각입니다."
+applies_when = "{field}이(가) {values}일 때만 씁니다."
+
+[entity.empty]
+title = "아직 아무것도 없습니다"
+body = "여기서 추가하거나 AI가 추가한 항목이 이 목록에 나타납니다."
+
+[entity.ref]
+label = "라벨"
+url = "링크"
+ext_id = "그 시스템의 ID"
+system = "시스템"
+
+[entity.notice]
+created = "만들었습니다."
+saved = "저장했습니다."
+retracted = "철회했습니다."
+restored = "복원했습니다."
+linked = "관계를 추가했습니다."
+unlinked = "관계를 제거했습니다."
+ref_added = "외부 참조를 추가했습니다."
+ref_removed = "외부 참조를 제거했습니다."
+marked = "민감 표시를 했습니다."
+unmarked = "민감 표시를 풀었습니다."
+
+# -- Activity · Review (SCR-050 · 051 · 005) ------------------------------------------------------
+
+[help.activity]
+line1 = "모든 변경을 최신순으로 보여 줍니다 — 사람, 그 사람의 AI, 연결된 시스템이 한 변경."
+line2 = "누가 · 경로 · 타입 · 기간으로 거르고, 행을 열면 바뀌기 전과 후의 값을 봅니다."
+line3 = "되돌리기는 이전 값을 새 변경으로 다시 씁니다. 그 뒤에 바뀐 항목은 되돌릴 수 없습니다."
+
+[help.activity_commit]
+line1 = "변경 하나: 누가, 어떤 경로로, 값이 어떻게 바뀌었는지."
+line2 = "되돌리기는 이전 값을 새 변경으로 다시 씁니다. 만든 것을 되돌리면 철회됩니다."
+line3 = "내 변경과 내 AI의 변경은 내가, 다른 사람의 변경은 관리자가 되돌립니다."
+
+[help.review]
+line1 = "사람이 확인할 것: 내 AI와 연결된 시스템이 한 변경."
+line2 = "여기서 바로 되돌리거나, 변경을 열어 값을 볼 수 있습니다."
+line3 = "모두 확인함은 나에게만 이 목록을 비웁니다. 데이터는 바뀌지 않습니다."
+
+[activity]
+created = "{actor} — {type} {object} 만듦"
+updated = "{actor} — {object}의 {fields} 바꿈"
+retracted = "{actor} — {object} 철회: {reason}"
+restored = "{actor} — {object} 복원"
+purged = "{actor} — {target} 영구 삭제: {reason}"
+fallback = "{actor} — 변경"
+undo = "되돌리기"
+undone_badge = "되돌림"
+commit_title = "변경 #{seq}"
+action = "동작"
+command = "명령 id"
+undoes = "되돌린 대상"
+undone_by = "되돌린 변경"
+events_cut = "이 변경의 이벤트 {total}개 중 처음 {shown}개를 보여 줍니다."
+version = "버전 {ver}"
+field = "필드"
+before = "이전"
+after = "이후"
+content_removed = "내용 삭제됨"
+
+[activity.link]
+added = "{actor} — {object}에 {to} 연결({rel})"
+removed = "{actor} — {object}에서 {to} 연결 해제({rel})"
+
+[activity.external_ref]
+added = "{actor} — {object}에 외부 참조 추가: {label}"
+removed = "{actor} — {object}에서 외부 참조 제거: {label}"
+
+[activity.commit]
+undone = "{actor} — #{seq} 되돌림({object})"
+
+[activity.path]
+web = "웹"
+ai = "AI"
+service = "서비스"
+cli = "CLI"
+system = "시스템"
+
+[activity.filter]
+actor = "누가"
+path = "경로"
+type = "타입"
+period = "기간"
+
+[activity.period]
+day = "최근 24시간"
+week = "최근 7일"
+month = "최근 30일"
+
+[activity.col]
+when = "시각"
+who = "누가"
+path = "경로"
+summary = "변경"
+target = "항목"
+undo = "되돌리기"
+
+[activity.notice]
+undone = "되돌렸습니다. 이전 값이 새 변경으로 기록되었습니다."
+seen = "확인함으로 표시했습니다."
+
+[activity.empty]
+title = "아직 아무 일도 없습니다"
+body = "여기서, 내 AI가, 연결된 시스템이 한 변경이 이 목록에 나타납니다."
+
+[review]
+ai_changes = "AI·시스템이 한 변경"
+mark_seen = "모두 확인함"
+
+[review.more]
+one = "Activity에 {count}건 더"
+other = "Activity에 {count}건 더"
+
+[review.empty]
+title = "확인할 것이 없습니다"
+body = "내 AI와 연결된 시스템이 한 변경이 여기에 나타납니다."
+
+# -- Tasks (SCR-010 · 011 · 012 — atrium/app/web/task_pages.py) -----------------------------------------
+
+[help.task_list]
+line1 = "팀 전체의 진행 중인 일입니다. 상태를 고르지 않으면 완료된 작업은 숨깁니다."
+line2 = "맨 위 한 줄로 작업을 더하고, 보드로 바꿔 보거나, 행을 골라 한꺼번에 바꿉니다."
+line3 = "한꺼번에 바꾼 것은 활동에 변경 하나로 남고, 되돌리기 한 번으로 모두 돌아갑니다."
+
+[tasks]
+new = "새 작업"
+unassigned = "담당 없음"
+overdue = "기한 지남"
+controls = "상태와 담당자"
+set = "적용"
+claim = "내가 맡기"
+from = "{id}에서"
+no_description = "설명이 없습니다."
+notes = "진행 메모"
+no_notes = "아직 메모가 없습니다."
+add_note = "메모 추가"
+notes_hint = "메모는 순서대로 남습니다. 바로잡으려면 새 메모를 더하세요."
+note_retracted = "철회됨"
+
+[tasks.notes_count]
+one = "메모 {count}개"
+other = "메모 {count}개"
+
+[tasks.quick]
+label = "빠른 추가"
+placeholder = "작업 추가 — 제목을 쓰고 Enter"
+add = "추가"
+
+[tasks.view]
+label = "보기"
+list = "목록"
+board = "보드"
+
+[tasks.bulk]
+label = "고른 작업을:"
+status = "고른 작업의 상태"
+set_status = "상태 바꾸기"
+assignee = "고른 작업의 담당자"
+assign = "담당 지정"
+claim = "내가 맡기"
+pick = "{id} 고르기"
+
+[tasks.board]
+done_window = "최근 14일"
+move_to = "옮기기…"
+empty_column = "없습니다."
+
+[tasks.board.more]
+one = "{count}개 더 — 목록에서 보세요"
+other = "{count}개 더 — 목록에서 보세요"
+
+[tasks.col]
+pick = "선택"
+id = "ID"
+updated = "갱신"
+
+[tasks.filter]
+all_statuses = "전체(완료 포함)"
+me = "나"
+nobody = "담당 없음"
+overdue = "기한 지남"
+this_week = "이번 주 마감"
+any_promise = "약속 있음"
+
+[tasks.empty]
+title = "아직 작업이 없습니다"
+body = "나와 AI가 만든 작업이 여기에 나타납니다."
+
+[tasks.notice]
+created = "작업을 추가했습니다."
+saved = "저장했습니다."
+retracted = "철회했습니다."
+restored = "복원했습니다."
+linked = "연결했습니다."
+unlinked = "연결을 끊었습니다."
+ref_added = "외부 참조를 더했습니다."
+ref_removed = "외부 참조를 뺐습니다."
+status_changed = "상태를 바꿨습니다."
+assigned = "담당자를 바꿨습니다."
+claimed = "이제 내 작업입니다."
+note_added = "메모를 더했습니다."
+note_retracted = "메모를 철회했습니다."
+bulk_status = "고른 작업의 상태를 바꿨습니다."
+bulk_assigned = "고른 작업의 담당자를 바꿨습니다."
+marked = "민감 표시를 했습니다."
+unmarked = "민감 표시를 풀었습니다."
+
+[activity.task]
+status_changed = "{actor} — {object} {before} → {after}"
+assigned = "{actor} — {object} 담당을 {to}(으)로 지정"
+unassigned = "{actor} — {object} 담당 해제"
+note_added = "{actor} — {object}에 메모 추가"
+note_retracted = "{actor} — {object}의 메모 {note} 철회: {reason}"
+marked_sensitive = "{actor} — {object} 민감 표시"
+unmarked_sensitive = "{actor} — {object} 민감 표시 해제"
+
+[activity.task.bulk_status]
+one = "{actor} — 작업 {count}개를 {after}(으)로"
+other = "{actor} — 작업 {count}개를 {after}(으)로"
+
+[activity.task.bulk_assigned]
+one = "{actor} — 작업 {count}개 담당을 {to}(으)로 지정"
+other = "{actor} — 작업 {count}개 담당을 {to}(으)로 지정"
+
+[activity.task.bulk_unassigned]
+one = "{actor} — 작업 {count}개 담당 해제"
+other = "{actor} — 작업 {count}개 담당 해제"
+
+# -- Pages (SCR-077 — atrium/app/web/page_pages.py) ------------------------------------------------------
+
+[types.page]
+singular = "페이지"
+plural = "페이지"
+
+[types.page.fields]
+title = "제목"
+body = "본문"
+kind = "종류"
+summary = "요약"
+parent = "상위 페이지"
+sensitive = "민감"
+
+[types.page.values.kind]
+note = "메모"
+guide = "절차·안내"
+policy = "정책·규칙"
+reference = "참고 자료"
+goal = "목표·계획"
+log = "기록·일지"
+status = "상태 문서"
+
+[help.page_list]
+line1 = "위키입니다. 절차, 용어, 도구 안내를 사람과 AI가 함께 적습니다."
+line2 = "검색은 제목과 최신 본문에서 낱말 일부도 찾습니다. 한국어도 됩니다."
+line3 = "각 페이지의 종류, 한 줄 요약, 관련 대상이 보입니다. 종류와 요약은 편집에서, 관련 대상은 관계에서 더합니다."
+
+[help.page_history]
+line1 = "이 페이지가 저장된 모든 판입니다. 최신 판이 위에 있습니다."
+line2 = "리비전을 고르면 그때의 본문을 봅니다."
+line3 = "리비전은 지워지지 않습니다. 되돌리려면 이전 본문을 다시 저장하거나 활동에서 되돌립니다."
+
+[pages]
+new = "새 페이지"
+history = "이력"
+history_title = "{title} 이력"
+revision = "리비전 {n}"
+revision_by = "리비전 {n} · {when} · {name}"
+latest = "최신"
+no_body = "아직 본문이 없습니다."
+no_summary = "요약 없음"
+path = "페이지 위치"
+top_only = "최상위만"
+pick_revision = "읽을 리비전을 고르세요."
+
+[pages.revisions]
+one = "리비전 {count}개"
+other = "리비전 {count}개"
+
+[pages.col]
+kind = "종류"
+about = "관련 대상"
+updated = "갱신"
+
+[pages.empty]
+title = "아직 페이지가 없습니다"
+body = "일하는 방법을 적어 두세요. AI도 페이지를 더할 수 있습니다."
+
+[pages.notice]
+revised = "새 리비전으로 저장했습니다."
+saved = "저장했습니다."
+
+[activity.page]
+revised = "{actor} — {object} 수정 ({revision})"
+renamed = "{actor} — {before} 제목을 {object}(으)로 변경"
+described = "{actor} — {object} 종류·요약 변경"
+moved = "{actor} — {object} 위치 이동"
+marked_sensitive = "{actor} — {object} 민감 표시"
+unmarked_sensitive = "{actor} — {object} 민감 표시 해제"
+
+[activity.page.mentions_filled]
+one = "{actor} — 본문에서 페이지 {count}개의 언급 채움 (추가 {added} · 끊음 {removed})"
+other = "{actor} — 본문에서 페이지 {count}개의 언급 채움 (추가 {added} · 끊음 {removed})"
+
+[activity.page.imported]
+one = "{actor} — {source}에서 페이지 {count}개 가져옴 (새로 {created} · 갱신 {updated})"
+other = "{actor} — {source}에서 페이지 {count}개 가져옴 (새로 {created} · 갱신 {updated})"
+
+[system]
+backups = "백업"
+last_backup = "마지막 백업"
+last_offsite = "마지막 오프사이트 확인"
+never_backed_up = "아직 백업 없음"
+never_checked = "확인된 적 없음"
+offsite_off = "오프사이트 복사 설정 안 됨"
+backups_hint = "백업이나 오프사이트 사본이 {hours}시간보다 오래되면 오류입니다. 오프사이트 사본은 원격이나 동기화 폴더에 가장 새 봉인 백업이 있다고 확인됐을 때만 셉니다."
+
+[system.offsite_kind]
+icloud = "iCloud Drive 폴더"
+synced = "동기화 폴더"
+
+[system.health]
+ok = "정상"
+warn = "경고"
+err = "오류"
+off = "꺼짐"
+
+# -- 민감 표시 (ADR-021 · issue 124) ------------------------------------------------------------------
+
+[sensitive]
+badge = "민감"
+own = "직접 표시"
+inherited = "물려받음:"
+title = "민감 표시"
+mark = "민감 표시하기"
+unmark = "표시 풀기"
+marked_page = "이 페이지에 민감 표시가 있습니다. 아래 페이지도 모두 민감입니다."
+marked_task = "이 작업에 민감 표시가 있습니다."
+not_marked_page = "표시가 없습니다. 표시하면 이 페이지와 아래 페이지가 모두 민감이 됩니다."
+not_marked_task = "표시가 없습니다. 표시하면 이 작업이 민감이 됩니다."
+inherited_hint = "표시된 페이지 아래에 있어 민감입니다. 바꾸려면 그 페이지의 표시를 푸세요:"
+hint = "민감 읽기가 꺼진 AI 연결에는 민감 항목이 없는 것과 같습니다. 콘솔의 사람은 늘 봅니다."
+move_into = "이 이동으로 페이지가 민감 페이지 아래로 들어가, 이 페이지와 아래 페이지가 모두 민감이 됩니다. 민감 읽기가 꺼진 AI 연결은 더 이상 보지 못합니다."
+move_out_of = "이 이동으로 페이지가 민감 페이지 아래에서 나와, 이 페이지와 아래 페이지가 더 이상 민감이 아닙니다. 모든 AI 연결이 보게 됩니다."
+move_anyway = "그래도 옮기기"
+
+# -- 설정 › 연결 (SCR-061 · issue 124) ---------------------------------------------------------------
+
+[help.connections]
+line1 = "AI 연결 목록입니다: 개인 액세스 토큰과 OAuth로 연결한 앱."
+line2 = "민감 읽기는 그 연결이 민감 페이지·작업을 볼 수 있는지 정합니다. 관리자만 바꿉니다."
+line3 = "토큰 만들기·폐기는 당분간 서버에서 atrium token으로 합니다."
+
+[connections]
+lead_admin = "모든 구성원의 AI 연결입니다. 새 연결은 민감 읽기가 꺼져 있습니다. 민감 항목을 맡길 수 있는 연결에만 켜세요."
+lead_member = "내 AI 연결입니다. 연결이 민감 항목을 읽게 하는 것은 관리자만 할 수 있습니다."
+never_used = "쓴 적 없음"
+expired = "만료"
+until = "{time}까지"
+switch_label = "{name}의 민감 읽기"
+shared_hint = "토큰 하나를 여러 세션이 함께 쓸 수 있습니다. 민감 읽기를 켠 동안에는 그 세션 모두가 민감 항목을 읽습니다."
+cli_hint = "토큰을 만들거나 폐기하려면 서버에서 atrium token create · atrium token revoke를 실행하세요."
+empty_title = "아직 연결된 AI가 없습니다"
+empty_body = "atrium token create로 개인 액세스 토큰을 만들거나, OAuth를 지원하는 앱을 연결하세요."
+
+[connections.col]
+connection = "연결"
+owner = "주인"
+access = "접근 범위"
+created = "만든 때"
+last_used = "마지막 사용"
+sensitive_read = "민감 읽기"
+
+[connections.kind]
+pat = "개인 토큰"
+oauth = "OAuth 앱"
+
+[connections.scope]
+read = "읽기만"
+write = "읽기와 쓰기"
+capture = "메모 보내기만"
+
+[connections.option]
+off = "끔"
+hour = "1시간"
+on = "켬"
+
+[connections.state]
+off = "꺼짐"
+hour = "1시간 켬"
+on = "켬"
+
+[connections.event]
+sensitive_read = "민감 읽기"
+until = "끝나는 때"
+
+[connections.notice]
+switched = "민감 읽기를 바꿨습니다."
+
+[activity.connection]
+sensitive_read_off = "{actor} — {object} ({target}) 민감 읽기 끔"
+sensitive_read_hour = "{actor} — {object} ({target}) 민감 읽기 {until}까지 켬"
+sensitive_read_on = "{actor} — {object} ({target}) 민감 읽기 켬"
+
+# POST /capture가 저장하는 페이지에 쓰는 말(ADR-022) — 보낸 팀원의 언어.
+[help.map]
+line1 = "지도는 내가 볼 수 있는 페이지·작업·사람을 점 하나씩으로 보이고 영역별로 묶습니다 — 최상위 페이지와 그 아래 전부, 또는 작업과 사람."
+line2 = "최근에 바뀐 점일수록 밝습니다. 점을 누르거나 키보드로 목록을 지나가면 지도 옆에 그 항목이 보입니다. 끊어진 고리는 24시간 안에 에이전트가 바꾼 항목이고, 다시 보기는 지도가 자라 온 과정을 보입니다."
+line3 = "아래 목록은 같은 정보이고 JavaScript 없이도 됩니다. 영역 버튼은 목록을 한 영역으로 좁힙니다."
+
+[map]
+title = "기억 지도"
+areas = "영역"
+all = "모든 영역"
+see_all = "모두 보기"
+sparse = "메모를 남기면 여기에 불이 켜집니다."
+sparse_link = "빠른 메모"
+sensitive_item = "민감 항목"
+sensitive_area = "민감 영역"
+area_cut = "이 영역의 항목은 이 보기에 들어오지 않았습니다."
+
+[map.summary.memories]
+one = "기억 {count}개"
+other = "기억 {count}개"
+
+[map.summary.areas]
+one = "영역 {count}개"
+other = "영역 {count}개"
+
+[map.summary.recent]
+one = "24시간 안에 {count}개 바뀜"
+other = "24시간 안에 {count}개 바뀜"
+
+[map.truncated]
+one = "전체 {count}개 — 지도는 최신 {shown}개를 보입니다."
+other = "전체 {count}개 — 지도는 최신 {shown}개를 보입니다."
+
+[map.unknown_area]
+title = "없는 영역입니다"
+body = "이 영역은 지도에 없습니다. 이름이 바뀌었거나 옮겨졌거나 철회되었을 수 있습니다."
+
+[map.empty]
+title = "아직 지도에 아무것도 없습니다"
+body = "페이지·작업·사람을 기록하면 여기에 나타납니다."
+
+[map.more_areas]
+one = "영역 {count}개 더"
+other = "영역 {count}개 더"
+
+[map.more_left]
+one = "그 밖에 {count}개 — 검색으로 찾으세요."
+other = "그 밖에 {count}개 — 검색으로 찾으세요."
+
+[map.view_cut]
+one = "최신 {shown}개만 적었습니다. 이 영역의 {count}개는 지도에만 있습니다."
+other = "최신 {shown}개만 적었습니다. 이 영역의 {count}개는 지도에만 있습니다."
+
+[map.panel]
+hint = "점이나 목록의 항목을 고르면 여기에 보입니다."
+close = "닫기"
+type = "종류"
+changed = "바뀜"
+agent = "에이전트가 바꿈"
+links = "연결"
+open = "페이지 열기"
+
+[map.controls]
+hint = "끌어서 돌리기 · Shift+끌기로 옮기기 · Ctrl/⌘+스크롤이나 핀치로 확대 · 터치는 두 손가락"
+zoom_in = "확대"
+zoom_out = "축소"
+reset = "처음 보기로"
+pause = "움직임 멈춤"
+labels = "제목 표시"
+label = "기억 지도 보기"
+roledescription = "3차원 지도"
+buttons = "지도 보기 단추"
+keys = "지도에서 키: 화살표 돌리기 · Shift+화살표 옮기기 · +와 − 확대·축소 · 0 처음 보기"
+timeline = "시간 흐름"
+replay = "다시 보기"
+playhead = "지도를 볼 시점"
+now = "지금"
+
+[capture]
+title_prefix = "[메모] "
+footer = "수집: {source} · {at}"
+
+# 빠른 메모 화면 GET /capture(SCR-096 · #134). {kinds} · {status}는 capture.js가 채운다.
+[capture.screen]
+title = "빠른 메모"
+open = "빠른 메모 →"
+label = "메모"
+placeholder = "적거나 받아쓰세요…"
+save = "저장"
+saving = "저장 중…"
+saved = "저장됨"
+hint = "⌘/Ctrl + Enter로 저장합니다. 저장하기 전까지 메모는 이 기기에 남습니다."
+secret = "저장하지 않았습니다: {kinds}(으)로 보이는 내용이 있습니다. 그 부분을 빼고 다시 저장하세요 — 적은 글은 그대로 있습니다."
+invalid = "저장하지 않았습니다: 메모가 너무 길거나 올바르지 않습니다. 적은 글은 그대로 있습니다."
+limit = "저장하지 않았습니다: 1분 동안 너무 많이 보냈습니다. 1분 뒤 다시 저장하세요 — 적은 글은 그대로 있습니다."
+offline = "저장하지 않았습니다: Atrium에 연결하지 못했습니다. 글은 이 기기에 남아 있으니 연결되면 다시 저장하세요."
+signed_out = "저장하지 않았습니다: 로그아웃되었습니다. 글은 이 기기에 남아 있습니다 —"
+failed = "저장하지 않았습니다(오류 {status}). 적은 글은 그대로 있습니다."
+console = "콘솔 열기"
+
+# -- Today (SCR-001 · issue 158 — atrium/app/web/today_pages.py) -----------------------------------
+
+[today]
+title = "오늘"
+see_all = "모두 보기"
+
+[today.review]
+title = "검토"
+open = "검토 열기"
+
+[today.review.waiting]
+one = "건의 변경이 확인을 기다립니다"
+other = "건의 변경이 확인을 기다립니다"
+
+[today.note]
+title = "빠른 메모"
+
+[today.note.problem]
+secret = "저장하지 않았습니다: 메모에 비밀값으로 보이는 내용이 있습니다. 지우고 다시 저장하세요."
+invalid = "저장하지 않았습니다: 먼저 메모를 쓰세요."
+limit = "저장하지 않았습니다: 1분 안에 메모가 너무 많습니다. 잠시 뒤 다시 하세요."
+failed = "저장하지 않았습니다. 다시 하세요."
+
+[today.handed]
+title = "나에게 넘어온 일"
+empty = "AI가 넘긴 열린 작업이 없습니다."
+
+[today.tasks]
+title = "오늘 할 일"
+empty = "나에게 배정된 열린 작업이 없습니다."
+due_today = "오늘 마감"
+
+[today.agents]
+title = "어제부터 에이전트가 한 일"
+empty = "어제부터 AI 클라이언트나 연결된 시스템이 바꾼 것이 없습니다."
+activity = "활동"
+
+[today.agents.col]
+who = "클라이언트"
+commits = "변경"
+objects = "객체"
+last = "마지막"
+
+[today.agents.more]
+one = "모두 {count}건 — 최근 {shown}건만 보입니다. 활동에서 보세요."
+other = "모두 {count}건 — 최근 {shown}건만 보입니다. 활동에서 보세요."
+
+[today.pages]
+title = "최근 바뀐 페이지"
+empty = "아직 페이지가 없습니다."
+
+[today.welcome]
+title = "Atrium에 오신 것을 환영합니다"
+body = "처음 할 일:"
+task = "작업 만들기"
+organization = "사업·고객 등록하기"
+page = "페이지 쓰기"
+connect = "AI 연결하기"
+

@@ -1,0 +1,66 @@
+{# SCR-061 Settings › Connections (issue 124) — the AI connections: personal tokens (`pat-<n>`) and OAuth
+   connections (`oauth-<n>`) with their access, age, last use and sensitive read switch (ADR-021).
+   A member sees their own, read only; an admin sees everyone's and turns each switch: off · on for
+   one hour (its end shown) · on. Every switch change is a commit in Activity. Making and revoking
+   tokens stays in the CLI for now (`atrium token`). On a narrow screen the table becomes cards. #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% block content %}
+{{ ui.page_head('nav.connections', 'connections') }}
+{% if notice %}<p class="notice notice-ok" role="status">{{ t('connections.notice.' ~ notice) }}</p>{% endif %}
+{% if refused %}{{ ent.refusal(refused) }}{% endif %}
+<p class="connections-lead">{{ t('connections.lead_admin') if is_admin else t('connections.lead_member') }}</p>
+{% if connections %}
+<table class="table connections">
+  <thead>
+    <tr>
+      <th scope="col">{{ t('connections.col.connection') }}</th>
+      {% if is_admin %}<th scope="col">{{ t('connections.col.owner') }}</th>{% endif %}
+      <th scope="col">{{ t('connections.col.access') }}</th>
+      <th scope="col">{{ t('connections.col.created') }}</th>
+      <th scope="col">{{ t('connections.col.last_used') }}</th>
+      <th scope="col">{{ t('connections.col.sensitive_read') }}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for c in connections %}
+    <tr id="{{ c.key }}">
+      <td data-label="{{ t('connections.col.connection') }}">
+        <strong class="connection-name">{{ c.name }}</strong>
+        <span class="entity-id">{{ c.key }}</span>
+        <span class="muted">{{ t('connections.kind.' ~ c.kind) }}</span>
+        {% if c.expired %}{{ ui.badge('connections.expired', 'warn') }}{% endif %}
+      </td>
+      {% if is_admin %}<td data-label="{{ t('connections.col.owner') }}">{{ ent.show(c.owner) }}</td>{% endif %}
+      <td data-label="{{ t('connections.col.access') }}">{{ t('connections.scope.' ~ c.scope) }}</td>
+      <td data-label="{{ t('connections.col.created') }}">{{ ent.show(c.created) }}</td>
+      <td data-label="{{ t('connections.col.last_used') }}">{% if c.last_used %}{{ ent.show(c.last_used) }}{% else %}<span class="muted">{{ t('connections.never_used') }}</span>{% endif %}</td>
+      <td data-label="{{ t('connections.col.sensitive_read') }}">
+        {% if c.can_switch %}
+        <form class="switch-form" method="post" action="/settings/connections/{{ c.key }}/sensitive-read">
+          {{ ent.post_fields(csrf_field, csrf_token, new_cmd ~ '-' ~ c.key) }}
+          <div class="switch" role="group" aria-label="{{ t('connections.switch_label', name=c.name) }}">
+            {% for v in values %}
+            <button class="switch-option" type="submit" name="value" value="{{ v }}" aria-pressed="{{ 'true' if v == c.switch else 'false' }}"{% if v == 'on' and c.switch != 'on' %} data-confirm="{{ t('common.confirm') }}"{% endif %}>{{ t('connections.option.' ~ v) }}</button>
+            {% endfor %}
+          </div>
+        </form>
+        {% endif %}
+        {% if not c.can_switch or c.switch == 'hour' %}
+        <p class="switch-state">
+          {% if not c.can_switch %}{{ ui.badge('connections.state.' ~ c.switch, 'neutral' if c.switch == 'off' else 'warn') }}{% endif %}
+          {% if c.switch == 'hour' %}<span>{{ t('connections.until', time=c.until) }}</span>{% endif %}
+        </p>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+{{ ui.empty_state('connections.empty_title', 'connections.empty_body') }}
+{% endif %}
+<p class="hint">{{ t('connections.shared_hint') }}</p>
+<p class="hint">{{ t('connections.cli_hint') }}</p>
+{% endblock %}

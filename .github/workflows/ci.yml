@@ -1,0 +1,141 @@
+name: CI
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+# PR 연속 푸시는 마지막 것만 검증한다. dev·main push는 그룹 키가 SHA라 취소되지 않는다
+# (dev HEAD의 green = TEST 배포 게이트 — 커밋마다 독립 기록이 남아야 한다).
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # 검증 전체가 잡 하나다 — 과금은 잡별 분 단위 올림이라 잡 수가 곧 최소 청구분이다.
+  # 스텝 순서 = 싼 검사부터(정적 검사가 깨지면 pytest 전에 끝나 1분으로 청구된다).
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20 # 정상 실행의 2배 이내로 잡는다 — 행 걸린 실행의 과금 상한
+    permissions:
+      contents: read
+    steps:
+      # Actions are pinned to a commit SHA (issue 200) — a moved tag cannot change what runs here.
+      # To update: resolve the new release tag to its commit and replace the SHA and the comment.
+      # fetch-depth 0: the secret scan below reads the commits this push or PR brings.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      # Secret scan (issue 200): the tree as it is, then the commits this run brings, so a secret added
+      # and removed inside one PR is caught too. gitleaks is a pinned release checked against its
+      # published SHA-256. Findings are redacted in the log. It runs on docs-only changes as well.
+      - name: Install gitleaks
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          TARBALL="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$TARBALL" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$TARBALL"
+          echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$TARBALL" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$TARBALL" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" version
+      - name: Scan for secrets
+        run: |
+          GITLEAKS="$RUNNER_TEMP/gitleaks"
+          "$GITLEAKS" dir . --no-banner --redact --verbose --exit-code 1
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            RANGE="${{ github.event.pull_request.base.sha }}..HEAD"
+          else
+            BEFORE="${{ github.event.before }}"
+            RANGE=""
+            if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
+               && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              RANGE="$BEFORE..HEAD"
+            fi
+          fi
+          if [ -n "$RANGE" ]; then
+            echo "commits: $RANGE"
+            "$GITLEAKS" git . --log-opts="$RANGE" --no-banner --redact --verbose --exit-code 1
+          else
+            echo "no commit range (new branch or rewritten history) — the tree scan above stands"
+          fi
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          python-version: "3.11"
+      - run: uv sync --frozen
+      - name: Fetch the base branch
+        id: base
+        if: github.event_name == 'pull_request'
+        run: |
+          BASE="${{ github.base_ref }}"
+          git fetch --no-tags --depth=1 origin "+$BASE:refs/remotes/origin/$BASE"
+          if git diff --quiet "origin/$BASE" HEAD -- uv.lock pyproject.toml; then
+            echo "locks_changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "locks_changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      # 문서만 바뀐 실행은 축소 게이트만 돈다. 판정은 allowlist — 목록 밖 경로가 하나라도 있으면
+      # 전량, 변경 목록을 못 구하면(force push·0-SHA) 전량. 오차는 항상 "더 도는 쪽"이다.
+      - name: Classify the change scope
+        id: scope
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            FILES=$(git diff --name-only "origin/${{ github.base_ref }}" HEAD)
+          else
+            BEFORE="${{ github.event.before }}"
+            FILES=""
+            if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
+               && git fetch --no-tags --depth=1 origin "$BEFORE"; then
+              FILES=$(git diff --name-only "$BEFORE" HEAD) || FILES=""
+            fi
+          fi
+          COUNT=$(printf '%s\n' "$FILES" | grep -c . || true)
+          if [ "$COUNT" -gt 0 ] && ! printf '%s\n' "$FILES" \
+              | grep -qvE '^(docs/|\.claude/skills/|\.agents/skills/[^/]+/SKILL\.md$)|^[^/]+\.md$'; then
+            DOCS_ONLY=true
+          else
+            DOCS_ONLY=false
+          fi
+          echo "docs_only=$DOCS_ONLY" >> "$GITHUB_OUTPUT"
+          echo "changed $COUNT files · docs_only=$DOCS_ONLY"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .mypy_cache
+          key: mypy-${{ runner.os }}-${{ hashFiles('uv.lock', 'pyproject.toml') }}-${{ github.sha }}
+          restore-keys: |
+            mypy-${{ runner.os }}-${{ hashFiles('uv.lock', 'pyproject.toml') }}-
+            mypy-${{ runner.os }}-
+      - name: Lint
+        if: steps.scope.outputs.docs_only != 'true'
+        run: uv run ruff check .
+      - name: Check formatting
+        if: steps.scope.outputs.docs_only != 'true'
+        run: uv run ruff format --check .
+      - name: Type-check
+        if: steps.scope.outputs.docs_only != 'true'
+        run: uv run mypy
+      # 취약점 스캔 — 잠금이 그대로인 PR은 건너뛴다. push에서는 항상 돈다(새 공시는 시간에 따라 나타난다).
+      - name: Audit the dependency lock
+        if: github.event_name != 'pull_request' || steps.base.outputs.locks_changed == 'true'
+        run: |
+          # --no-emit-project: 프로젝트 자신(editable — #145)은 해시가 없어 pip-audit가 거절한다. 감사 대상은 의존성이다
+          uv export --format requirements-txt --no-emit-project -o full-requirements.txt
+          uvx pip-audit -r full-requirements.txt
+      # 생성물·진입점 동기화 검사 — 수 초라 문서 전용 실행에서도 돈다
+      - run: uv run python ops/sync_dev_skills.py --check
+      - run: uv run python ops/gen_adr_index.py --check
+      - name: ADR number collision check
+        if: github.event_name == 'pull_request'
+        run: uv run python -m ops.check_adr_numbers --base "origin/${{ github.base_ref }}"
+      # 테스트가 3,000개를 넘거나 PR 실행이 5분을 넘으면 아래 주석을 풀어 PR은 영향 받는 테스트만 돌린다
+      # (dev push는 전량 — 배포 게이트). 판정 실패·공용 파일 변경은 스크립트가 ALL을 내 전량으로 떨어진다.
+      # - name: Select the affected tests (PR only)
+      #   id: affected
+      #   if: github.event_name == 'pull_request' && steps.scope.outputs.docs_only != 'true'
+      #   run: echo "paths=$(uv run python ops/affected_tests.py --base origin/${{ github.base_ref }})" >> "$GITHUB_OUTPUT"
+      - name: Run the test suite
+        if: steps.scope.outputs.docs_only != 'true'
+        run: uv run pytest -m "not llm and not real_data and not browser" -n auto --durations=20
+      - name: Run the docs-only test gate
+        if: steps.scope.outputs.docs_only == 'true'
+        run: uv run pytest tests/test_no_internal_markers.py tests/test_doc_headers.py

@@ -1,0 +1,97 @@
+name: Image
+# The container image (ADR-005 · issue 177): build linux/amd64 and smoke-test it — init → serve →
+# /healthz — then drive it with atrium-ctl (issue 178): install → update to a broken tag (automatic
+# return) → update → rollback → update, and the schema-raising rollback (ops/deploy/ctl-smoke.sh).
+# Only for PRs that change the image's or the host files' inputs, and by hand. No registry login,
+# no push.
+# A separate workflow keeps `verify` one job (ci.yml) and costs nothing on every other PR.
+on:
+  pull_request:
+    paths:
+      - "ops/deploy/Dockerfile"
+      - ".dockerignore"
+      - "ops/deploy/build-image.sh"
+      - "ops/deploy/compose.yaml"
+      - "ops/deploy/atrium-ctl"
+      - "ops/deploy/ctl-smoke.sh"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/image.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: image-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25 # a normal run is several minutes — the cap on a hung one
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 — pinned (issue 200)
+      # Files git does not track must never reach the image: one ignored (*.log · BUILD_COMMIT) and
+      # one untracked file are planted under atrium/ before the build, then the image's package is
+      # compared with `git ls-files atrium`.
+      - name: Plant untracked and ignored files under atrium/
+        run: |
+          echo "SECRET=planted" > atrium/.env.local
+          echo "planted" > atrium/planted.log
+          echo "0000000000000000000000000000000000000000" > atrium/BUILD_COMMIT
+      - name: Build the amd64 image
+        id: build
+        run: |
+          ops/deploy/build-image.sh --platform amd64 | tee build.log
+          echo "image=$(sed -n 's/^built //p' build.log)" >> "$GITHUB_OUTPUT"
+      - name: Smoke test — init, serve, /healthz
+        env:
+          IMAGE: ${{ steps.build.outputs.image }}
+        run: |
+          docker volume create atrium-smoke
+          docker run --rm -v atrium-smoke:/data "$IMAGE" init
+          docker run -d --name atrium-smoke -p 127.0.0.1:18080:8080 -v atrium-smoke:/data "$IMAGE"
+          for _ in $(seq 60); do
+            BODY="$(curl -fsS http://127.0.0.1:18080/healthz 2>/dev/null)" && break
+            sleep 1
+          done
+          echo "healthz: ${BODY:-none}"
+          test "$BODY" = '{"status":"ok"}'
+          test "$(docker exec atrium-smoke id -u)" = 10001
+          for _ in $(seq 30); do
+            STATE="$(docker inspect -f '{{.State.Health.Status}}' atrium-smoke)"
+            [ "$STATE" != starting ] && break
+            sleep 2
+          done
+          echo "health: $STATE"
+          test "$STATE" = healthy
+      - name: The image's package is exactly the tracked files
+        env:
+          IMAGE: ${{ steps.build.outputs.image }}
+        run: |
+          git ls-files atrium | sort > tracked.txt
+          docker run --rm --entrypoint python "$IMAGE" -c '
+          import pathlib, atrium
+          root = pathlib.Path(atrium.__file__).parent
+          for f in sorted(root.rglob("*")):
+              if f.is_file() and "__pycache__" not in f.parts and f.name != "BUILD_COMMIT":
+                  print("atrium/" + f.relative_to(root).as_posix())
+          ' | sort > installed.txt
+          diff tracked.txt installed.txt
+          echo "installed = tracked: $(wc -l < installed.txt) files"
+          test "$(docker run --rm --entrypoint cat "$IMAGE" /opt/atrium/lib/python3.11/site-packages/atrium/BUILD_COMMIT)" = "$(git rev-parse HEAD)"
+      - name: Container log
+        if: always()
+        run: docker logs atrium-smoke || true
+      - name: Remove the smoke container
+        if: always()
+        run: docker rm -f atrium-smoke || true
+      # shellcheck is on the ubuntu runner image; atrium-ctl is POSIX sh (dash runs it here).
+      - name: shellcheck atrium-ctl and the ctl smoke
+        run: shellcheck --version | head -n 2 && shellcheck ops/deploy/atrium-ctl ops/deploy/ctl-smoke.sh
+      - name: atrium-ctl — install, broken update, update, rollback, schema rollback
+        env:
+          IMAGE: ${{ steps.build.outputs.image }}
+        run: |
+          docker version --format 'engine {{.Server.Version}}' && docker compose version
+          ops/deploy/ctl-smoke.sh "$IMAGE" --port 18478

@@ -1,0 +1,24 @@
+{# SCR-064 Settings › System (admin only) — so far the backup line (#89): the last backup and the
+   last off-site check, each with its ok/warn/err badge. The rest of SCR-064 comes with I-14. #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block content %}
+{{ ui.page_head('nav.system') }}
+<section class="panel" aria-labelledby="system-backups">
+  <h2 id="system-backups">{{ t('system.backups') }}</h2>
+  <dl class="fields">
+    {% for row in backup_rows %}
+    <div class="field-row">
+      <dt>{{ t(row.label_key) }}</dt>
+      <dd>
+        {{ row.when if row.when else t(row.never_key) }}
+        {{ ui.badge(row.health_key, row.tone) }}
+        {% if row.detail %}<span class="muted">{{ row.detail }}</span>
+        {% elif row.detail_key %}<span class="muted">{{ t(row.detail_key) }}</span>{% endif %}
+      </dd>
+    </div>
+    {% endfor %}
+  </dl>
+  <p class="hint">{{ t('system.backups_hint', hours=fresh_hours) }}</p>
+</section>
+{% endblock %}

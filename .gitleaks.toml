@@ -1,0 +1,16 @@
+# gitleaks configuration for the CI secret scan (issue 200): the default rules, plus an allowlist of
+# made-up values that the secret detector's own tests must contain. Add a value here only when it is
+# synthetic and lives under tests/ — never widen this to a path or a rule.
+title = "atrium"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "synthetic secret shapes in the boundary detector's tests"
+regexes = [
+  '''ABCDE-12345-FGHIJ-67890-KLMNO''',
+  '''AB12-CD34-EF56-GH78''',
+  '''1A2B3C4D-5E6F7A8B-9C0D1E2F-3A4B5C6D''',
+  '''sk_live_0123456789abcdef''',
+]

@@ -1,0 +1,28 @@
+# The sample extension's messages (#148) — read after the core's; no key the core has.
+[nav.group]
+sample = "Sample"
+
+[sample.nav]
+hello = "Hello"
+organizations = "Organizations"
+
+[sample.hello]
+title = "Sample hello"
+line = "Hello, {name} — {count} people in this brain."
+
+# Labels of the sample's Organization type (the registry's `ui_keys`).
+[types.organization]
+singular = "Organization"
+plural = "Organizations"
+
+[types.organization.fields]
+name = "Name"
+relationship = "Relationship"
+founded_on = "Founded on"
+next_call_at = "Next call"
+headcount = "Headcount"
+owner = "Owner"
+
+[types.organization.values.relationship]
+prospect = "Prospect"
+client = "Client"

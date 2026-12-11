@@ -1,0 +1,13 @@
+# The image build needs only the wheel's inputs (ops/deploy/Dockerfile): the package, pyproject.toml
+# and uv.lock. Everything else stays out — .git, worktrees, data folders, docs, tests, ops.
+# ops/deploy/build-image.sh sends `git archive` of the tracked inputs, so nothing untracked gets in.
+# A plain `docker build .` of a working tree also carries .gitignore, so hatchling leaves the
+# ignored files out of the wheel; untracked files that are not ignored would still go in.
+*
+!pyproject.toml
+!uv.lock
+!.gitignore
+!atrium/
+**/__pycache__
+**/*.pyc
+atrium/BUILD_COMMIT

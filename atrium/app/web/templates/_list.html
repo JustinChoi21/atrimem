@@ -1,0 +1,90 @@
+{# The shared list macro (SCREENS §1 · REQ-023): search, folded filters, active-filter chips,
+   sort headers, result count, "Include retracted", pages. `view` is atrium/app/web/listing.ListView and
+   every link comes from it; `rows` are dicts keyed by column name, values already display text.
+   Pass `cell` as a caller to draw cells that need markup (links, badges). `retracted_toggle=false`
+   hides "Include retracted" on lists of things that are never retracted (Activity). `table=false`
+   lets the caller draw the results itself (Tasks' board) — it is called once with (none, none). #}
+{% macro list_query(view, rows, empty_title_key, empty_body_key, retracted_toggle=true, table=true) %}
+<div class="list">
+  <div class="list-tools">
+    <form class="list-search" method="get" action="{{ view.path }}" role="search">
+      {% for name, value in view.query.filters.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      {% if view.query.sort %}<input type="hidden" name="sort" value="{{ view.query.sort }}">{% endif %}
+      {% if view.query.descending %}<input type="hidden" name="desc" value="1">{% endif %}
+      {% if view.query.include_retracted %}<input type="hidden" name="retracted" value="1">{% endif %}
+      <label class="visually-hidden" for="list-q">{{ t('list.search') }}</label>
+      <input id="list-q" type="search" name="q" value="{{ view.query.search }}" placeholder="{{ t('list.search') }}">
+      <button class="btn" type="submit">{{ t('list.search') }}</button>
+    </form>
+    {% if view.filters %}
+    <details class="list-filters">
+      <summary>{{ t('list.filters') }}</summary>
+      <form method="get" action="{{ view.path }}">
+        {% if view.query.search %}<input type="hidden" name="q" value="{{ view.query.search }}">{% endif %}
+        {% for name, value in view.kept.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+        {% for spec in view.filters %}
+        <label>{{ t(spec.label_key) }}
+          <select name="{{ spec.name }}">
+            <option value="">{{ t('list.any') }}</option>
+            {% for option in spec.options %}
+            <option value="{{ option.value }}"{% if view.query.filters.get(spec.name) == option.value %} selected{% endif %}>{{ option.text if option.text is not none else t(option.label_key) }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        {% endfor %}
+        <button class="btn" type="submit">{{ t('list.apply') }}</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+  {% set chips = view.chips() %}
+  {% if chips %}
+  <ul class="chips">
+    {% for chip in chips %}
+    <li class="chip">{{ t(chip.label_key) }}: {{ chip.value_text if chip.value_text is not none else t(chip.value_key) }}<a href="{{ chip.remove_url }}" aria-label="{{ t('list.remove_filter') }}">×</a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="list-meta">
+    <span>{{ t('list.results', count=view.total) }}</span>
+    {% if retracted_toggle %}<a class="toggle" href="{{ view.retracted_url() }}">{{ t('list.hide_retracted' if view.query.include_retracted else 'list.include_retracted') }}</a>{% endif %}
+  </div>
+  {% if rows and not table %}
+  {{ caller(none, none) }}
+  {% elif rows %}
+  <table class="table">
+    <thead><tr>
+      {% for link in view.sort_links() %}
+      <th scope="col">{% if link.column.sortable %}<a href="{{ link.url }}"{% if link.current %} aria-sort="{{ 'descending' if link.descending else 'ascending' }}"{% endif %}>{{ t(link.column.label_key) }}{% if link.current %} {{ '↓' if link.descending else '↑' }}{% endif %}</a>{% else %}{{ t(link.column.label_key) }}{% endif %}</th>
+      {% endfor %}
+    </tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        {% for column in view.columns %}
+        <td data-label="{{ t(column.label_key) }}">{% if caller is defined %}{{ caller(row, column.name) }}{% else %}{{ row.get(column.name, '') }}{% endif %}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if view.pages > 1 %}
+  <nav class="pager" aria-label="{{ t('list.pages') }}">
+    {% if view.query.page > 1 %}<a class="btn" href="{{ view.page_url(view.query.page - 1) }}">{{ t('list.previous') }}</a>{% endif %}
+    <span>{{ t('list.page_of', page=view.query.page, pages=view.pages) }}</span>
+    {% if view.query.page < view.pages %}<a class="btn" href="{{ view.page_url(view.query.page + 1) }}">{{ t('list.next') }}</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% elif view.filtered %}
+  <section class="empty">
+    <h2>{{ t('list.no_matches') }}</h2>
+    <p><a href="{{ view.clear_url() }}">{{ t('list.clear_filters') }}</a></p>
+  </section>
+  {% else %}
+  <section class="empty">
+    <h2>{{ t(empty_title_key) }}</h2>
+    <p>{{ t(empty_body_key) }}</p>
+  </section>
+  {% endif %}
+</div>
+{% endmacro %}

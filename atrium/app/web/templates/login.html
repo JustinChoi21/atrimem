@@ -1,0 +1,18 @@
+{# SCR-090 Sign in. One answer for every refusal (unknown email, wrong password, inactive member)
+   so the screen does not tell who has an account. Google sign-in is added by I-15. #}
+{% extends "_auth.html" %}
+{% block title %}{{ t('auth.sign_in') }}{% endblock %}
+{% block card %}
+<h1>{{ t('auth.sign_in') }}</h1>
+{% if notice %}<p class="notice notice-ok" role="status">{{ t('auth.notice.' ~ notice) }}</p>{% endif %}
+{% if error %}<p class="notice notice-err" role="alert">{{ t(error) }}</p>{% endif %}
+<form class="auth-form" method="post" action="/login">
+  <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+  <input type="hidden" name="next" value="{{ next }}">
+  <input type="hidden" name="lang" value="{{ locale }}">
+  <label>{{ t('auth.email') }}<input type="email" name="email" value="{{ email }}" autocomplete="username" required autofocus></label>
+  <label>{{ t('auth.password') }}<input type="password" name="password" autocomplete="current-password" required></label>
+  <button class="btn btn-primary" type="submit">{{ t('auth.sign_in') }}</button>
+</form>
+<p class="auth-hint">{{ t('auth.forgot') }}</p>
+{% endblock %}

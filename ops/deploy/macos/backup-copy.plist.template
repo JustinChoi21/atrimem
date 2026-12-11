@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Atrium daily backup copy (ADR-016 ① · #89) — rendered by install.sh when a backup destination
+     or an off-site remote is given. An empty destination or remote leaves that copy out. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>@@LABEL@@.backup-copy</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>@@REPO@@/ops/deploy/macos/copy-backups.sh</string>
+    <string>--data</string>
+    <string>@@DATA@@</string>
+    <string>--dest</string>
+    <string>@@BACKUP_DEST@@</string>
+    <string>--remote</string>
+    <string>@@OFFSITE@@</string>
+    <string>--rclone</string>
+    <string>@@RCLONE@@</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>@@COPY_HOUR@@</integer>
+    <key>Minute</key>
+    <integer>@@COPY_MINUTE@@</integer>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>StandardOutPath</key>
+  <string>@@LOG_DIR@@/backup-copy.log</string>
+  <key>StandardErrorPath</key>
+  <string>@@LOG_DIR@@/backup-copy.log</string>
+</dict>
+</plist>

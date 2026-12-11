@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+.env
+*.log
+data/
+.DS_Store
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+full-requirements.txt
+# 세션·설계 도구 스크래치 — repo에 들이지 않는다
+.superpowers/
+zz_gitignored_data/
+# 문서 대시보드의 검토 중인 초안과 화면 캡처 — 검토가 끝난 페이지만 docs/derived/에 커밋한다
+docs/derived/drafts/
+atrium/BUILD_COMMIT
+
+# Your own AI-agent settings, skills and notes — keep them out of commits
+.claude/
+.agents/
+.codex/
+AGENTS.private.md

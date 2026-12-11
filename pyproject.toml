@@ -1,0 +1,94 @@
+[build-system]
+# 코어를 wheel 하나로 낸다(#145 · ADR-017 ⑦ C1). 빌드 전용 — 런타임 의존이 아니다.
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "atrimem"
+version = "0.1.0"  # 앱 버전의 정본 — 실행 중에는 패키지 메타데이터로 읽는다. 올리는 것은 릴리스 절차(사람)다
+description = "AtriMem — a self-hosted wiki and task memory that you and your AI apps share over MCP."
+# SPDX expression (PEP 639, issue 197). hatchling's default license-files globs pick up LICENSE and
+# NOTICE when they are present and do not fail without them — the image build's context has neither.
+license = "Apache-2.0"
+requires-python = ">=3.11"
+# 런타임 의존성은 추가 사유(무엇을·왜·대안·발송/네트워크 능력 유무)를 주석으로 남기고 들인다.
+# jinja2 · python-multipart · starlette · uvicorn은 콘솔 웹(ADR-007 · ARCHITECTURE §9)용이고, 바깥으로 요청을 보내거나
+# 메일을 발송하는 능력이 없다. mcp는 MCP 서버(ADR-010)용이다 — 아래 주석.
+dependencies = [
+    # 콘솔 템플릿 서버 렌더링(+ 스킨 샌드박스). 대안 = stdlib string.Template — 상속·매크로·자동 이스케이프가 없다.
+    # import는 atrium/app/web/templates.py에만. 네트워크·발송 능력 없음.
+    "jinja2>=3.1.6",
+    # 폼 본문 파싱 — starlette가 request.form()에서 요구한다(직접 import 없음). 대안 = 직접 파싱(멀티파트 경계 처리 위험).
+    # 네트워크·발송 능력 없음.
+    "python-multipart>=0.0.34",
+    # MCP 공식 Python SDK — `/mcp`의 Streamable HTTP(상태 없음 · JSON 응답) · 도구 목록·호출 · Bearer 검사(ADR-010 ①②),
+    # 이어서 OAuth 인가 서버 구성 요소(ADR-006 ⑤ · I-09). 대안 = JSON-RPC 직접 구현(ADR-010 ⓑ — 규격 추종을 우리가 진다).
+    # import는 atrium/app/mcp/server.py에만. 서버로만 쓴다 — SDK에 클라이언트(httpx2)가 들어 있지만 앱 코드는 바깥으로
+    # 요청을 보내지 않고, 발송 능력이 없다. 메이저 2 API(lowlevel Server · StreamableHTTPSessionManager)에 맞춰 짰다.
+    "mcp>=2.3.0,<3",
+    # ASGI 라우팅·요청·응답·정적 파일(MCP SDK와 같은 앱에 올라간다 — ADR-010). 대안 = FastAPI·Flask·stdlib http.server(ADR-007 표).
+    # import는 atrium/app/web/server.py와 atrium/app/mcp/server.py(SDK 인증 미들웨어)에만. 받는 쪽 서버일 뿐 바깥으로 요청을 보내지 않는다.
+    "starlette>=1.10.0",
+    # ASGI 서버(프로세스 1개 · worker 1개). 대안 = hypercorn(쓰는 곳이 적다). import는 atrium/app/web/server.py에만.
+    # 들어오는 연결만 받는다 — 바깥 요청·발송 능력 없음.
+    "uvicorn>=0.54.0",
+]
+
+[project.scripts]
+atrium = "atrium.cli.main:main"  # `atrium <command>` = `python -m atrium.cli <command>`
+# The public name's command — the same CLI as `atrium`.
+atrimem = "atrium.cli.main:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-xdist>=3.6",   # CI·로컬 병렬 실행 — 호출 시 `-n auto`를 붙인다(addopts에 넣지 않는다)
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "httpx2>=2.16",  # starlette TestClient가 요구한다 — 테스트 전용, 앱 코드는 import하지 않는다
+]
+
+[tool.uv]
+# 체크아웃에서는 `uv sync`가 프로젝트를 editable로 깐다 — `uv run python -m atrium.cli …`(launchd plist)과
+# `uv run atrium …`이 둘 다 돈다. `uv build`는 같은 코어를 wheel로 낸다(RUNBOOK §6.18).
+package = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["atrium"]  # 코어만 — docs/ · ops/ · tests/는 넣지 않는다(#145)
+
+[tool.hatch.build.targets.sdist]
+only-include = ["atrium"]  # pyproject.toml은 늘 들어간다 — sdist에서 wheel을 다시 빌드할 수 있다
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+# 계층 3종 + 경계 2종. 마커 없는 테스트는 unit(순수 함수 · 앱 조립 없음)이다.
+markers = [
+    "integration: assembles the app / DB / HTTP test client — PR runs only the affected ones",
+    "browser: drives a real browser — nightly and pre-release only",
+    "llm: exercises a live LLM call — excluded from CI (run in TEST only)",
+    "real_data: requires the real-data boundary — never runs in CI",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.11"
+platform = "linux"            # 배포 대상 기준으로 검사 — Windows 로컬이 CI와 같은 결과를 낸다
+files = [".", ".github/scripts"]
+exclude = '(^|/)(\.venv|venv|build|dist)/'
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = "atrium.core.*"           # 공용 엔진은 full strict — 계약 드리프트를 타입 에러로 잡는다
+strict = true

@@ -1,0 +1,60 @@
+{# SCR-102 — new and edit, fields in registry order (SCREENS §4). A refused save redraws the form
+   with what was typed; a `base_ver` conflict says who changed it and keeps the input. A field with a
+   `when` condition is hidden by console.js while it does not apply (and sent empty either way). #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% block content %}
+<p class="crumb"><a href="{{ cancel }}">{{ t(spec.title_key) if found is none else (found.fields.get(typedef.title_field) or found.id) }}</a></p>
+{% set heading = t('entity.new', type=t(type_key)) if found is none else t('entity.edit_title', type=t(type_key)) %}
+{{ ui.page_head(type_key, 'entity_form', heading) }}
+{% if conflict %}
+{% set when = t(conflict.when.key, **conflict.when.params) if conflict.when.key else conflict.when.text %}
+<div class="notice notice-warn" role="alert">
+  <p>{{ t('entity.conflict', name=conflict.actor, when=when) }} <a href="{{ action }}">{{ t('entity.reload') }}</a></p>
+</div>
+{% elif refused %}{{ ent.refusal(refused) }}{% endif %}
+{% if sensitive_move %}
+<div class="notice notice-warn" role="alert"><p>{{ t('sensitive.move_' ~ sensitive_move) }}</p></div>
+{% endif %}
+<form class="entity-form" method="post" action="{{ action }}" novalidate>
+  {{ ent.post_fields(csrf_field, csrf_token, cmd) }}
+  {% if base_ver %}<input type="hidden" name="base_ver" value="{{ base_ver }}">{% endif %}
+  {% if sensitive_move %}<input type="hidden" name="confirm_sensitive" value="yes">{% endif %}
+  {% for input in inputs %}
+  {% set v = input.view %}
+  {% set fid = 'f-' ~ v.name %}
+  <div class="field{% if input.error %} has-error{% endif %}"{% if v.when %} data-when-field="{{ v.when.field }}" data-when-values="{{ v.when.values|join(' ') }}"{% endif %}>
+    {% if v.widget == 'checkbox' %}
+    <label class="check"><input id="{{ fid }}" type="checkbox" name="{{ v.name }}" value="1"{% if input.checked %} checked{% endif %}> {{ t(v.label_key) }}</label>
+    {% else %}
+    <label for="{{ fid }}">{{ t(v.label_key) }}{% if v.required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+    {% if v.widget == 'textarea' %}
+    <textarea id="{{ fid }}" name="{{ v.name }}" rows="6"{% if v.max_length %} maxlength="{{ v.max_length }}"{% endif %}{% if v.required %} aria-required="true"{% endif %}>{{ input.value }}</textarea>
+    {% elif v.widget in ('select', 'ref_search') %}
+    <select id="{{ fid }}" name="{{ v.name }}"{% if v.required %} aria-required="true"{% endif %}>
+      {% if not v.required or v.when or input.value == '' %}<option value="">—</option>{% endif %}
+      {% for choice in input.choices %}
+      <option value="{{ choice.value }}"{% if input.value == choice.value %} selected{% endif %}>{{ t(choice.key) if choice.key else choice.text }}</option>
+      {% endfor %}
+    </select>
+    {% else %}
+    {% set html_type = {'text': 'text', 'email': 'email', 'number': 'number', 'date': 'date', 'datetime': 'datetime-local'}[v.widget] %}
+    <input id="{{ fid }}" type="{{ html_type }}" name="{{ v.name }}" value="{{ input.value }}"{% if v.max_length %} maxlength="{{ v.max_length }}"{% endif %}{% if v.required %} aria-required="true"{% endif %}>
+    {% if v.widget == 'datetime' %}<p class="hint">{{ t('entity.utc_hint') }}</p>{% endif %}
+    {% endif %}
+    {% endif %}
+    {% if v.when %}
+    {% set ns = namespace(values=[]) %}
+    {% for value in v.when.values %}{% set ns.values = ns.values + [t('types.' ~ typedef.name ~ '.values.' ~ v.when.field ~ '.' ~ value)] %}{% endfor %}
+    <p class="hint">{{ t('entity.applies_when', field=t('types.' ~ typedef.name ~ '.fields.' ~ v.when.field), values=ns.values|join(', ')) }}</p>
+    {% endif %}
+    {% if input.error %}<p class="field-error">{{ t(input.error.message_key, **input.error.params) }}</p>{% endif %}
+  </div>
+  {% endfor %}
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ t('sensitive.move_anyway') if sensitive_move else (t('entity.create') if found is none else t('entity.save')) }}</button>
+    <a class="btn" href="{{ cancel }}">{{ t('entity.cancel') }}</a>
+  </div>
+</form>
+{% endblock %}

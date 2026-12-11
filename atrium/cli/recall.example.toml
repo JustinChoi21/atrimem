@@ -1,0 +1,32 @@
+# Example questions file for `atrium eval recall` (#105) — every page here is made up.
+#
+# Copy it into the data folder (for example <DATA>/eval/recall.toml) and write your own questions:
+# the real file names real pages, so it never goes into the code repo. The format is described in
+# atrium/core/domain/recall.py; tests/test_atrium_eval_cli.py runs this file against made-up pages.
+#
+# One [[question]] per question:
+#   id      unique name for the question
+#   queries what an agent would send to `search`, tried in order until one finds an expected id
+#   type    optional — the `search` tool's `type` (page, task, …); leave it out to search every type
+#   expect  object ids; finding any one of them counts
+
+[[question]]
+id = "backup-schedule"
+queries = ["nightly backup"]
+expect = ["W-1"]
+
+[[question]]
+id = "restore-steps"
+queries = ["backup"]
+type = "page"
+expect = ["W-2"]
+
+[[question]]
+id = "coffee-machine"
+queries = ["espresso", "coffee machine"]
+expect = ["W-3"]
+
+[[question]]
+id = "holiday-calendar"
+queries = ["holiday calendar", "vacation"]
+expect = ["W-4", "W-5"]

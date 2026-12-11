@@ -1,0 +1,73 @@
+{# The console shell (SCREENS §2 · ADR-007 ⑤): sidebar ↔ rail ≥768px, top bar + drawer below.
+   One sidebar serves both: on phones it slides in as the drawer. No inline script or style (CSP). #}
+{% from "_nav.html" import tree with context %}
+{% from "_icons.html" import icon %}
+<!doctype html>
+<html lang="{{ locale }}" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ t(page_title_key) if page_title_key else t('app.name') }}{% endblock %} · {{ company }}</title>
+  <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
+  <link rel="stylesheet" href="{{ static_url('app.css') }}">
+  <script src="{{ static_url('console.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body class="{{ 'nav-rail' if nav_rail else '' }}">
+  <a class="skip-link" href="#main">{{ t('common.skip_to_content') }}</a>
+  <header class="topbar">
+    <button class="icon-btn" type="button" data-drawer-toggle aria-controls="sidebar" aria-expanded="false" aria-label="{{ t('nav.open_menu') }}">{{ icon('menu') }}</button>
+    <span class="topbar-title">{{ t(page_title_key) if page_title_key else company }}</span>
+    {% block topbar_action %}{% endblock %}
+  </header>
+  <div class="shell">
+    <nav class="sidebar" id="sidebar" aria-label="{{ t('nav.label') }}">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">{{ company[:1] }}</span><span class="brand-name">{{ company }}</span></div>
+      {{ tree(sidebar) }}
+      <div class="sidebar-foot">
+        {# Language switch (issue 170): the code next to the name is a button that sets the member's own
+           person `locale` to the other shipped language (POST → 303 back here; the page is drawn again in
+           that language). The code is the state in words; the hidden text says what pressing does. #}
+        <div class="sidebar-user"><span class="name">{{ viewer.name }}</span><span class="sidebar-user-sep" aria-hidden="true">·</span>
+          {%- if language %}<form class="language-form" method="post" action="{{ language.path }}">
+            <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+            <input type="hidden" name="next" value="{{ current_path }}">
+            <input type="hidden" name="cmd" value="{{ language.cmd }}">
+            <input type="hidden" name="locale" value="{{ language.target }}">
+            <button class="language-btn" type="submit">{{ t('locale.short') }}<span class="visually-hidden"> {{ t('locale.current', name=t('locale.name')) }} {{ t('locale.switch_to') }} <span lang="{{ language.target }}">{{ language.target_name }}</span></span></button>
+          </form>
+          {%- else %}<span>{{ t('locale.short') }}</span>{% endif %}</div>
+        <form class="signout-form" method="post" action="/logout">
+          <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+          <button class="collapse-btn" type="submit" aria-label="{{ t('auth.sign_out') }}"><span class="collapse-icon">{{ icon('sign_out') }}</span><span class="collapse-label">{{ t('auth.sign_out') }}</span></button>
+        </form>
+        {# Theme toggle (issue 165): no JS = POST → 303 back here; console.js switches in place. The icon
+           (sun · moon) and the On/Off word follow <html data-theme>, so the state is never colour alone. #}
+        <form class="theme-form" method="post" action="/nav/theme" data-theme-toggle>
+          <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+          <input type="hidden" name="next" value="{{ current_path }}">
+          <input type="hidden" name="theme" value="{{ 'light' if theme == 'dark' else 'dark' }}">
+          <button class="collapse-btn" type="submit" aria-label="{{ t('theme.dark') }}" aria-pressed="{{ 'true' if theme == 'dark' else 'false' }}"><span class="collapse-icon theme-when-light">{{ icon('sun') }}</span><span class="collapse-icon theme-when-dark">{{ icon('moon') }}</span><span class="collapse-label">{{ t('theme.dark') }} · <span class="theme-when-light">{{ t('theme.off') }}</span><span class="theme-when-dark">{{ t('theme.on') }}</span></span></button>
+        </form>
+        <form class="collapse-form" method="post" action="/nav/collapse" data-nav-collapse>
+          <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+          <input type="hidden" name="next" value="{{ current_path }}">
+          <button class="collapse-btn" type="submit" aria-label="{{ t('nav.collapse') }}"><span class="collapse-icon">{{ icon('collapse') }}</span><span class="collapse-label">{{ t('nav.collapse') }}</span></button>
+        </form>
+        {# Build line (issue 174): signed-in shell only — public pages never carry the version (#32).
+           Fixed at the viewport's bottom-right from 768px, its box lets clicks through and only the
+           text takes the pointer (the full commit's title, selecting to copy); below that it sits
+           here at the end of the drawer, costing the page no room. Plain text, not live. #}
+        {%- if build %}
+        <p class="build-line"><span class="build-text"{% if build.commit %} title="{{ t('app.build_commit', commit=build.commit) }}"{% endif %}><span class="visually-hidden">{{ t('app.build') }}: </span>
+          {%- if build.version %}v{{ build.version }}{% endif %}{% if build.version and build.short %} · {% endif %}{% if build.short %}{{ build.short }}{% endif %}</span></p>
+        {%- endif %}
+      </div>
+    </nav>
+    <div class="scrim" data-drawer-close></div>
+    <main class="content" id="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

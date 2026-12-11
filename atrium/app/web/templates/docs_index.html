@@ -1,0 +1,32 @@
+{# SCR-095 — project docs (issue #49; only with `[docs] enabled`): the dashboard pages (each sent
+   inert from /docs/derived/ — issue 198), then the canonical documents and the ADRs, each opened
+   read only in the console (docs_page.html). #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% macro doc_list(entries) %}
+{% if entries %}
+<ul class="doc-list">
+  {% for entry in entries %}
+  <li><a href="{{ entry.path }}">{{ entry.title }}</a> <code class="doc-file">{{ entry.name }}</code></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">{{ t('docs.empty') }}</p>
+{% endif %}
+{% endmacro %}
+{% block content %}
+{{ ui.page_head('nav.docs', 'docs') }}
+<section class="panel" aria-labelledby="docs-dashboard">
+  <h2 id="docs-dashboard">{{ t('docs.dashboard') }}</h2>
+  <p class="hint">{{ t('docs.dashboard_hint') }}</p>
+  {{ doc_list(dashboard) }}
+</section>
+<section class="panel" aria-labelledby="docs-official">
+  <h2 id="docs-official">{{ t('docs.official') }}</h2>
+  {{ doc_list(official) }}
+</section>
+<section class="panel" aria-labelledby="docs-decisions">
+  <h2 id="docs-decisions">{{ t('docs.decisions') }}</h2>
+  {{ doc_list(decisions) }}
+</section>
+{% endblock %}

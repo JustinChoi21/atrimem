@@ -1,0 +1,117 @@
+# Page (W) — the wiki: procedures, terms, how-tos (ARCHITECTURE §4.3 · REQ-106 · ADR-013 ③).
+# Format: atrium/core/registry/loader.py. The tables are made by atrium/core/store/migrations/0006_pages.sql
+# (`pages` · `page_revisions`), 0009_page_kind_summary.sql (`kind` · `summary`) and
+# 0010_page_parent.sql (`parent`) and 0014_sensitive.sql (`sensitive`);
+# tests/test_registry_schema.py fails when the two disagree (REQ-016).
+# `body` is the latest revision. Every body a page has had is a revision (`W-5.r4`) that is only
+# added: `page.create` writes r1; `page.revise` (revise_page) and the common `update` both run
+# atrium/core/service/page_writes.py, so no path changes a body without leaving a revision.
+# `kind` and `summary` say what a page is for (#43): both optional, so pages written before them
+# stay valid. Revisions keep title and body only; kind and summary changes live in Activity.
+
+[type]
+name = "page"
+prefix = "W"
+table = "pages"
+route = "pages"
+title_field = "title"
+
+[[fields]]
+name = "title"
+kind = "str"
+required = true
+max_length = 200
+
+[[fields]]
+name = "body"
+kind = "markdown"
+max_length = 50000
+default = ""
+
+# What the page is for. Empty = not classified yet (pages from before #43).
+[[fields]]
+name = "kind"
+kind = "enum"
+values = ["note", "guide", "policy", "reference", "goal", "log", "status"]
+
+# One line on what the page holds — written by a person or their AI; the server never makes one.
+[[fields]]
+name = "summary"
+kind = "str"
+max_length = 200
+
+# The page this one sits under (#65 · ADR-013 ③ Amendment 2026-11-23). Empty = top level. The
+# relation `child_of` mirrors it, so `link`/`unlink` cannot touch it; atrium/core/domain/page.py keeps the
+# tree a tree (no cycles, a live parent, at most MAX_PAGE_DEPTH levels).
+[[fields]]
+name = "parent"
+kind = "ref"
+to = ["page"]
+link = "child_of"
+
+# Sensitive (ADR-021 · #121): only `page.set_sensitive` (human · admin) changes it — never `update`,
+# `revise_page` or a create. A page is sensitive when it or any ancestor is marked
+# (atrium/core/store/sensitive.py), so a page made under a marked page is sensitive at once.
+[[fields]]
+name = "sensitive"
+kind = "bool"
+default = false
+managed = true
+
+# What the page is about — any type (ARCHITECTURE §4.3 관계 표).
+[[relations]]
+rel = "about"
+to = ["person", "organization", "business_line", "engagement", "project", "task", "meeting",
+      "decision", "fact", "finance", "system", "page"]
+
+[[relations]]
+rel = "child_of"
+to = ["page"]
+
+# The pages and tasks the body names — `W-<n>` · `T-<n>` outside code (#66 · ADR-013 ③ Amendment
+# 2026-11-23). Drawn from the body: every body write keeps the rows equal to it in the same
+# transaction, so `link`/`unlink` cannot touch it; `atrium links backfill-mentions` fills old pages.
+[[relations]]
+rel = "mentions"
+to = ["page", "task"]
+from_text = "body"
+
+# The summary and the latest body only — an earlier revision's words are not found
+# (REQ-106 · ADR-014). The summary has its own index column, so a word in it ranks above the same
+# word in the body alone (#108).
+[search]
+title = "title"
+summary = "summary"
+body = ["body"]
+
+[list]
+columns = ["title", "kind", "summary"]
+filters = ["kind", "parent"]
+sort = "title"  # siblings, too, read by title; the console's /pages opens newest first (#154)
+
+# Grades (ARCHITECTURE §6): the AI reads and writes pages; retract and restore are human.
+[actions.list]
+grade = "read"
+
+[actions.get]
+grade = "read"
+
+[actions.search]
+grade = "read"
+
+[actions.create]
+grade = "write"
+
+[actions.update]
+grade = "write"
+
+[actions.retract]
+grade = "human"
+
+[actions.restore]
+grade = "human"
+role = "admin"
+
+[actions.purge]
+grade = "human"
+role = "admin"

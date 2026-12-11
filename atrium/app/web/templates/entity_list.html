@@ -1,0 +1,16 @@
+{# SCR-100 — the list of one switched-on type, drawn from the registry's list spec (SCREENS §4). #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% from "_list.html" import list_query with context %}
+{% block topbar_action %}<a class="btn btn-primary btn-sm" href="{{ spec.form.new_path }}">{{ t('entity.new', type=t(type_key)) }}</a>{% endblock %}
+{% block content %}
+{% call ui.page_head(spec.title_key, 'entity_list') %}<a class="btn btn-primary" href="{{ spec.form.new_path }}">{{ t('entity.new', type=t(type_key)) }}</a>{% endcall %}
+{% call(row, name) list_query(view, rows, 'entity.empty.title', 'entity.empty.body') %}
+{%- if name == title_column -%}
+<a href="{{ row.href }}" title="{{ row.id }}">{{ ent.label(row.cells[name]) or row.id }}</a>
+{%- if row.retracted %} {{ ui.badge('entity.retracted', 'warn') }}{% endif %}
+{%- if row.change and row.change.via is not none %} {{ ui.via(row.change.via) }}{% endif %}
+{%- else -%}{{ ent.show(row.cells[name]) }}{%- endif -%}
+{% endcall %}
+{% endblock %}

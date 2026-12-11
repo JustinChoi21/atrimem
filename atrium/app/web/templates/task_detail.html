@@ -1,0 +1,99 @@
+{# SCR-011 — one task: status · assignee · Claim on top, the description, the other fields, then the
+   progress-note timeline (oldest first) with Add note — over SCR-101's relations, external refs
+   and retract/restore (entity_detail.html). Notes are added only; retracting one keeps it, marked. #}
+{% extends "entity_detail.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% set path = spec.list.path ~ '/' ~ found.id %}
+{% block detail_top %}
+<section class="task-controls" aria-label="{{ t('tasks.controls') }}">
+  {% if problem and problem.form in ('status', 'assign') %}{{ ent.refusal(problem.refused) }}{% endif %}
+  {% if can_edit %}
+  <form class="inline-form task-control" method="post" action="{{ path }}/status">
+    {{ ent.post_fields(csrf_field, csrf_token, new_cmd ~ '-status') }}
+    <label for="task-status">{{ t('types.task.fields.status') }}</label>
+    <select id="task-status" name="status">
+      {% for s in statuses %}<option value="{{ s }}"{% if s == status_value %} selected{% endif %}>{{ t('types.task.values.status.' ~ s) }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">{{ t('tasks.set') }}</button>
+  </form>
+  <form class="inline-form task-control" method="post" action="{{ path }}/assign">
+    {{ ent.post_fields(csrf_field, csrf_token, new_cmd ~ '-assign') }}
+    <label for="task-assignee">{{ t('types.task.fields.assignee') }}</label>
+    <select id="task-assignee" name="assignee">
+      <option value="">{{ t('tasks.unassigned') }}</option>
+      {% for id, name in members %}<option value="{{ id }}"{% if id == assignee %} selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm" type="submit">{{ t('tasks.set') }}</button>
+  </form>
+  {% if can_claim %}
+  <form class="inline-form task-control" method="post" action="{{ path }}/claim">
+    {{ ent.post_fields(csrf_field, csrf_token, new_cmd ~ '-claim') }}
+    <button class="btn btn-sm btn-primary" type="submit">{{ t('tasks.claim') }}</button>
+  </form>
+  {% endif %}
+  {% else %}
+  {{ ui.badge('types.task.values.status.' ~ status_value, 'accent') }}
+  {% endif %}
+  {% if overdue %}{{ ui.badge('tasks.overdue', 'err') }}{% endif %}
+  <span class="muted">{{ t('types.task.fields.source') }}: {{ ent.show(source) }}</span>
+</section>
+{% endblock %}
+{% block detail_fields %}
+<section class="panel" aria-labelledby="description-title">
+  <h2 id="description-title">{{ t('types.task.fields.description') }}</h2>
+  {% if description %}<p class="multiline">{{ description }}</p>{% else %}<p class="muted">{{ t('tasks.no_description') }}</p>{% endif %}
+</section>
+<dl class="fields">
+  {% for view, value in fields %}
+  <div class="field-row"><dt>{{ t(view.label_key) }}</dt><dd>{{ ent.show(value) }}{% if view.name == 'due' and overdue %} {{ ui.badge('tasks.overdue', 'err') }}{% endif %}</dd></div>
+  {% endfor %}
+</dl>
+{% endblock %}
+{% block detail_after_fields %}
+<section class="panel" aria-labelledby="notes-title" id="notes">
+  <h2 id="notes-title">{{ t('tasks.notes') }}</h2>
+  {% if notes %}
+  <ol class="notes">
+    {% for note in notes %}
+    <li class="note{% if note.retracted %} note-retracted{% endif %}" id="note-{{ note.id }}">
+      <p class="note-head">
+        <span class="entity-id">{{ note.id }}</span>
+        <strong>{{ ent.label(note.author) }}</strong>
+        {% if note.via is not none %}{{ ui.via(note.via) }}{% endif %}
+        <time datetime="{{ note.when.stamp }}" title="{{ note.when.title }}">{{ ent.label(note.when) }}</time>
+        {% if note.retracted %}{{ ui.badge('tasks.note_retracted', 'warn') }}{% endif %}
+      </p>
+      <p class="multiline note-body">{{ note.body }}</p>
+      {% if note.retracted %}<p class="hint">{{ t('entity.retracted_reason', reason=note.reason or '') }}</p>{% endif %}
+      {% if note.can_retract %}
+      <details class="note-retract"{% if problem and problem.form == 'note_retract' and problem.kept.get('note') == note.id %} open{% endif %}>
+        <summary>{{ t('entity.retract') }}</summary>
+        {% if problem and problem.form == 'note_retract' and problem.kept.get('note') == note.id %}{{ ent.refusal(problem.refused) }}{% endif %}
+        <form class="stack-form" method="post" action="{{ path }}/notes/retract">
+          {{ ent.post_fields(csrf_field, csrf_token, new_cmd ~ '-note-' ~ note.id) }}
+          <input type="hidden" name="note" value="{{ note.id }}">
+          <label>{{ t('entity.reason') }}<input type="text" name="reason" maxlength="500" required></label>
+          <button class="btn btn-sm" type="submit" data-confirm="{{ t('common.confirm') }}">{{ t('entity.retract') }}</button>
+        </form>
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="muted">{{ t('tasks.no_notes') }}</p>
+  {% endif %}
+  {% if not found.retracted %}
+  {% set kept = problem.kept if problem and problem.form == 'note' else {} %}
+  {% if problem and problem.form == 'note' %}{{ ent.refusal(problem.refused) }}{% endif %}
+  <form class="stack-form note-add" method="post" action="{{ path }}/notes">
+    {{ ent.post_fields(csrf_field, csrf_token, new_cmd ~ '-note-add') }}
+    <label for="note-body">{{ t('tasks.add_note') }}</label>
+    <textarea id="note-body" name="body" rows="3" maxlength="5000" required>{{ kept.get('body', '') }}</textarea>
+    <button class="btn" type="submit">{{ t('tasks.add_note') }}</button>
+  </form>
+  <p class="hint">{{ t('tasks.notes_hint') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

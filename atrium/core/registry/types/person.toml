@@ -1,0 +1,116 @@
+# Person (P) — internal members and outside contacts (ARCHITECTURE §4.3 · ADR-013 ③).
+# Format: atrium/core/registry/loader.py. The table is made by atrium/core/store/migrations/0001_initial.sql;
+# tests/test_registry_schema.py fails when the two disagree (REQ-016).
+
+[type]
+name = "person"
+prefix = "P"
+table = "persons"
+route = "people"
+always_on = true          # person and task cannot be switched off in `[types] enabled`
+title_field = "name"
+
+[[fields]]
+name = "name"
+kind = "str"
+required = true
+max_length = 120
+
+[[fields]]
+name = "kind"
+kind = "enum"
+required = true
+values = ["member", "contact"]
+
+[[fields]]
+name = "title"
+kind = "str"
+max_length = 120
+
+[[fields]]
+name = "email"
+kind = "email"
+max_length = 254
+
+[[fields]]
+name = "phone"
+kind = "str"
+max_length = 40
+
+[[fields]]
+name = "role"
+kind = "enum"
+required = true
+values = ["admin", "member"]
+when = { field = "kind", in = ["member"] }
+
+[[fields]]
+name = "active"
+kind = "bool"
+required = true
+when = { field = "kind", in = ["member"] }
+
+[[fields]]
+name = "locale"
+kind = "str"
+max_length = 16
+when = { field = "kind", in = ["member"] }
+
+[[fields]]
+name = "timezone"
+kind = "str"
+max_length = 64
+when = { field = "kind", in = ["member"] }
+
+[[fields]]
+name = "memo"
+kind = "markdown"
+max_length = 5000
+default = ""
+
+[[relations]]
+rel = "works_at"
+to = ["organization"]
+
+[[relations]]
+rel = "attended"
+to = ["meeting"]
+
+[search]
+title = "name"
+body = ["title", "email", "memo"]
+
+[list]
+columns = ["name", "kind", "title", "email"]
+filters = ["kind"]
+sort = "name"
+
+# Grades (ARCHITECTURE §6): contacts are AI-writable; members are user management — human, admin.
+# The one self-service exception is `person.set_locale` (#170): a member sets their own `locale` only.
+[actions.list]
+grade = "read"
+
+[actions.get]
+grade = "read"
+
+[actions.search]
+grade = "read"
+
+[actions.create]
+grade = "write"
+escalate = [{ when = { field = "kind", in = ["member"] }, grade = "human", role = "admin" }]
+
+[actions.update]
+grade = "write"
+escalate = [{ when = { field = "kind", in = ["member"] }, grade = "human", role = "admin" }]
+
+[actions.retract]
+grade = "human"
+
+[actions.restore]
+grade = "human"
+role = "admin"
+
+[actions.purge]
+grade = "human"
+role = "admin"

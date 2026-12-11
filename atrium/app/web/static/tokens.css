@@ -1,0 +1,73 @@
+/* The only place colors are defined (ADR-007 ④). Components use these variables and nothing else;
+   tests/test_web_design.py rejects color literals anywhere else and checks body-text contrast.
+   Neutrals + one accent + three status colors. Status colors mean status only and always come with
+   a text label. Light is the default; `<html data-theme="dark">` switches. */
+
+:root,
+[data-theme="light"] {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eceef2;
+  --border: #d5dae1;
+  --text-1: #16202c;
+  --text-2: #465364;
+  --text-3: #5d6876;
+  --accent: #2252b8;
+  --accent-soft: #e5ecfa;
+  --on-accent: #ffffff;
+  --ok: #17663a;
+  --ok-bg: #e2f3e8;
+  --warn: #8a4b00;
+  --warn-bg: #fcf0dc;
+  --err: #b0261e;
+  --err-bg: #fbe6e4;
+  --shadow: rgba(16, 24, 40, 0.12);
+  --scrim: rgba(16, 24, 40, 0.45);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #111418;
+  --surface: #191d23;
+  --surface-2: #21262e;
+  --border: #353c47;
+  --text-1: #e8ebef;
+  --text-2: #b0b8c3;
+  --text-3: #9099a5;
+  --accent: #82abff;
+  --accent-soft: #1d2a44;
+  --on-accent: #0b1220;
+  --ok: #6fd39a;
+  --ok-bg: #142a1e;
+  --warn: #f2bb5c;
+  --warn-bg: #2e2312;
+  --err: #ff8f86;
+  --err-bg: #331a19;
+  --shadow: rgba(0, 0, 0, 0.4);
+  --scrim: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+/* Memory map (SCR-003 · issue 163) — `map.css` and `map.js` (read with getComputedStyle). The map's
+   background is dark in both themes: its dots glow additively, which a light background would hide.
+   Every dot colour keeps ≥ 3:1 against --map-bg, the label text ≥ 4.5:1 (tests/test_web_design.py). */
+:root,
+[data-theme="light"] {
+  --map-bg: #0b1222;
+  --map-dot: #8fb0e8;
+  --map-recent: #ffd27a;
+  --map-agent: #e3a3ff;
+  --map-ring: #7ce3d0;
+  --map-link: #5d79b0;
+  --map-label: #dce6f7;
+}
+
+[data-theme="dark"] {
+  --map-bg: #06080d;
+  --map-dot: #86a8e0;
+  --map-recent: #ffcf70;
+  --map-agent: #dc9bfa;
+  --map-ring: #74dcc8;
+  --map-link: #50699a;
+  --map-label: #d2dcee;
+}

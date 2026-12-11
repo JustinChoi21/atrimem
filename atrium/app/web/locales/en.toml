@@ -1,0 +1,981 @@
+# English — the canonical catalog (ADR-008 ②). Every key the code and templates use is here.
+# ko.toml holds the same keys; a key missing there shows this English text.
+# Placeholders are {name}; plurals are `.one` / `.other` chosen by {count}.
+
+[app]
+name = "Atrium"
+build = "Build"  # the build line's hidden label (issue 174)
+build_commit = "Commit {commit}"  # its title, with the full commit
+
+[common]
+help = "Help"
+via = "via {client}"
+confirm = "Confirm?"
+yes = "Yes"
+no = "No"
+via_ai = "via AI"
+skip_to_content = "Skip to content"
+
+[locale]
+short = "EN"
+name = "English"
+current = "Language: {name}."  # the switch's accessible name, before the target (issue 170)
+switch_to = "Switch to"
+
+[theme]
+dark = "Dark theme"
+on = "On"
+off = "Off"
+
+[nav]
+label = "Main menu"
+open_menu = "Open menu"
+collapse = "Collapse"
+home = "Home"
+map = "Map"
+review = "Review"
+tasks = "Tasks"
+meetings = "Meetings"
+decisions = "Decisions"
+people = "People"
+facts = "Facts"
+pages = "Pages"
+systems = "Systems"
+activity = "Activity"
+docs = "Docs"
+profile = "Profile"
+connections = "Connections"
+users = "Users"
+company = "Company"
+system = "System"
+skins = "Skins"
+
+[nav.group]
+work = "Work"
+knowledge = "Knowledge"
+settings = "Settings"
+
+[help.home]
+line1 = "Today answers “what do I do today”: tasks handed to you, your open tasks, and what agents changed."
+line2 = "Everything here is read as you; each block links to its full screen. Review stays in the menu."
+line3 = "The quick note saves into the inbox page, also without JavaScript."
+
+[help.docs]
+line1 = "The project's own documents, read only: the dashboard, the documents and the decisions."
+line2 = "The dashboard pages hold diagrams and overviews; their document links lead back here."
+line3 = "To change a document, edit its file in the repository."
+
+[docs]
+dashboard = "Dashboard"
+dashboard_hint = "Diagrams and overviews drawn from the documents. Each opens full screen, without scripts."
+official = "Project documents"
+decisions = "Decisions (ADR)"
+empty = "No documents in this folder."
+read_only = "Read only"
+
+[home.empty]
+title = "Nothing here yet"
+body = "Your company's work will show up here."
+
+[list]
+search = "Search"
+filters = "Filters"
+any = "Any"
+apply = "Apply"
+remove_filter = "Remove filter"
+include_retracted = "Include retracted"
+hide_retracted = "Hide retracted"
+pages = "Pages"
+previous = "Previous"
+next = "Next"
+page_of = "Page {page} of {pages}"
+no_matches = "No matches"
+clear_filters = "Clear filters"
+
+[list.results]
+one = "{count} result"
+other = "{count} results"
+
+[auth]
+sign_in = "Sign in"
+sign_out = "Sign out"
+email = "Email"
+password = "Password"
+new_password = "New password"
+confirm_password = "Confirm password"
+set_password = "Set password"
+password_rule = "Use at least {min} characters."
+forgot = "Forgot your password? Ask your admin for a reset link."
+language = "Language"
+wrong = "Email or password is incorrect."
+limited = "Too many attempts. Wait a few minutes, then try again."
+
+[auth.notice]
+password_set = "Your password is set. Sign in with it."
+signed_out = "You signed out."
+
+[auth.invite]
+title = "Set your password"
+lead = "Welcome, {name}. Choose a password to finish setting up your account."
+expired_title = "This link no longer works"
+expired_body = "It was already used, replaced by a newer link, or it expired. Ask your admin for a new link."
+
+[auth.reset]
+title = "Choose a new password"
+lead = "{name}, choose a new password. You will be signed out everywhere."
+
+[oauth]
+title = "Authorize app"
+lead = "{client} wants to access {company} as {name}."
+access = "Access"
+acts_as_you = "The app acts as you and never goes beyond your role. You can disconnect it at any time."
+return_to = "After you answer, you go back to {host}."
+allow = "Allow"
+deny = "Deny"
+only_if_you_started = "Only allow this if you just started connecting {client} yourself. If you did not, choose Deny."
+registered = "Registered"
+expired_title = "This request no longer works"
+expired_body = "It was already answered or it expired. Start connecting again from the app."
+sensitive_off = "Sensitive items: off. An admin can turn them on for this connection in Settings › Connections."
+
+[oauth.scope]
+read = "Read only — search and read"
+write = "Read and write — also create and update"
+
+[password]
+mismatch = "The two passwords do not match."
+too_short = "Use at least {min} characters."
+too_long = "This password is too long."
+wrong_current = "Your current password is incorrect."
+
+[errors]
+code = "Error {status}"
+home = "Go to Home"
+
+[errors.401]
+title = "Sign in required"
+body = "Sign in to see this page."
+
+[errors.403]
+title = "Not allowed"
+body = "You do not have access to this page, or the form expired. Reload and try again."
+
+[errors.404]
+title = "Page not found"
+body = "This page does not exist or was moved."
+
+[errors.405]
+title = "Not allowed"
+body = "This page cannot be used that way."
+
+[errors.409]
+title = "Changed by someone else"
+body = "This item changed after you opened it. Reload to see the latest."
+
+[errors.500]
+title = "Something went wrong"
+body = "Atrium could not finish this request. Nothing was saved. Try again in a moment."
+
+# -- registry-derived UI (atrium/core/registry/keys.py ui_keys) ------------------------------------------
+
+[types.person]
+singular = "Person"
+plural = "People"
+
+[types.person.fields]
+name = "Name"
+kind = "Kind"
+title = "Title"
+email = "Email"
+phone = "Phone"
+role = "Role"
+active = "Active"
+locale = "Language"
+timezone = "Time zone"
+memo = "Memo"
+
+[types.person.values.kind]
+member = "Team member"
+contact = "Contact"
+
+[types.person.values.role]
+admin = "Admin"
+member = "Member"
+
+[types.task]
+singular = "Task"
+plural = "Tasks"
+
+[types.task.fields]
+title = "Title"
+description = "Description"
+status = "Status"
+priority = "Priority"
+assignee = "Assignee"
+due = "Due"
+project = "Project"
+owed_to = "Promised to"
+source = "Source"
+source_ref = "From meeting"
+sensitive = "Sensitive"
+
+[types.task.values.status]
+backlog = "Backlog"
+ready = "Ready"
+in_progress = "In progress"
+done = "Done"
+
+[types.task.values.priority]
+p1 = "P1"
+p2 = "P2"
+p3 = "P3"
+
+[types.task.values.source]
+direct = "Direct"
+meeting = "Meeting"
+ai = "AI"
+
+[relations]
+about = "About"
+works_at = "Works at"
+attended = "Attended"
+part_of = "Part of"
+owed_to = "Promised to"
+derived_from = "From meeting"
+child_of = "Parent page"
+mentions = "Mentions"
+
+[relations_in]
+about = "Pages about it"
+works_at = "People who work here"
+attended = "Attendees"
+part_of = "Tasks in it"
+owed_to = "Promised tasks"
+derived_from = "Tasks from it"
+child_of = "Child pages"
+mentions = "Mentioned in"
+
+
+# -- refusals of the write function (atrium/core/service/errors.py message_keys) -------------------------
+
+[validation]
+required = "This field is required."
+not_applicable = "This field does not apply here."
+unknown_field = "This field is not part of this type."
+not_text = "Enter text."
+one_line = "Use a single line."
+too_long = "This is too long."
+not_email = "Enter a valid email address."
+not_in_values = "Choose one of the listed values."
+not_bool = "Choose yes or no."
+not_int = "Enter a whole number."
+not_date = "Enter a date (YYYY-MM-DD)."
+not_datetime = "Enter a date and time."
+datetime_needs_offset = "Include the time zone offset."
+not_ref = "Choose an existing item."
+sensitive = "This looks like sensitive information and cannot be saved here."
+not_found = "That item does not exist."
+not_url = "Enter a valid link (https://…)."
+not_cursor = "This page link is no longer valid. Start from the first page."
+duplicate = "This already exists."
+locked = "This cannot be changed."
+not_member = "Choose a team member."
+cycle = "A page cannot sit under itself or one of its own child pages."
+parent_retracted = "That page is retracted. Choose a live page."
+too_deep = "Pages can be nested at most {max} levels deep."
+too_many = "Ask for at most {max} at a time."
+not_together = "Send this without {other}."
+too_few = "Ask for at least {min}."
+not_filter = "This filter value is not usable."
+out_of_range = "This position is outside the text."
+match_count = "This text appears {count} times; it must appear exactly once."
+heading_count = "{count} sections have this heading; it must name exactly one."
+heading_required = "Send the whole new section, heading line included: its first non-blank line must be a heading (send empty text only to remove the section)."
+invalid_bundle = "The import bundle is not valid — check it with `atrium import plan`."
+
+[rejection]
+unknown_action = "This action does not exist."
+type_off = "This type is switched off for this workspace."
+not_a_write = "This action does not change data."
+human_only = "Only a person can do this, in the console."
+out_of_scope = "This token is read-only. Ask for a token with write scope."
+unknown_actor = "Your account is not an active team member."
+forbidden = "You do not have permission to do this."
+invalid = "Some fields need attention."
+not_found = "That item does not exist."
+retracted = "This item is retracted. Restore it first."
+not_retracted = "This item is not retracted."
+conflict = "This item changed after you opened it. Reload to see the latest."
+no_change = "Nothing changed."
+cmd_reused = "This request was already used for a different change."
+link_not_allowed = "These two items cannot be linked this way."
+field_owned = "Change this through the item's field or text instead."
+not_available = "This is not available yet."
+changed_after = "{target} changed after this, so it cannot be undone."
+already_undone = "This was already undone (#{seq})."
+not_undoable = "This change cannot be undone."
+marked_parent = "{id} is marked sensitive and still has {count} page(s) under it. Unmark it, or move or retract those pages, first."
+
+[boundary]
+secret_token = "an access token or API key"
+private_key = "a private key"
+password = "a password"
+card_number = "a card number"
+ssn = "a Social Security number"
+bank_account = "a bank account number"
+resident_registration_number = "a resident registration number"
+passport_number = "a passport number"
+credential_pair = "an account with its password"
+product_key = "a product or license key"
+
+# MCP (ADR-010 · SCREENS §11) — what the AI client reads. Tool results go out in English.
+[mcp]
+undo_hint = "To undo, open commit #{seq} in the console's Activity."
+sensitive_note = "Some items may not be visible on this connection; if the user needs them, they can view them in the Atrium console or ask an admin to change this connection."
+
+[mcp.tools]
+revise_page = "Save a page's new title, body (markdown, up to 50,000 characters), `kind` or `summary` — any of them. A new body becomes the page's next revision; earlier revisions are kept. Send the whole body, and `base_ver` (the `ver` you read) to refuse a change made in between. Keep `kind` (note · guide · policy · reference · goal · log · status) and the one-line `summary` (up to 200 characters) true to the page; set them when a page has none. To change one line or one section use edit_page; to add to a log page use append_page. If the page body ends up over its kind's size budget, the answer adds `size_warning` (`length/limit (kind)`); the write is saved anyway."
+edit_page = "Change part of a page body as its next revision — send `base_ver` (the `ver` you read). Either `section` (a heading's text, as in get's `outline`, naming exactly one section) with `content` (the whole new section, heading line included — refused unless its first non-blank line is a heading; `''` removes the section), or `old` (text that appears exactly once in the body) with `new`. Everything else in the body stays as it was. For one line or one section use this; to add to a log page use append_page; to rewrite the whole page use revise_page. If the page body ends up over its kind's size budget, the answer adds `size_warning` (`length/limit (kind)`); the write is saved anyway."
+append_page = "Add `content` at the end of a page body, after one blank line, as its next revision; the earlier text stays as it was. `base_ver` is optional — without it the text goes after the latest body. Use it for log pages (append only); to change existing text use edit_page. If the page body ends up over its kind's size budget, the answer adds `size_warning` (`length/limit (kind)`); the write is saved anyway."
+describe_schema = "Describe the types switched on in this workspace: fields, allowed values, relations, list filters, the grade of each action and the input schema of create and update. Call it before writing."
+search = "Full-text search (Korean substrings and one- or two-character words included). Optional `type` narrows it to one type. Each result carries an `excerpt` around the first match; page results also carry their `kind` and `summary`. A query that is one object id (`W-12`) returns that object first. Read the whole object with get. Results are paged: `limit` (default 20, at most 100) and `cursor`."
+get = "One object by id with its external references and a console link; `links_total` counts its relations. To see the connections (the relations themselves), pass `include_links=true` (a page's child pages too: `child_of` links, or `list` with the `parent` filter set to this page's id): at most 100 come back, each naming the other end's `title`, the object's own links first, then those to it (oldest first), and `links_truncated` says some were left out. Text over 8,000 characters is cut: `truncated` names the fields, `ranges` gives each one's `offset`, `length` and `next_offset` (null at the end), and a page adds its body's `outline` (headings with their start). Read on with `offset` (send `next_offset`), or read one page section with `section` (a heading's text); `offset` then counts inside that section. For the end of a log page, `tail` reads the last N characters (at most 8,000) and `ranges` says where they start; send `tail` without `offset` or `section`. Positions count characters."
+list = "List objects of one type in its usual order. `filters` uses the type's list filters (see describe_schema) — pages by `kind`, `null` for unclassified ones; retracted objects only with `include_retracted`. `query` keeps only what search finds, best match first; an object id (`W-12`) lists that object first. Items leave out long text (a page's body, a task's description) — read it with get, and when it is long, with `offset` or `section`. Paged with `limit` (default 20, at most 100) and `cursor`."
+list_activity = "Recent changes (commits), newest first, in summary: who, when, the action, its summary line and the objects each event touched (`type`, `target`, `ver`). Narrow by `actor`, `via`, `target` or the time window `since` / `until` (UTC ISO-8601, `until` exclusive). Paged with `limit` (default 20, at most 100) and `cursor`. The changed content comes from `detail=true` (each event's before/after in full, `limit` at most 20) or from `get`."
+create = "Create an object of `type` from `fields` (see describe_schema for the input schema). Set `kind` and `summary` when creating a page: what it is for, and one line on what it holds. Actions only a person may take are refused. Pass `idempotency_key` to make a retry safe. A page whose body is over its kind's size budget gets `size_warning` (`length/limit (kind)`) in the answer; it is saved anyway."
+update = "Change fields of an object. Send only what changes; pass `base_ver` (the `ver` you read) to refuse a change made in between."
+link = "Add a relation the schema allows between two objects (`from` · `rel` · `to`)."
+unlink = "Remove a relation between two objects (`from` · `rel` · `to`)."
+add_external_ref = "Record what an object corresponds to in another system: `ext_id` and/or `url`, optional `system` (S-n) and `label`. Never put secrets or tokens here."
+remove_external_ref = "Remove an external reference (`ref` from get) from an object."
+set_task_status = "Move a task to backlog, ready, in_progress or done. Pass `base_ver` (the `ver` you read) to refuse a change made in between."
+assign_task = "Assign a task to a team member (P-n), or pass `assignee: null` to unassign it."
+add_task_note = "Add a progress note to a task (one note per update, up to 5,000 characters). Notes are kept in order and cannot be edited — add a new note to correct one."
+
+# -- common type screens (SCR-100 · 101 · 102 — atrium/app/web/entity_pages.py) -------------------------
+
+[time]
+just_now = "just now"
+
+[time.minutes_ago]
+one = "{count} minute ago"
+other = "{count} minutes ago"
+
+[time.hours_ago]
+one = "{count} hour ago"
+other = "{count} hours ago"
+
+[time.days_ago]
+one = "{count} day ago"
+other = "{count} days ago"
+
+[help.entity_list]
+line1 = "Every item of this type. Search finds parts of words, Korean included."
+line2 = "Filters narrow the list; select a header to sort by it."
+line3 = "Retracted items are hidden unless you include them."
+
+[help.entity_detail]
+line1 = "One item with its fields, relations and links to other systems."
+line2 = "Relations offer only the kinds this type allows."
+line3 = "Retract hides an item without deleting it; an admin can restore it."
+
+[help.entity_form]
+line1 = "Fields marked * are required."
+line2 = "If someone changes this item while you edit, you are told before anything is overwritten."
+line3 = "Do not paste passwords, keys or account numbers — they are refused."
+
+[entity]
+new = "New {type}"
+edit = "Edit"
+edit_title = "Edit {type}"
+create = "Create"
+save = "Save"
+cancel = "Cancel"
+retracted = "Retracted"
+retracted_reason = "Retracted: {reason}"
+restore = "Restore"
+updated_by = "Updated {when} by {name}"
+relations = "Relations"
+no_relations = "None yet."
+no_relation_kinds = "This type has no relations."
+find_to_link = "Find an item to link"
+add = "Add"
+add_relation = "Add relation"
+no_candidates = "No items to link. Try another search."
+remove = "Remove"
+refs = "External refs"
+refs_hint = "Link to the original. Do not copy client deliverables or raw numbers here."
+no_refs = "No external refs."
+add_ref = "Add ref"
+retract = "Retract"
+retract_hint = "Retracting hides this item from lists and search. It is not deleted."
+reason = "Reason"
+conflict = "Changed by {name} {when} — reload to see the latest. Your input is kept below."
+reload = "Reload"
+utc_hint = "Time in UTC."
+applies_when = "Only when {field} is {values}."
+
+[entity.empty]
+title = "Nothing here yet"
+body = "Items you add here, or that your AI adds, show up in this list."
+
+[entity.ref]
+label = "Label"
+url = "Link"
+ext_id = "ID in that system"
+system = "System"
+
+[entity.notice]
+created = "Created."
+saved = "Saved."
+retracted = "Retracted."
+restored = "Restored."
+linked = "Relation added."
+unlinked = "Relation removed."
+ref_added = "External ref added."
+ref_removed = "External ref removed."
+marked = "Marked sensitive."
+unmarked = "Sensitive mark removed."
+
+# -- Activity · Review (SCR-050 · 051 · 005 — atrium/app/web/activity_pages.py) --------------------------
+
+[help.activity]
+line1 = "Every change, newest first — by people, their AI and connected systems."
+line2 = "Filter by who, path, type or period; open a row to see the values before and after."
+line3 = "Undo writes the old values back as a new change. It is blocked if the item changed since."
+
+[help.activity_commit]
+line1 = "One change: who made it, through which path, and each value before and after."
+line2 = "Undo writes the old values back as a new change; undoing a creation retracts the item."
+line3 = "You can undo your own changes and your AI's; an admin can undo anyone's."
+
+[help.review]
+line1 = "What needs a person's look: changes your AI and connected systems made."
+line2 = "Undo any of them here, or open the change to see the values."
+line3 = "Mark all as seen clears this list for you only; it changes no data."
+
+# Summary sentences — one per event kind. A type's own key (activity.<type>.<verb>) wins over the
+# generic one when it exists; names in {actor} {object} {to} are data and are not translated.
+[activity]
+created = "{actor} created {type} {object}"
+updated = "{actor} changed {fields} of {object}"
+retracted = "{actor} retracted {object}: {reason}"
+restored = "{actor} restored {object}"
+purged = "{actor} permanently deleted {target}: {reason}"
+fallback = "{actor} made a change"
+undo = "Undo"
+undone_badge = "Undone"
+commit_title = "Change #{seq}"
+action = "Action"
+command = "Command id"
+undoes = "Undoes"
+undone_by = "Undone by"
+events_cut = "Showing the first {shown} of {total} events of this change."
+version = "version {ver}"
+field = "Field"
+before = "Before"
+after = "After"
+content_removed = "Content removed"
+
+[activity.link]
+added = "{actor} linked {object} to {to} ({rel})"
+removed = "{actor} unlinked {object} from {to} ({rel})"
+
+[activity.external_ref]
+added = "{actor} added an external ref to {object}: {label}"
+removed = "{actor} removed an external ref from {object}: {label}"
+
+[activity.commit]
+undone = "{actor} undid #{seq} ({object})"
+
+[activity.path]
+web = "Web"
+ai = "AI"
+service = "Service"
+cli = "CLI"
+system = "System"
+
+[activity.filter]
+actor = "Who"
+path = "Path"
+type = "Type"
+period = "Period"
+
+[activity.period]
+day = "Last 24 hours"
+week = "Last 7 days"
+month = "Last 30 days"
+
+[activity.col]
+when = "When"
+who = "Who"
+path = "Path"
+summary = "Change"
+target = "Item"
+undo = "Undo"
+
+[activity.notice]
+undone = "Undone. The old values are back as a new change."
+seen = "Marked as seen."
+
+[activity.empty]
+title = "Nothing has happened yet"
+body = "Changes made here, by your AI or by connected systems show up in this list."
+
+[review]
+ai_changes = "Changes by AI and systems"
+mark_seen = "Mark all as seen"
+
+[review.more]
+one = "{count} more in Activity"
+other = "{count} more in Activity"
+
+[review.empty]
+title = "Nothing to review"
+body = "Changes made by your AI and connected systems appear here."
+
+# -- Tasks (SCR-010 · 011 · 012 — atrium/app/web/task_pages.py) -----------------------------------------
+
+[help.task_list]
+line1 = "Work in progress for the whole team. Done tasks are hidden unless you pick a status."
+line2 = "Add a task in one line at the top, switch to the board, or tick rows to change them together."
+line3 = "A bulk change is one change in Activity — one Undo reverses all of it."
+
+[tasks]
+new = "New task"
+unassigned = "Unassigned"
+overdue = "Overdue"
+controls = "Status and assignee"
+set = "Set"
+claim = "Claim"
+from = "from {id}"
+no_description = "No description."
+notes = "Progress notes"
+no_notes = "No notes yet."
+add_note = "Add note"
+notes_hint = "Notes are kept in order. To correct one, add a new note."
+note_retracted = "Retracted"
+
+[tasks.notes_count]
+one = "{count} note"
+other = "{count} notes"
+
+[tasks.quick]
+label = "Quick add"
+placeholder = "Add a task — type a title and press Enter"
+add = "Add"
+
+[tasks.view]
+label = "View"
+list = "List"
+board = "Board"
+
+[tasks.bulk]
+label = "With selected:"
+status = "Status for the selected tasks"
+set_status = "Set status"
+assignee = "Assignee for the selected tasks"
+assign = "Assign"
+claim = "Claim"
+pick = "Select {id}"
+
+[tasks.board]
+done_window = "Last 14 days"
+move_to = "Move to…"
+empty_column = "Nothing here."
+
+[tasks.board.more]
+one = "{count} more — use the list"
+other = "{count} more — use the list"
+
+[tasks.col]
+pick = "Select"
+id = "ID"
+updated = "Updated"
+
+[tasks.filter]
+all_statuses = "All, including done"
+me = "Me"
+nobody = "Unassigned"
+overdue = "Overdue"
+this_week = "Due this week"
+any_promise = "Any promise"
+
+[tasks.empty]
+title = "No tasks yet"
+body = "Tasks you and your AI create appear here."
+
+[tasks.notice]
+created = "Task added."
+saved = "Saved."
+retracted = "Retracted."
+restored = "Restored."
+linked = "Linked."
+unlinked = "Unlinked."
+ref_added = "External ref added."
+ref_removed = "External ref removed."
+status_changed = "Status changed."
+assigned = "Assignee changed."
+claimed = "The task is yours now."
+note_added = "Note added."
+note_retracted = "Note retracted."
+bulk_status = "Status changed for the selected tasks."
+bulk_assigned = "Assignee changed for the selected tasks."
+marked = "Marked sensitive."
+unmarked = "Sensitive mark removed."
+
+[activity.task]
+status_changed = "{actor} moved {object} {before} → {after}"
+assigned = "{actor} assigned {object} to {to}"
+unassigned = "{actor} unassigned {object}"
+note_added = "{actor} added a note to {object}"
+note_retracted = "{actor} retracted note {note} on {object}: {reason}"
+marked_sensitive = "{actor} marked {object} sensitive"
+unmarked_sensitive = "{actor} removed the sensitive mark from {object}"
+
+[activity.task.bulk_status]
+one = "{actor} moved {count} task to {after}"
+other = "{actor} moved {count} tasks to {after}"
+
+[activity.task.bulk_assigned]
+one = "{actor} assigned {count} task to {to}"
+other = "{actor} assigned {count} tasks to {to}"
+
+[activity.task.bulk_unassigned]
+one = "{actor} unassigned {count} task"
+other = "{actor} unassigned {count} tasks"
+
+# -- Pages (SCR-077 — atrium/app/web/page_pages.py) ------------------------------------------------------
+
+[types.page]
+singular = "Page"
+plural = "Pages"
+
+[types.page.fields]
+title = "Title"
+body = "Body"
+kind = "Kind"
+summary = "Summary"
+parent = "Parent page"
+sensitive = "Sensitive"
+
+[types.page.values.kind]
+note = "Note"
+guide = "Guide"
+policy = "Policy"
+reference = "Reference"
+goal = "Goal"
+log = "Log"
+status = "Status"
+
+[help.page_list]
+line1 = "The wiki: procedures, terms and how-tos, yours and your AI's."
+line2 = "Search finds parts of words in the title and the latest body, Korean included."
+line3 = "Each page shows its kind, a one-line summary and what it is about; set them in Edit and under Relations."
+
+[help.page_history]
+line1 = "Every saved version of this page, newest first."
+line2 = "Pick a revision to read the body as it was then."
+line3 = "Revisions are never removed. To go back, save an earlier body again or undo the change in Activity."
+
+[pages]
+new = "New page"
+history = "History"
+history_title = "History of {title}"
+revision = "Revision {n}"
+revision_by = "Revision {n} · {when} by {name}"
+latest = "Latest"
+no_body = "This page has no body yet."
+no_summary = "No summary"
+path = "Where this page sits"
+top_only = "Top level only"
+pick_revision = "Pick a revision to read it."
+
+[pages.revisions]
+one = "{count} revision"
+other = "{count} revisions"
+
+[pages.col]
+kind = "Kind"
+about = "About"
+updated = "Updated"
+
+[pages.empty]
+title = "No pages yet"
+body = "Write down how things are done here — your AI can add pages too."
+
+[pages.notice]
+revised = "Saved as a new revision."
+saved = "Saved."
+
+[activity.page]
+revised = "{actor} revised {object} ({revision})"
+renamed = "{actor} renamed {before} to {object}"
+described = "{actor} changed the kind or summary of {object}"
+moved = "{actor} moved {object}"
+marked_sensitive = "{actor} marked {object} sensitive"
+unmarked_sensitive = "{actor} removed the sensitive mark from {object}"
+
+[activity.page.mentions_filled]
+one = "{actor} filled the mentions of {count} page from its body ({added} added, {removed} removed)"
+other = "{actor} filled the mentions of {count} pages from their bodies ({added} added, {removed} removed)"
+
+[activity.page.imported]
+one = "{actor} imported {count} page from {source} ({created} new, {updated} updated)"
+other = "{actor} imported {count} pages from {source} ({created} new, {updated} updated)"
+
+[system]
+backups = "Backups"
+last_backup = "Last backup"
+last_offsite = "Last off-site check"
+never_backed_up = "No backup yet"
+never_checked = "Never confirmed"
+offsite_off = "Off-site copy not set up"
+backups_hint = "A backup or off-site copy older than {hours} hours is an error. The off-site copy counts only when the remote or synced folder was checked to hold the newest sealed backup."
+
+[system.offsite_kind]
+icloud = "iCloud Drive folder"
+synced = "Synced folder"
+
+[system.health]
+ok = "OK"
+warn = "Warning"
+err = "Error"
+off = "Off"
+
+# -- Sensitive marks (ADR-021 · issue 124 — entity_detail.html · entity_form.html) --------------------
+
+[sensitive]
+badge = "Sensitive"
+own = "marked here"
+inherited = "inherited from"
+title = "Sensitive"
+mark = "Mark sensitive"
+unmark = "Remove the mark"
+marked_page = "This page is marked sensitive, and so is every page under it."
+marked_task = "This task is marked sensitive."
+not_marked_page = "Not marked. Marking it makes this page and every page under it sensitive."
+not_marked_task = "Not marked. Marking it makes this task sensitive."
+inherited_hint = "Sensitive because it sits under a marked page. To change that, unmark that page:"
+hint = "AI connections whose sensitive reads are off cannot see sensitive items: for them the items do not exist. People in the console always see them."
+move_into = "This move puts the page under a sensitive page, so it and every page under it become sensitive. AI connections whose sensitive reads are off will stop seeing them."
+move_out_of = "This move takes the page out from under a sensitive page, so it and every page under it stop being sensitive. Every AI connection will see them."
+move_anyway = "Move anyway"
+
+# -- Settings › Connections (SCR-061 · issue 124 — atrium/app/web/connection_pages.py) -----------------------
+
+[help.connections]
+line1 = "Your AI connections: personal access tokens and apps connected with OAuth."
+line2 = "Sensitive reads decide whether a connection can see sensitive pages and tasks. Only an admin changes them."
+line3 = "Make and revoke tokens with atrium token on the server for now."
+
+[connections]
+lead_admin = "Every member's AI connections. Sensitive reads are off for new connections; turn them on only for a connection you trust with sensitive items."
+lead_member = "Your AI connections. Only an admin can let a connection read sensitive items."
+never_used = "Never used"
+expired = "Expired"
+until = "until {time}"
+switch_label = "Sensitive reads for {name}"
+shared_hint = "Several sessions may share one token. While its sensitive reads are on, every one of them can read sensitive items."
+cli_hint = "To make or revoke a token, run atrium token create or atrium token revoke on the server."
+empty_title = "No AI connected yet"
+empty_body = "Make a personal access token with atrium token create, or connect an app that supports OAuth."
+
+[connections.col]
+connection = "Connection"
+owner = "Owner"
+access = "Access"
+created = "Created"
+last_used = "Last used"
+sensitive_read = "Sensitive reads"
+
+[connections.kind]
+pat = "Personal token"
+oauth = "OAuth app"
+
+[connections.scope]
+read = "Read only"
+write = "Read and write"
+capture = "Capture only"
+
+[connections.option]
+off = "Off"
+hour = "1 hour"
+on = "On"
+
+[connections.state]
+off = "Off"
+hour = "On for 1 hour"
+on = "On"
+
+[connections.event]
+sensitive_read = "Sensitive reads"
+until = "Until"
+
+[connections.notice]
+switched = "Sensitive reads changed."
+
+[activity.connection]
+sensitive_read_off = "{actor} turned off sensitive reads for {object} ({target})"
+sensitive_read_hour = "{actor} let {object} ({target}) read sensitive items until {until}"
+sensitive_read_on = "{actor} let {object} ({target}) read sensitive items"
+
+# Words POST /capture writes into the page it saves (ADR-022) — the capturing member's language.
+[help.map]
+line1 = "The map shows every page, task and person you can see as a dot, grouped by area — a top page and everything under it, or Tasks and People."
+line2 = "Brighter dots changed more recently. Pick a dot, or move through the list with the keyboard, to see the item beside the map. A broken ring marks what an agent changed in the last 24 hours; Replay shows how the map grew."
+line3 = "The list below is the same information and works without JavaScript; the area buttons narrow it to one area."
+
+[map]
+title = "Memory map"
+areas = "Areas"
+all = "All areas"
+see_all = "See all"
+sparse = "Leave a note and it lights up here."
+sparse_link = "Quick note"
+sensitive_item = "Sensitive item"
+sensitive_area = "Sensitive area"
+area_cut = "None of this area's items fit in this view."
+
+[map.summary.memories]
+one = "{count} memory"
+other = "{count} memories"
+
+[map.summary.areas]
+one = "{count} area"
+other = "{count} areas"
+
+[map.summary.recent]
+one = "{count} changed in the last 24 hours"
+other = "{count} changed in the last 24 hours"
+
+[map.truncated]
+one = "{count} item in all — the map shows the newest {shown}."
+other = "{count} items in all — the map shows the newest {shown}."
+
+[map.unknown_area]
+title = "No such area"
+body = "This area is not on the map. It may have been renamed, moved or retracted."
+
+[map.empty]
+title = "Nothing on the map yet"
+body = "Pages, tasks and people appear here as they are written."
+
+[map.more_areas]
+one = "{count} more area"
+other = "{count} more areas"
+
+[map.more_left]
+one = "and {count} more — find it with search."
+other = "and {count} more — find them with search."
+
+[map.view_cut]
+one = "This lists the newest {shown}; {count} more item of this area is on the map."
+other = "This lists the newest {shown}; {count} more items of this area are on the map."
+
+[map.panel]
+hint = "Pick a dot or an item in the list to see it here."
+close = "Close"
+type = "Type"
+changed = "Changed"
+agent = "Changed by an agent"
+links = "Links"
+open = "Open page"
+
+[map.controls]
+hint = "Drag to turn · Shift+drag to move · Ctrl/⌘+scroll or pinch to zoom · Touch: two fingers"
+zoom_in = "Zoom in"
+zoom_out = "Zoom out"
+reset = "Reset view"
+pause = "Pause motion"
+labels = "Labels"
+label = "Memory map view"
+roledescription = "3-D map"
+buttons = "Map view controls"
+keys = "Keys on the map: arrows turn · Shift+arrows move · + and − zoom · 0 resets the view"
+timeline = "Timeline"
+replay = "Replay"
+playhead = "Show the map as of"
+now = "now"
+
+[capture]
+title_prefix = "[Note] "
+footer = "Captured: {source} · {at}"
+
+# The quick note screen GET /capture (SCR-096 · #134). capture.js fills {kinds} and {status}.
+[capture.screen]
+title = "Quick note"
+open = "Quick note →"
+label = "Note"
+placeholder = "Type or dictate a note…"
+save = "Save"
+saving = "Saving…"
+saved = "Saved"
+hint = "⌘/Ctrl + Enter saves. Until it is saved, the note stays on this device."
+secret = "Not saved: this looks like it holds {kinds}. Take that out and save again — your text is still here."
+invalid = "Not saved: the note is too long or not valid. Your text is still here."
+limit = "Not saved: too many notes in a minute. Wait a minute and save again — your text is still here."
+offline = "Not saved: Atrium could not be reached. Your text is kept on this device; save again when you are online."
+signed_out = "Not saved: you are signed out. Your text is kept on this device —"
+failed = "Not saved (error {status}). Your text is still here."
+console = "Open the console"
+
+# -- Today (SCR-001 · issue 158 — atrium/app/web/today_pages.py) -----------------------------------
+
+[today]
+title = "Today"
+see_all = "See all"
+
+[today.review]
+title = "Review"
+open = "Open Review"
+
+[today.review.waiting]
+one = "change waits for your look"
+other = "changes wait for your look"
+
+[today.note]
+title = "Quick note"
+
+[today.note.problem]
+secret = "Not saved: the note looks like it holds a secret. Remove it and save again."
+invalid = "Not saved: write a note first."
+limit = "Not saved: too many notes in a minute. Try again shortly."
+failed = "Not saved. Try again."
+
+[today.handed]
+title = "Handed to me"
+empty = "Nothing an AI handed to you is open."
+
+[today.tasks]
+title = "Today's tasks"
+empty = "No open tasks assigned to you."
+due_today = "Due today"
+
+[today.agents]
+title = "Agent changes since yesterday"
+empty = "No changes through AI clients or connected systems since yesterday."
+activity = "Activity"
+
+[today.agents.col]
+who = "Client"
+commits = "Changes"
+objects = "Objects"
+last = "Last"
+
+[today.agents.more]
+one = "{count} change in all — this shows the latest {shown}. See Activity."
+other = "{count} changes in all — this shows the latest {shown}. See Activity."
+
+[today.pages]
+title = "Recently changed pages"
+empty = "No pages yet."
+
+[today.welcome]
+title = "Welcome to Atrium"
+body = "A few first steps:"
+task = "Create a task"
+organization = "Add a business or customer"
+page = "Write a page"
+connect = "Connect your AI"
+

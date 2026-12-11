@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atrium docs</title>
+  <script src="assets/theme.js"></script>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div class="hub" data-menu="closed">
+    <aside class="hub-side" id="hub-side" aria-label="Pages">
+      <div class="hub-brand"><span class="hub-mark" aria-hidden="true">A</span>Atrium docs</div>
+      <nav class="hub-nav" id="hub-nav"></nav>
+      <div class="hub-foot">
+        <span class="hub-foot-label" id="theme-label">Theme</span>
+        <div class="seg" role="group" aria-labelledby="theme-label">
+          <button type="button" data-theme-choice="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-theme-choice="light" aria-pressed="false">Light</button>
+          <button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+    </aside>
+    <div class="hub-scrim" id="hub-scrim"></div>
+    <main class="hub-main">
+      <header class="hub-top">
+        <button type="button" class="hub-btn hub-menu-btn" id="menu-btn"
+                aria-controls="hub-side" aria-expanded="false">Menu</button>
+        <div class="hub-title">
+          <h1 id="page-title">Atrium docs</h1>
+          <p id="page-desc"></p>
+          <p class="hub-meta" id="page-meta"></p>
+        </div>
+        <a class="hub-btn hub-open" id="page-open" target="_blank" rel="noopener" hidden>Open in new tab</a>
+      </header>
+      <iframe class="hub-frame" id="viewer" title="Page"></iframe>
+      <noscript><p class="hub-empty">This hub needs JavaScript. Open the page files directly.</p></noscript>
+    </main>
+  </div>
+  <script src="assets/nav.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

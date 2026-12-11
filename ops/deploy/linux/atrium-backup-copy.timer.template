@@ -1,0 +1,11 @@
+# Atrium daily backup copy on a Linux host (RUNBOOK §7.8) — rendered by install-backup-copy.sh.
+# Persistent: a run missed while the host was off happens at the next boot.
+[Unit]
+Description=Atrium backup copy, daily
+
+[Timer]
+OnCalendar=@@CALENDAR@@
+Persistent=true
+
+[Install]
+WantedBy=timers.target

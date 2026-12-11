@@ -1,0 +1,40 @@
+{# Shared console macros (ADR-007 ⑥ · SCREENS §1). Import with `with context` so `t` sees the locale. #}
+
+{# Page title with the "?" help (REQ-025): `help.<screen>.line1..3` are the purpose and main actions. #}
+{% macro page_head(title_key, help_screen=none, title_text=none) %}
+<div class="page-head">
+  <h1>{{ title_text if title_text is not none else t(title_key) }}</h1>
+  {% if help_screen %}
+  <details class="help">
+    <summary aria-label="{{ t('common.help') }}">?</summary>
+    <div class="help-body">
+      {% for n in (1, 2, 3) %}<p>{{ t('help.' ~ help_screen ~ '.line' ~ n) }}</p>{% endfor %}
+    </div>
+  </details>
+  {% endif %}
+  {% if caller is defined %}<div class="primary">{{ caller() }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{# Empty state: one title line, one description line, at most one main action. #}
+{% macro empty_state(title_key, body_key, action_url=none, action_key=none) %}
+<section class="empty">
+  <h2>{{ t(title_key) }}</h2>
+  <p>{{ t(body_key) }}</p>
+  {% if action_url and action_key %}<p><a class="btn btn-primary" href="{{ action_url }}">{{ t(action_key) }}</a></p>{% endif %}
+</section>
+{% endmacro %}
+
+{# Status badge — tone is neutral | accent | ok | warn | err; always with a text label. #}
+{% macro badge(label_key, tone="neutral") %}<span class="badge{% if tone != 'neutral' %} badge-{{ tone }}{% endif %}">{{ t(label_key) }}</span>{% endmacro %}
+
+{# "via Claude" — the client or System name is data and is not translated (ADR-008 ⑥). #}
+{% macro via(client) %}<span class="via">{{ t('common.via', client=client) if client else t('common.via_ai') }}</span>{% endmacro %}
+
+{# A heavy or irreversible action: a POST form whose button needs two clicks (REQ-022). #}
+{% macro confirm_button(action, label_key, csrf_field, csrf_token) %}
+<form method="post" action="{{ action }}">
+  <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+  <button class="btn" type="submit" data-confirm="{{ t('common.confirm') }}">{{ t(label_key) }}</button>
+</form>
+{% endmacro %}

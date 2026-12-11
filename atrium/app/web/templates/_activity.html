@@ -1,0 +1,54 @@
+{# One commit as an Activity row (SCR-050) — shared by Activity, the commit detail and Review.
+   `row` is atrium/app/web/activity_pages.CommitRow. #}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+
+{# The path chip: web · cli · system as a label; an AI client or a System by its name (data). #}
+{% macro path_chip(chip) %}
+{%- if chip.kind in ('ai', 'service') -%}{{ ui.via(chip.client) }}
+{%- else -%}<span class="via">{{ t('activity.path.' ~ chip.kind) }}</span>
+{%- endif -%}
+{% endmacro %}
+
+{# [Undo] — two-step when it would run; greyed out with the reason when blocked (REQ-071). #}
+{% macro undo_button(row, back, cmd) %}
+{%- if row.undo.allowed -%}
+<form class="inline-form" method="post" action="{{ row.href }}/undo">
+  {{ ent.post_fields(csrf_field, csrf_token, cmd ~ '-' ~ row.seq) }}
+  <input type="hidden" name="next" value="{{ back }}">
+  <button class="btn btn-sm" type="submit" data-confirm="{{ t('common.confirm') }}">{{ t('activity.undo') }}</button>
+</form>
+{%- elif row.undo.shown -%}
+{% set why = say(row.undo.reason) %}
+<button class="btn btn-sm" type="button" disabled title="{{ why }}" aria-label="{{ t('activity.undo') }} — {{ why }}">{{ t('activity.undo') }}</button>
+{%- endif -%}
+{% endmacro %}
+
+{% macro cell(row, name, back, cmd) %}
+{%- if name == 'when' -%}<a href="{{ row.href }}">{{ ent.show(row.when) }}</a>
+{%- elif name == 'who' -%}{{ ent.show(row.who) }}
+{%- elif name == 'path' -%}{{ path_chip(row.path) }}
+{%- elif name == 'summary' -%}{{ say(row.summary) }}
+{%- if row.undone_by %} {{ ui.badge('activity.undone_badge') }}{% endif %}
+{%- elif name == 'target' -%}{% if row.target %}{{ ent.show(row.target) }}{% endif %}
+{%- elif name == 'undo' -%}{{ undo_button(row, back, cmd) }}
+{%- endif -%}
+{% endmacro %}
+
+{# The same row as a table for screens without the list macro (Review). #}
+{% macro table(rows, back, cmd) %}
+<table class="table">
+  <thead><tr>
+    {% for name in ('when', 'who', 'path', 'summary', 'target', 'undo') %}<th scope="col">{{ t('activity.col.' ~ name) }}</th>{% endfor %}
+  </tr></thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      {% for name in ('when', 'who', 'path', 'summary', 'target', 'undo') %}
+      <td data-label="{{ t('activity.col.' ~ name) }}">{{ cell(row, name, back, cmd) }}</td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

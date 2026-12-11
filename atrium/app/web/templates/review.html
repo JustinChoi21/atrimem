@@ -1,0 +1,26 @@
+{# SCR-005 Review — what a person should look at (REQ-074). This issue builds "Changes by AI and
+   systems"; "Decisions to confirm" comes with Decisions (I-12). #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_activity.html" as act with context %}
+{% block content %}
+{{ ui.page_head('nav.review', 'review') }}
+{% if notice %}<p class="notice notice-ok" role="status">{{ t('activity.notice.' ~ notice) }}</p>{% endif %}
+{% if rows %}
+<section class="panel" aria-labelledby="ai-changes">
+  <div class="panel-head">
+    <h2 id="ai-changes">{{ t('review.ai_changes') }} <span class="muted">({{ total }})</span></h2>
+    <form class="inline-form" method="post" action="/review/seen">
+      <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+      <input type="hidden" name="upto" value="{{ upto }}">
+      <input type="hidden" name="next" value="{{ back }}">
+      <button class="btn btn-sm" type="submit">{{ t('review.mark_seen') }}</button>
+    </form>
+  </div>
+  {{ act.table(rows, back, undo_cmd) }}
+  {% if total > rows|length %}<p class="hint"><a href="/activity">{{ t('review.more', count=total - rows|length) }}</a></p>{% endif %}
+</section>
+{% else %}
+{{ ui.empty_state('review.empty.title', 'review.empty.body') }}
+{% endif %}
+{% endblock %}

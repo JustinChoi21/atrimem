@@ -1,0 +1,1438 @@
+# English text of the demo workspace (#190). Every person, shop, book and figure here is invented.
+# The format is described in ops/demo/content.py. `[<area>.<key>]` is a page of that area.
+
+[workspace]
+company = "Paper Lantern Bakery"
+owner = "Nora Vale"
+instructions = "These are the notes of Nora Vale, owner of Paper Lantern Bakery. Keep it short, and search before making a new page."
+date = "{w} {m}/{d}"
+weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+contents = "In this area"
+see = "See also"
+
+# -- people -----------------------------------------------------------------------------------------
+
+[people]
+jiho = ["Miles Barrow", "Shop manager", "Opens on weekdays. Looks after the till too."]
+sua = ["Suki Hahn", "Weekend baker", "In at 4 am on Saturday and Sunday. The neatest croissants."]
+daniel = ["Daniel Luscombe", "Barista", "Coffee menu and beans."]
+minkyung = ["Mina Oakes", "Cake designer (freelance)", "Cake designs. Needs at least 5 days."]
+wendell = ["Wendell Ashgrove", "Millbrook Grain, sales", "Bread flour and whole wheat. Answers email faster than the phone."]
+lina = ["Lina Castell", "Castell Dairy", "Butter and cream. Delivers Tue and Fri."]
+theo = ["Theo Marsh", "Hillside Lane Roasters, owner", "House blend. Generous with samples."]
+harper = ["Harper Quillan", "Building manager", "First shop's building. Ask here first about signs and pipes."]
+yejin = ["Jean Sewell", "Accountant", "Quarterly taxes and payroll filings."]
+owen = ["Owen Talbot", "Oven technician", "Knows deck ovens. For a same-day visit call before 7 am."]
+carla = ["Carla Benton", "North Window Cafe, owner", "Wholesale. Scones and loaves three times a week."]
+junseo = ["Jun Moon", "Library events", "Orders snacks for the monthly event."]
+emi = ["Emi Watari", "Pottery studio owner", "Makes the small plates for our gift box."]
+priya = ["Priya Nandan", "Florist", "Next door. Sets aside flowers for our cakes."]
+nolan = ["Nolan Pierce", "Saturday farmers market", "Stall places and power."]
+felix = ["Felix Ortolan", "Commercial property agent", "Looking at second shop sites with me."]
+misook = ["Maeve Joyner", "Runs the book club", "Second Wednesday of every month."]
+seoyeon = ["Sophie Vale", "Sister", "Every trip starts as her idea."]
+dohyun = ["Evan Cole", "Husband", "Weekend deliveries and building shelves."]
+
+# -- areas (top pages) ------------------------------------------------------------------------------
+
+[areas.shop]
+title = "Running the shop"
+summary = "Everything it takes to open and close each day"
+body = ["Start here for anything about the shop. New people see this page first."]
+
+[areas.recipes]
+title = "Recipe notes"
+summary = "Formulas, experiments and why things failed"
+body = ["Every formula is in baker's percentages, flour at 100. When something changes, leave one line on why."]
+
+[areas.orders]
+title = "Customers and orders"
+summary = "Group orders, wholesale, what people say"
+body = ["Write down what a customer said before it fades. For an order: date, quantity, who picks it up."]
+
+[areas.partners]
+title = "Suppliers and money"
+summary = "Terms, costs, tax dates"
+body = ["Update terms the day they change. Keep the old price below instead of deleting it."]
+
+[areas.projects]
+title = "Projects"
+summary = "Second shop, gift box, new oven"
+body = ["Three at a time, no more. When a fourth shows up, one of them waits."]
+
+[areas.marketing]
+title = "Getting the word out"
+summary = "Photos, posts, small events and how they went"
+body = ["Less advertising, more reasons for the neighbours to come back once more."]
+
+[areas.personal]
+title = "Me and the family"
+summary = "Health, home, family plans"
+body = ["The other half of life. I skim this on Sunday evenings."]
+
+[areas.learning]
+title = "Reading and learning"
+summary = "Book notes, kitchen Korean, working with AI"
+body = ["A book doesn't have to be finished to get a note. One line is enough."]
+
+[areas.travel]
+title = "Travel"
+summary = "Places we went, places to go, packing"
+body = ["Twice a year we close the shop and leave town."]
+
+[areas.inbox]
+title = "Inbox"
+summary = "Notes thrown in straight from the phone"
+body = ["Sort later. Once a week everything moves to where it belongs."]
+
+# -- shop -------------------------------------------------------------------------------------------
+
+[shop.sales-log]
+kind = "log"
+title = "Sales log"
+summary = "Takings, customers and one thing about the day"
+body = ["After closing I read the till numbers to Claude and it adds a line. Closed on Mondays."]
+log = { times = 40, every = 1, hour = 18, by = "Claude", closed = 0, line = "{n} customers, ${amount}. {pick}", n = [58, 96], per = [10.8, 13.4], weekend = 1.4, pick = ["Croissants gone by mid-morning", "Rain, quiet afternoon", "Sandwich loaves went early", "Lots of coffee-only customers", "Includes one group order", "Baked salt rolls twice", "Slow after three", "Six scones left, staff took them home", "Many first-time faces", "Two cake orders"] }
+
+[shop.open-check]
+kind = "guide"
+title = "Opening checklist"
+summary = "From 4:30 until the door opens at 7"
+body = ["1. Preheat the deck oven (top 230, bottom 210)\n2. Take out the cold dough, 40 minutes on the bench\n3. Wipe the display glass\n4. Flush the coffee machine, throw away the first shot", "5. Turn on the light by the door. Without it people think we're closed.", "On rainy days the door mat goes down first. Someone nearly slipped last time."]
+about = ["jiho"]
+
+[shop.close-check]
+kind = "guide"
+title = "Closing checklist"
+summary = "Done within 40 minutes of the last customer"
+body = ["1. Count what's left\n2. Oven off, door slightly open\n3. Check both fridge temperatures\n4. Close the till, add a line to the sales log", "Leftovers go to the community fridge on Tuesdays and Thursdays. Other days the staff share them."]
+
+[shop.handover]
+kind = "log"
+title = "Shift handover"
+summary = "Only what the next person needs"
+body = ["Good news or bad news, one line is enough."]
+entries_every = 3
+closed = 0
+entries = ["Two cartons of lactose-free milk left. Asked for more with tomorrow's delivery.", "Table 3 wobbles. I put a wedge under it for now.", "The regular with the blue hat likes his rye sliced thin. Setting 7.", "Card reader froze once. Fine after a restart.", "New bread knife, careful.", "One bundle of small paper bags left.", "The outlet by the window is dead. Told Harper.", "People kept asking for salt rolls, so I baked another tray after lunch.", "Used the last of the decaf today.", "Refilled the soap in the restroom.", "The ice machine is slow. Probably time for a filter.", "The library boxes are on the bottom shelf of the fridge.", "A kid left an umbrella. It's under the counter.", "The butter came in softer than usual. Sent Lina a photo.", "Three new customers today said they found us at the farmers market.", "Changed the battery in the scale.", "Scone dough is ready for tomorrow too.", "Printed a new sign for the counter and put it up."]
+
+[shop.staff-schedule]
+kind = "status"
+title = "Staff schedule"
+summary = "This week and next, gaps marked"
+body = ["| Day | Early | Morning | Afternoon |\n|---|---|---|---|\n| Tue-Fri | Nora | Miles | Daniel |\n| Sat | Suki | Miles | Daniel |\n| Sun | Suki | Nora | Miles |", "Suki is away next Sunday. I'll take that early shift."]
+about = ["jiho", "sua", "daniel"]
+
+[shop.new-staff]
+kind = "guide"
+title = "A new person's first week"
+summary = "What to teach over five days"
+body = ["No work on day one. Learn the names of the breads and eat one of each.", "- Day two: packing and display\n- Day three: till and coffee orders\n- Day four: an hour alone at the counter\n- Day five: lunch together, hear what was hard"]
+
+[shop.allergy]
+kind = "policy"
+title = "Allergy policy"
+summary = "If we aren't sure, the answer is no"
+body = ["Nuts, eggs, milk, wheat. Always add that everything comes out of one kitchen.", "When a customer asks, don't answer from memory. [Check the table]({w:allergy-table})."]
+
+[shop.allergy-table]
+kind = "reference"
+under = "allergy"
+title = "Allergens by bread"
+summary = "In the order of the display case"
+body = ["| Bread | Milk | Egg | Nuts |\n|---|---|---|---|\n| Milk loaf | Y | - | - |\n| Croissant | Y | Y | - |\n| Walnut rye | - | - | Y |\n| Salt roll | Y | - | - |", "| Fig levain | - | - | - |\n| Black sesame cookie | Y | Y | - |"]
+
+[shop.oven-care]
+kind = "guide"
+title = "Looking after the deck oven"
+summary = "Clean weekly, service every quarter"
+body = ["Never wash the stone with water. Dry brush, then a cloth once it's cold.", "The bottom heat is weak on the left. Owen says one element is getting old. Replace it at the next service.", "Element replaced. Left and right now colour the same."]
+about = ["owen"]
+
+[shop.fridge]
+kind = "log"
+title = "The small fridge problem"
+summary = "It sometimes climbs to 6 degrees"
+body = ["Six degrees this morning. I think the door wasn't shut.", "Not the door this time. Cleaned the dust at the back and it dropped to 3.", "Clean the back panel once a month. Added it to the tasks."]
+
+[shop.holidays]
+kind = "reference"
+title = "Days we close"
+summary = "Every Monday and two longer breaks a year"
+body = ["A longer break goes up on the door and the counter a month ahead.", "Wholesale hears six weeks ahead. [North Window Cafe]({w:north-window}) is hit the hardest."]
+
+[shop.waste]
+age = 65
+title = "Throwing away less bread"
+summary = "From 14 a day down to 6"
+body = ["Counted for a week: 14 left a day on average, mostly from the bake after four.", "Moved the last bake from three to two. Down to 9.", "Leftover baguettes become rusks. We're at about 6 now."]
+
+[shop.packaging]
+title = "New packaging"
+summary = "Paper instead of plastic, keep the window"
+body = ["Customers like to see inside. With plain paper they ask for the bread's name again.", "Decided: window paper bags for loaves, plain bags with our stamp for the rest."]
+
+[shop.music]
+title = "Music in the shop"
+summary = "Quiet mornings, a bit brighter at lunch"
+body = ["Piano from 7 to 10. After lunch it's Daniel's list.", "Songs with words get in the way of taking orders, so none before noon."]
+about = ["daniel"]
+
+[shop.safety]
+kind = "policy"
+title = "Kitchen safety promises"
+summary = "Knives, oven, floor: these three always"
+body = ["- Say it out loud when you walk with a knife\n- A wet oven glove gets swapped right away\n- Whoever sees water on the floor wipes it", "First aid box: drawer under the coffee machine. Plasters get refilled on the first of the month."]
+
+[shop.inspection]
+kind = "status"
+title = "Ready for the health inspection"
+summary = "What to look at before the next one"
+body = ["- ☐ Hot water at the hand sink\n- ☐ Dates on every ingredient label\n- ☐ New cover for the floor drain\n- ☐ Print a month of fridge temperatures\n- ☐ Collect food safety certificates\n- ☐ Hooks for the cleaning tools"]
+ticks = 4
+
+[shop.coffee-menu]
+title = "A shorter coffee menu"
+summary = "From eleven drinks to seven"
+body = ["Four drinks sell less than one cup a day, and they're part of why the line is slow.", "Kept the vanilla latte, dropped the other syrups. One person complained.", "The morning line is clearly shorter. Daniel is happy too."]
+about = ["daniel"]
+
+[shop.tools]
+kind = "reference"
+title = "When to replace things"
+summary = "So we stop guessing"
+body = ["- Bread knife: two months\n- Water filter: three months\n- Ice machine filter: half a year, model PL-20\n- Oven gloves: six weeks\n- Scale battery: half a year", "Keep one empty filter box so nobody mixes up the model."]
+
+[shop.meeting]
+kind = "log"
+title = "Monday staff call"
+summary = "Twenty minutes by phone, decisions only"
+body = ["**Decided** Salt rolls are baked twice a day, at 10 and 2.", "**Decided** Shift swaps need three days' notice. Emergencies are different.", "**Decided** Tips are shared every Sunday, early shifts included.", "**Decided** Once the second site is settled, everyone hears on the same day."]
+about = ["jiho", "sua", "daniel"]
+
+# -- recipes ----------------------------------------------------------------------------------------
+
+[recipes.sourdough]
+kind = "reference"
+title = "House sourdough"
+summary = "The formula we use now, 76% water"
+body = ["- Bread flour 90\n- Whole wheat 10\n- Water 74\n- Salt 2\n- Levain 20", "Water up from 74 to 76. Much softer inside, and better toast the next day.", "When the new-crop flour arrives, start again at 74. Look at the date on the bag."]
+see = ["levain", "flour-price"]
+
+[recipes.levain]
+kind = "guide"
+title = "Feeding the levain"
+summary = "Twice a day, 5 am and 4 pm"
+body = ["1 : 2 : 2 (levain : water : flour). In a hot kitchen, 1 : 3 : 3.", "On days off it sleeps in the fridge and comes out Sunday evening. The first feed doesn't count."]
+
+[recipes.dough-temp]
+kind = "log"
+title = "Dough temperature log"
+summary = "Temperature after mixing and first rise"
+body = ["The target is 24. Two degrees off moves the rise by half an hour."]
+log = { times = 26, every = 2, hour = 6, closed = 0, line = "{n} degrees, first rise {amount} min. {pick}", n = [23.0, 25.6], per = [7.4, 8.3], digits = 1, pick = ["Used ice water", "Tap water as is", "Cool kitchen", "Strong dough", "A little slack", "New bag of whole wheat"] }
+
+[recipes.salt-bread]
+kind = "reference"
+title = "Salt rolls"
+summary = "14 g of butter, the base has to crunch"
+body = ["Started with 12 g of butter. The base wasn't crisp enough.", "14 g, and the bottom heat up by 10. The sound is different now. This is the one.", "Coarse salt goes on right before baking. Earlier and it melts away."]
+see = ["butter", "sales-log"]
+
+[recipes.croissant]
+kind = "guide"
+title = "Croissants over two days"
+summary = "Fold on day one, shape and bake on day two"
+body = ["Day one: mix, an hour in the fridge, three letter folds with 40 minutes between.", "Day two: roll to 4 mm, shape, two and a half hours at 27 degrees.", "Suki's trick: 15 minutes in the freezer before the last fold. Much cleaner layers."]
+about = ["sua"]
+
+[recipes.croissant-fail]
+under = "croissant"
+title = "Why the butter leaked"
+summary = "Three failures and the reason"
+body = ["The proofer was at 30 degrees. The butter melts first.", "Down to 27 and it's solved. Keep the thermometer at the back, not by the door."]
+
+[recipes.milk-bread]
+kind = "reference"
+title = "Milk loaf"
+summary = "20% tangzhong, still soft on day three"
+body = ["- Bread flour 100\n- Milk 62\n- Tangzhong 20\n- Sugar 8\n- Butter 10\n- Salt 1.8", "Sugar down to 6 for wholesale. Cafes want it less sweet for sandwiches."]
+see = ["north-window"]
+
+[recipes.rye]
+kind = "reference"
+title = "Walnut rye"
+summary = "30% rye, soaked walnuts"
+body = ["Dry walnuts drink the dough's water and the crumb turns dry. Soak 20 minutes, drain.", "Many people want it thin. Slice it the next day or it crumbles."]
+
+[recipes.fig]
+title = "Fig levain"
+summary = "25% semi-dried figs, soaked overnight"
+body = ["Soaked the figs in red wine overnight. Lovely colour.", "Some found the wine too strong, so I tried black tea. People like it better."]
+
+[recipes.scone]
+kind = "reference"
+title = "Plain scones"
+summary = "Cold butter, hands off after three minutes"
+body = ["Leave the butter in pea-sized bits. Rub it all in and you get cookies.", "Made with cream they survive delivery. North Window Cafe gets this version."]
+
+[recipes.sesame-cookie]
+title = "Black sesame cookies"
+summary = "For the gift box, keep ten days"
+body = ["15% black sesame paste. Nutty, but very dark.", "Rolled in white sesame they photograph well. First cookie for the gift box."]
+see = ["gift-box"]
+
+[recipes.citron-cake]
+title = "Citron pound cake"
+summary = "18% citron marmalade, glazed"
+body = ["At 20% marmalade the middle stays raw.", "Down to 18%, 48 minutes at 165. Best on the third day."]
+see = ["gift-box"]
+
+[recipes.baguette]
+kind = "reference"
+title = "Learning baguettes again"
+summary = "Wrestling with cuts that won't open"
+body = ["The cuts won't open. I think my shaping is loose.", "45 minutes on the cloth after shaping. Blade flat, about 30 degrees.", "Seven out of ten are good. Customers can't tell with the other three, but I can."]
+
+[recipes.sweet-potato]
+title = "Sweet potato cheese bread"
+summary = "Third try, the filling was wet"
+body = ["Steamed the sweet potato and the filling came out wet.", "Roasting dries it out. Much better. One part cream cheese to three parts sweet potato."]
+
+[recipes.gluten-free]
+title = "Why we don't do gluten-free"
+summary = "One kitchen can't promise it"
+body = ["Two or three people ask every month. Rice flour bread itself I could make.", "But flour hangs in the air here, so I can't call it safe. We send people to a dedicated bakery."]
+see = ["allergy"]
+
+[recipes.jam]
+title = "One pot of strawberry jam"
+summary = "45% sugar, lemon at the end"
+body = ["5 kg of strawberries, 45% sugar. Skim the foam, but not too eagerly.", "Jars: 15 minutes in a 120 degree oven. Lids: boiling water."]
+
+[recipes.new-ideas]
+age = 55
+kind = "status"
+title = "New bread candidates"
+summary = "Test one a month"
+body = ["- ☐ Scallion cream cheese bagel\n- ☐ Potato focaccia\n- ☐ Corn loaf\n- ☐ Pumpkin levain\n- ☐ Green tea castella\n- ☐ Roasted soybean cream bun"]
+ticks = 3
+
+[recipes.focaccia]
+age = 22
+title = "Potato focaccia"
+summary = "On trial as a lunch slice"
+body = ["15% boiled potato in the dough. Still moist the next day.", "Sold it by the slice at lunch. Twenty slices went in an hour on the first day."]
+
+[recipes.bagel]
+title = "Scallion cream cheese bagel"
+summary = "Smells great, takes a lot of hands"
+body = ["Dry the scallions in the oven and the cream cheese stays firm.", "24 a day is the limit. Weekends only."]
+
+[recipes.yield]
+kind = "reference"
+title = "How many fit on a tray"
+summary = "Pieces and minutes for one oven load"
+body = ["| Bread | Per load | Bake |\n|---|---|---|\n| Salt roll | 24 | 16 min |\n| Croissant | 18 | 19 min |\n| Scone | 30 | 21 min |\n| Levain | 8 | 42 min |"]
+
+[recipes.water]
+title = "Working out water temperature"
+summary = "Three times the target, minus the rest"
+body = ["Water = target x 3 - room - flour - mixer heat. Our mixer adds about 8 degrees.", "Now I tell ChatGPT the room temperature and it gives me the water. No sums at 5 am."]
+
+# -- orders -----------------------------------------------------------------------------------------
+
+[orders.feedback]
+kind = "log"
+title = "What customers said"
+summary = "Praise and complaints, word for word"
+body = ["Don't tidy it up. Write what you heard."]
+entries_every = 5
+closed = 0
+entries = ["\"Could you sell just the ends of the loaf?\"", "\"Yesterday's salt rolls are good too. Warm them up and they're the same.\"", "\"I wish you opened half an hour earlier.\" Second commuter to say so.", "\"The coffee is stronger than before.\" Forgot to ask if that's good.", "\"My kid only eats the cookies from here.\"", "\"The writing on the cake was a bit small. It tasted wonderful though.\"", "\"Do you sell half a rye?\" People living alone ask this a lot.", "\"I often drive past because there's nowhere to park.\"", "\"It's a present, so a nice box would help.\"", "\"Your barista remembered my name!\" That's Daniel.", "\"Please make the focaccia every day.\"", "\"The line's shorter these days.\""]
+
+[orders.order-rules]
+kind = "policy"
+title = "Order rules"
+summary = "Cakes 5 days ahead, group orders 3"
+body = ["- Whole cakes: five days ahead\n- 30 pieces or more: three days ahead\n- Changes: by noon the day before", "Listen to rush requests first. But once the morning dough is done, say no clearly.", "Deposits for cakes only."]
+
+[orders.library]
+title = "Monthly library event"
+summary = "80 cookies and 40 small rolls"
+body = ["Jun Moon looks after it. We bring it to the back door an hour before.", "Nothing with nuts. Lots of children come.", "Last month the black sesame cookies went first."]
+about = ["junseo"]
+see = ["library-order", "allergy-table"]
+
+[orders.north-window]
+age = 74
+title = "North Window Cafe wholesale"
+summary = "Scones and loaves, three times a week"
+body = ["Tue, Thu and Sat by 6:30 am. 30 scones, 6 loaves.", "Carla wants 40 scones. One oven load is 30, so that's awkward.", "We'll bake a load and a half and sell the rest here. New quantity starts next week."]
+about = ["carla"]
+see = ["scone", "yield", "invoice-flow"]
+
+[orders.market]
+age = 75
+title = "Saturday farmers market"
+summary = "A stall twice a month, 120 pieces"
+body = ["Salt rolls sell best. We start at 9 and are nearly done by 11.", "- ☐ New canopy\n- ☐ Power bank for the card reader\n- ☐ Tongs for samples\n- ☐ Postcards with our map\n- ☐ Change", "People from the market turn up in the shop the week after. The postcard works."]
+ticks = 4
+about = ["nolan"]
+see = ["postcard"]
+
+[orders.cakes]
+kind = "status"
+title = "Cake orders"
+summary = "The next two weeks and their designs"
+body = ["- ☐ {d+2} Birthday, 6 inch, citron cream\n- ☐ {d+3} 60th birthday, 8 inch, two lines of text\n- ☐ {d+6} Anniversary, 5 inch\n- ☐ {d+9} First birthday, two tiers, rabbit\n- ☐ {d+10} Office party, sheet cake", "A tick means the design is settled."]
+ticks = 2
+age = 12
+about = ["minkyung"]
+see = ["cake-flowers"]
+
+[orders.cake-flowers]
+title = "Flowers on cakes"
+summary = "Unsprayed only, collected the afternoon before"
+body = ["Priya sets aside flowers that were never sprayed.", "Tape the stems so they don't touch the cream. Always tell people not to eat them."]
+about = ["priya"]
+
+[orders.regulars]
+title = "What regulars like"
+summary = "Nicknames instead of names"
+body = ["- Blue hat: rye, sliced thin\n- Two dogs: baguette, no bag\n- Fire station: 12 salt rolls on Fridays", "- Wednesday twins: one cookie, cut in half\n- Cello teacher: always the last levain"]
+
+[orders.refund]
+kind = "policy"
+title = "Refunds and apologies"
+summary = "Replace it first, ask later"
+body = ["Bread gets replaced, no questions. For cakes we look at a photo together.", "Keep the apology short and fix it now. Long explanations sound like excuses."]
+
+[orders.school]
+title = "School fair"
+summary = "200 cookies, parents do the packing"
+body = ["200 cookies, two kinds. We only charged for ingredients.", "It went well and they want it again next term. They also asked about a baking class.", "Ten children at most, and only adults near the oven."]
+
+[orders.office]
+title = "Office breakfast box"
+summary = "Every Wednesday, one box per team"
+body = ["Two offices across the street are interested. 18 and 25 pieces on Wednesday mornings.", "After a month's trial, delivery was the hard part. Evan will drop them off on his way to work."]
+about = ["dohyun"]
+see = ["office-box-task"]
+
+[orders.phone]
+kind = "guide"
+title = "Taking phone orders"
+summary = "Always read it back before hanging up"
+body = ["Name, date, time, quantity. Read all four back out loud before hanging up.", "When the line is bad, ask for a text as well. Mistakes have almost stopped."]
+see = ["english"]
+
+[orders.half-loaf]
+title = "Selling half loaves"
+summary = "Rye and levain only, a two-week trial"
+body = ["Many people ask for half. Two big loaves, two weeks.", "About six halves a day, and whole loaves didn't drop. We're keeping it."]
+see = ["feedback"]
+
+[orders.gift-wrap]
+title = "Gift wrapping"
+summary = "Two ribbon colours only"
+body = ["Offer every colour and the line grows. Green and navy, that's it.", "One small box, one large. Six cookies fit the small one exactly."]
+
+# -- partners ---------------------------------------------------------------------------------------
+
+[partners.suppliers]
+kind = "reference"
+title = "Suppliers at a glance"
+summary = "What, from whom, which day"
+body = ["| Item | From | Delivery |\n|---|---|---|\n| Flour | Millbrook Grain | Wed |\n| Butter, cream | Castell Dairy | Tue, Fri |\n| Coffee | Hillside Lane Roasters | Thu |", "In a pinch, the wholesale market before dawn. About 15% more."]
+about = ["wendell", "lina", "theo"]
+
+[partners.flour-price]
+age = 76
+kind = "log"
+title = "Flour price history"
+summary = "One 25 kg bag of bread flour"
+body = ["$21.40 a bag. Free delivery from ten bags.", "Up to $22.10. Wendell says it's freight.", "$21.60 if we commit to three months. Measure the storeroom, then decide.", "Committed to twenty bags, fixed at $21.60."]
+about = ["wendell"]
+
+[partners.butter]
+title = "Two butters compared"
+summary = "Cultured for croissants, regular for the rest"
+body = ["Cultured butter is $1.30 more a pound. Obvious in croissants, invisible in the milk loaf.", "Cultured only for croissants and salt rolls. Saves about $180 a month."]
+about = ["lina"]
+
+[partners.coffee-beans]
+title = "Coffee tasting notes"
+summary = "Thinking of changing the house blend"
+body = ["Sample A: chocolate, good with milk. Sample B: bright, and it fights with the bread.", "Three out of four of us picked A. We switch next month."]
+about = ["theo", "daniel"]
+
+[partners.cost-sheet]
+age = 62
+kind = "reference"
+title = "What each bread costs"
+summary = "Ingredients only, labour is separate"
+body = ["| Bread | Ingredients | Price |\n|---|---|---|\n| Salt roll | $0.74 | $3.50 |\n| Croissant | $1.12 | $4.25 |\n| Milk loaf | $2.05 | $8.00 |", "| Citron pound | $4.60 | $18.00 |\n| Scone (wholesale) | $0.58 | $2.10 |", "Claude read the receipt photos and worked the costs out again. Only the croissant moved, by 4 cents."]
+see = ["flour-price", "butter"]
+
+[partners.price-change]
+title = "Raising prices"
+summary = "First time in two years, loaves and coffee only"
+body = ["A little on everything, or more on a few? People remember the price of a salt roll.", "Loaves 50 cents, coffee 25. Salt rolls stay. Sign goes up two weeks ahead.", "A month later, loaf sales are about the same. I worried too much."]
+see = ["cost-sheet"]
+
+[partners.tax-calendar]
+kind = "reference"
+title = "Tax dates"
+summary = "Checked each quarter with Jean"
+body = ["Receipts go over within ten days of the quarter's end. Late is hard on both of us.", "- ☐ Sales tax figures\n- ☐ Payroll summary\n- ☐ Equipment receipts\n- ☐ Vehicle log"]
+ticks = 3
+about = ["yejin"]
+see = ["receipts-task"]
+
+[partners.receipts]
+kind = "guide"
+title = "How we keep receipts"
+summary = "Photo right away, sorted on Sundays"
+body = ["Take the photo as soon as it's in your hand. Paper goes in the month's envelope.", "On Sunday evening an AI turns the photos into a table: date, shop, amount, type. It used to take an hour, now ten minutes."]
+see = ["ai-uses"]
+
+[partners.invoice-flow]
+kind = "guide"
+title = "Sending wholesale invoices"
+summary = "Last day of the month, paid within 15"
+body = ["1. Match deliveries and quantities\n2. Make the invoice\n3. Miles checks it once before it goes out", "If someone is late, call first. Email alone makes it awkward."]
+about = ["carla", "jiho"]
+
+[partners.insurance]
+title = "Shop insurance renewal"
+summary = "Same cover, plus the delivery car"
+body = ["Evan's car does more deliveries now. Need to check we're covered.", "The business-use add-on is $22 a month. No reason not to."]
+
+[partners.lease]
+title = "Lease on the first shop"
+summary = "Three years left, ask six months ahead"
+body = ["To raise with Harper: light at the back door, sign position, sharing the cooling bill.", "The building will put in the back light. A sign is fine if it's the same size."]
+about = ["harper"]
+see = ["sign"]
+
+[partners.cash-flow]
+kind = "status"
+title = "Cash this month"
+summary = "Only the days big money leaves"
+body = ["- Rent: the 1st\n- Payroll: every other Friday\n- Flour: the committed bags in two halves", "This month has extra costs for the second shop. Don't touch the three-month reserve."]
+see = ["second-budget"]
+
+[partners.pos-fee]
+title = "Card fees, second look"
+summary = "Could save about $60 a month"
+body = ["We pay 2.9%. Got quotes from two others.", "2.6% and a free reader, but payouts come a day later. Leaning towards switching."]
+
+[partners.energy]
+title = "Lower power bills"
+summary = "We changed the order the ovens start"
+body = ["Both ovens used to start together. Now they're 20 minutes apart.", "$47 less in the first month. Preheating takes the same time."]
+
+[partners.grant-letter]
+title = "Small business grant"
+summary = "Preparing the equipment application"
+body = ["Up to 30% of a new oven. They need two quotes.", "- ☐ Two quotes\n- ☐ Last year's sales summary\n- ☐ One page about the shop\n- ☐ Someone to read it over"]
+ticks = 2
+about = ["yejin"]
+see = ["new-oven"]
+
+# -- projects ---------------------------------------------------------------------------------------
+
+[projects.second-shop]
+age = 70
+kind = "goal"
+title = "The second shop"
+summary = "Small, no oven, aiming for next spring"
+body = ["A small place fed by the first shop. Eight seats would do.", "**Decided** No kitchen. Coffee, bread and a warm light.", "Saw three sites. The one by the river stays with me. What's left is the lease."]
+about = ["felix"]
+see = ["visit-task", "second-sites", "second-budget"]
+
+[projects.second-sites]
+age = 40
+under = "second-shop"
+title = "Three sites compared"
+summary = "Riverside, school, clinic ground floor"
+body = ["| | Riverside | School | Clinic |\n|---|---|---|---|\n| Size | Good | Small | Large |\n| Morning traffic | Fair | High | High |\n| Parking | Good | None | Paid |", "Stood there two hours each Saturday and counted. Riverside 84, school 31, clinic 52.", "On weekdays the clinic wins. Still, the riverside suits our bread."]
+about = ["felix"]
+
+[projects.second-budget]
+age = 38
+under = "second-shop"
+title = "Second shop budget"
+summary = "Cap of $68,000, past that we stop"
+body = ["- Deposit and first month: $11,000\n- Building work: $24,000\n- Coffee equipment: $13,500\n- Sign and lights: $4,000", "With 15% spare it comes to $60,400. Under the cap.", "The building quote came in at $26,500. We can make it if we keep the floor."]
+
+[projects.second-name]
+under = "second-shop"
+title = "Naming the second shop"
+summary = "Keep Paper Lantern, add one word"
+body = ["Ideas: Paper Lantern Riverside, Little Paper Lantern, Paper Lantern by the Water.", "Asked ten customers. Seven said Little Paper Lantern."]
+
+[projects.second-hiring]
+under = "second-shop"
+title = "People for the second shop"
+summary = "One manager, two morning part-timers"
+body = ["Miles wants to run it. Then the first shop needs a new manager.", "Work side by side for two months first. People, then the place."]
+about = ["jiho"]
+
+[projects.gift-box]
+age = 60
+kind = "goal"
+title = "The gift box"
+summary = "Cookies, pound cake, a small plate"
+body = ["Opening it should feel like lantern light.", "Inside: 6 black sesame cookies, half a citron pound, one of Emi's plates.", "- ☐ Box sample\n- ☐ Order the first 30 plates\n- ☐ Three test shipments\n- ☐ Words for the card\n- ☐ Photos\n- ☐ Open the order page"]
+ticks = 4
+about = ["emi"]
+see = ["gift-cost", "gift-photo-task", "sesame-cookie", "citron-cake"]
+
+[projects.gift-cost]
+age = 45
+under = "gift-box"
+title = "Gift box cost and price"
+summary = "$17.20 to make, sells for $42"
+body = ["Plate $7, box $2.80, cakes and cookies $6.10, card and string $1.30.", "Between $39 and $42. Shipping is separate, so $42."]
+
+[projects.gift-shipping]
+age = 20
+under = "gift-box"
+title = "Test shipments"
+summary = "Three boxes to see if plates survive"
+body = ["First box to my sister. Plate fine, one broken cookie.", "Standing the cookies upright fixed it. We'll ship only where it arrives within three days."]
+about = ["seoyeon"]
+
+[projects.gift-card]
+under = "gift-box"
+title = "Words for the card"
+summary = "Three sentences, as if by hand"
+body = ["\"We lit the lantern at half past four and baked this. Eat one now. Keep one for tomorrow morning.\"", "None of ChatGPT's ten versions made it, but reading them I found my own."]
+
+[projects.new-oven]
+age = 50
+kind = "goal"
+title = "A new kitchen oven"
+summary = "Three decks, installed while we're closed"
+body = ["Ours is twelve years old. The deck is small, so wholesale can't grow.", "Two quotes, installed: $14,800 and $16,200.", "The door is 2 cm too narrow. The frame has to come off for a day. Harper said yes."]
+about = ["owen", "harper"]
+see = ["oven-quote-task", "grant-letter", "north-window"]
+
+[projects.oven-move]
+age = 18
+under = "new-oven"
+title = "Installation day plan"
+summary = "Two days of work, test bake on the third"
+body = ["- ☐ Measure the door again\n- ☐ Check the power supply\n- ☐ Find someone to take the old oven\n- ☐ Door frame off and on\n- ☐ Level the floor\n- ☐ Test bake: salt rolls, levain"]
+ticks = 2
+about = ["owen"]
+
+[projects.class]
+title = "Saturday bread class"
+summary = "Six people, two hours, salt rolls only"
+body = ["First trial. Six is right. With eight it's crowded by the oven.", "Dough made ahead, start from shaping. Everyone photographs their own roll.", "Emi and I talked about taking turns with her studio."]
+about = ["emi"]
+
+[projects.website]
+age = 34
+title = "Fixing the website"
+summary = "Opening hours before the menu"
+body = ["People look for hours and parking. Both were at the very bottom.", "- ☐ Hours at the top\n- ☐ Remove old menus\n- ☐ Text size on phones\n- ☐ Parking map\n- ☐ Cake order form", "Did it myself with Claude Code, asking as I went. Half a day."]
+ticks = 3
+see = ["ai-uses"]
+
+[projects.sign]
+title = "A new sign"
+summary = "Same lantern, warmer light"
+body = ["At night the sign looks white. Maybe only the bulb needs changing.", "Put in a warm bulb. Someone walking by asked if we were new."]
+
+[projects.year-goals]
+kind = "goal"
+title = "What I want this year"
+summary = "Three for the shop, two for me"
+body = ["Shop: early shifts down to 4 a week, launch the gift box, choose the second site.\nMe: finish one 10 km run, read eight books.", "Early shifts are down to five. One more to go."]
+see = ["running", "books"]
+
+[projects.not-now]
+title = "Not now"
+summary = "Good ideas at the wrong time"
+body = ["- Delivery apps: high fees, cold bread\n- Video channel: no time", "- Franchise request: thank you, but no. Sent a polite reply."]
+
+# -- marketing --------------------------------------------------------------------------------------
+
+[marketing.sns-log]
+kind = "log"
+title = "What we posted"
+summary = "What went up and how people reacted"
+body = ["Twice a week is plenty. I read comments, not numbers."]
+log = { times = 14, every = 4, hour = 20, line = "{pick}. {n} likes, {amount} comments", n = [64, 210], per = [0.05, 0.12], pick = ["The sound of a salt roll's base", "Kitchen before dawn", "Suki's hands folding croissants", "Window seat in the rain", "Rusks from leftover baguettes", "Our farmers market stall", "First slice of focaccia", "A cake with flowers from next door"] }
+
+[marketing.photo-guide]
+kind = "guide"
+title = "Photographing bread"
+summary = "Window light at 9 am, a phone is fine"
+body = ["Second table by the window, 9 am. Ceiling lights off.", "Show the cut side and twice as many people react. A hand in the picture helps."]
+
+[marketing.postcard]
+title = "Postcard with our map"
+summary = "Handed out at the farmers market"
+body = ["Lantern on the front, map and hours on the back.", "41 of 300 came back to the shop. Trading them for a cookie did it."]
+see = ["market"]
+
+[marketing.stamp-card]
+title = "Stamp card"
+summary = "Ten visits, one free loaf"
+body = ["A loaf beats a free coffee. It goes home and the family shares it.", "22 people filled one in a month. If someone loses theirs we just carry on."]
+
+[marketing.newsletter]
+age = 72
+title = "Monthly newsletter"
+summary = "312 readers, three short things"
+body = ["One new bread, days we close, one kitchen story. Nobody reads more.", "Putting a bread in the subject line got more people to open it.", "ChatGPT drafts the next one and I delete half."]
+
+[marketing.reviews]
+title = "Replying to reviews"
+summary = "Within two days, never copy-paste"
+body = ["Answer one-star reviews too. One line on what changed.", "Parking comes up the most. I started adding the map of the free spots."]
+
+[marketing.parking-map]
+age = 16
+title = "Parking map"
+summary = "Six free spots in the back lane"
+body = ["Two minutes on foot. One drawing explains it.", "Put it by the till and on the website."]
+see = ["website"]
+
+[marketing.morning-set]
+title = "Breakfast set trial"
+summary = "Coffee and a roll, 7 to 9"
+body = ["$6.50. That's 75 cents less than buying both.", "After two weeks each morning customer spends 80 cents more. Keeping it."]
+
+[marketing.birthday]
+title = "The shop's birthday"
+summary = "Six years, six lanterns"
+body = ["Keep it small. Six lanterns up and a cookie for everyone.", "- ☐ Order lanterns\n- ☐ 150 cookies\n- ☐ Staff photo\n- ☐ A loaf for the first customer"]
+ticks = 3
+
+[marketing.local-paper]
+title = "Local paper interview"
+summary = "Likely questions and my answers"
+body = ["\"Why a paper lantern?\" Because of the lights in my grandmother's yard.", "Lots of new faces the weekend it ran. Salt rolls were gone before lunch."]
+
+[marketing.voice]
+kind = "policy"
+title = "How we sound"
+summary = "Friendly, never overexcited"
+body = ["One exclamation mark per post. No \"best\" or \"only\".", "When I ask an AI to write something, it reads this page first."]
+
+# -- personal ---------------------------------------------------------------------------------------
+
+[personal.running]
+kind = "log"
+title = "Running log"
+summary = "Days off and afternoons, 2-3 a week"
+body = ["The goal is one 10 km run. Speed doesn't matter."]
+log = { times = 24, every = 3, hour = 16, line = "{n} km, {amount} min. {pick}", n = [3.2, 7.4], per = [6.3, 7.1], digits = 1, pick = ["River path, some wind", "Heavy legs", "With Evan", "The last km was the best", "Knee is fine", "Turned around a bit later"] }
+
+[personal.diary]
+kind = "log"
+title = "One line a day"
+summary = "A diary for the days I feel like it"
+body = ["I don't count the days I miss."]
+entries_every = 4
+entries = ["So many stars this morning. I remember the doorstep longer than the oven.", "Miles opened the shop alone. I slept until 7 for the first time.", "Hazel made up a name for a bread. I told her cloud bread already exists.", "Sore wrist, so Suki did the dough. It was fine to hand it over.", "A good day with nothing in it.", "An hour on the phone with my sister. Only about the trip.", "Turned failed dough into pizza. Best review of the day, from the family.", "Mum's favourite song came on in the shop.", "Couldn't sleep, thinking about the second shop. Wrote it down, then I could.", "A customer brought me basil she grew.", "Closed early in the rain and the three of us watched a film.", "Ran 5 km without stopping, first time.", "Hazel lost a tooth. Soft bread only today.", "I like the new coffee. Two cups a day, no more.", "Sat by the river and thought, this is the place."]
+
+[personal.health]
+title = "Wrist and back"
+summary = "Ten minutes of stretching a day"
+body = ["Roll the wrists every half hour of dough. Two people lift the heavy bags.", "Three standing back stretches. I do them when the oven timer rings."]
+
+[personal.meals]
+title = "Weeknight dinners"
+summary = "Twenty minutes or less"
+body = ["- Mon: fried rice\n- Tue: soup and omelette\n- Wed: pasta\n- Thu: curry with everything left over", "Friday is takeaway. No guilt."]
+
+[personal.haeun-school]
+title = "Hazel's school dates"
+summary = "Play, field trip, parent meeting"
+body = ["She's a tree in the play. No lines, but the longest on stage.", "- ☐ Brown T-shirt\n- ☐ Field trip form\n- ☐ Book the parent meeting\n- ☐ Return library books"]
+ticks = 2
+
+[personal.garden]
+title = "Balcony pots"
+summary = "Basil works, coriander on its third try"
+body = ["The basil is thriving. It goes straight onto the focaccia.", "Coriander failed again. Too much water, I think."]
+
+[personal.home-fix]
+title = "Things to fix at home"
+summary = "Evan and I, two a month"
+body = ["- ☐ Bathroom fan\n- ☐ Hall sensor light\n- ☐ Shelf in Hazel's room\n- ☐ Kitchen door hinge\n- ☐ Draughty window\n- ☐ Air in the bikes"]
+ticks = 4
+about = ["dohyun"]
+
+[personal.weekend]
+title = "Weekend trips for three"
+summary = "Within an hour's drive"
+body = ["Pedal boats on the lake, the second-hand book street, the apple farm.", "The observatory lets people in until 8 pm. Hazel wants to go again."]
+
+[personal.parents]
+title = "Calling my parents"
+summary = "Sunday mornings, mind the time difference"
+body = ["7 on Sunday morning is night for them. Short and often.", "Dad likes hearing about new breads. Sending photos first gives us more to say."]
+
+[personal.phone-habit]
+title = "Less phone"
+summary = "In the kitchen drawer after 8 pm"
+body = ["First week failed. Order alerts kept pulling me back.", "Taking turns with Miles on the alerts made it work."]
+
+[personal.drawer]
+title = "Private drawer"
+summary = "Hidden from AI apps unless I open it"
+body = ["Everything under here is marked sensitive. I open it only when I need to, for a while."]
+sensitive = true
+
+[personal.surprise-party]
+under = "drawer"
+title = "Evan's surprise birthday"
+summary = "He must not find out"
+body = ["Saturday evening after closing. My sister comes in first, pretending to be a customer.", "Mina does the cake separately. Made-up name on the order sheet."]
+
+[personal.raise-plan]
+under = "drawer"
+title = "Staff raise, draft"
+summary = "Nobody knows yet"
+body = ["$1.50 an hour for all three. Kept apart from the second shop's budget.", "From the first payroll of next quarter. Tell them one at a time, sitting down."]
+
+[personal.checkup]
+under = "drawer"
+title = "Check-up notes"
+summary = "All fine, sleep more"
+body = ["Nothing wrong. The doctor said one thing: sleep more.", "Less sleepy in the day since I dropped an early shift."]
+
+[personal.letter]
+under = "drawer"
+title = "A letter to Hazel"
+summary = "For her twentieth birthday"
+body = ["The first cookies you made were stars, and they came out of the oven as clouds. I liked them better that way."]
+
+# -- learning ---------------------------------------------------------------------------------------
+
+[learning.books]
+kind = "status"
+title = "Books this year"
+summary = "The goal is eight"
+body = ["- ☐ A Long Day in a Small Shop\n- ☐ People Who Work Before Dawn\n- ☐ How to Walk a Wheat Field\n- ☐ Opening the Second Door\n- ☐ The Economics of Slow Hands\n- ☐ Waves and Recipes\n- ☐ A Map of Our Street Lights"]
+ticks = 5
+see = ["book-small-shop", "book-second-door", "book-slow-hands"]
+
+[learning.book-small-shop]
+title = "\"A Long Day in a Small Shop\""
+summary = "Count who comes back, not who comes"
+body = ["It says to count the people who came twice this week, not the day's takings.", "So the stamp card is back. Worth the price of the book."]
+see = ["stamp-card"]
+
+[learning.book-second-door]
+title = "\"Opening the Second Door\""
+summary = "Second shops fail because of the first"
+body = ["Open a second and the first one wobbles. Find the people first, then the place.", "Underlined: first make one day that works without you."]
+see = ["second-hiring"]
+
+[learning.book-slow-hands]
+title = "\"The Economics of Slow Hands\""
+summary = "Making fast and wasting less"
+body = ["A workshop slowed down by 10% and threw away half as much.", "For us that's the day we moved the last bake earlier."]
+see = ["waste"]
+
+[learning.book-night-workers]
+title = "\"People Who Work Before Dawn\""
+summary = "Milk, cleaning, bread"
+body = ["Only two pages on bakeries, and I folded both corners.", "We're reading it in the book club. Maeve liked the newspaper chapter."]
+about = ["misook"]
+
+[learning.book-wheat]
+title = "\"How to Walk a Wheat Field\""
+summary = "I had no idea there were so many wheats"
+body = ["The same bread flour drinks a different amount of water each harvest.", "Asked Wendell. The number on the side of the bag is the harvest year."]
+see = ["sourdough"]
+
+[learning.book-wave]
+title = "\"Waves and Recipes\""
+summary = "A year in an island kitchen"
+body = ["A place where the menu changes daily. I couldn't do it, but I envy it.", "Now I want our next trip to be an island."]
+see = ["jeju"]
+
+[learning.book-club]
+kind = "log"
+title = "Book club"
+summary = "Second Wednesday of the month"
+body = ["A short novel this time. Five came, two had finished it.", "Next one is at our shop. Keep some scones after closing.", "Everyone stayed late. Every three months it's here."]
+about = ["misook"]
+see = ["book-club-task"]
+
+[learning.english]
+kind = "log"
+title = "Kitchen Korean"
+summary = "Words from Suki, used the next day"
+body = ["Write it down the day I hear it, use it once the day after."]
+entries_every = 6
+entries = ["**Banjuk** Dough. The first word I learned.", "**Jamkkanman** Just a moment. Useful all day.", "**Da dwaesseoyo** It's done. For when the oven rings.", "**Tteugeowo** Hot! Say it loudly.", "**Sugohaesseoyo** Good work today. Said when leaving.", "**Masisseoyo** It's delicious.", "**Jogeum deo** A little more. Usually about butter.", "**Cheoncheonhi** Slowly. Suki says it to me the most.", "**Gwaenchanayo** It's okay. Works for nearly everything.", "**Ssal** Rice, uncooked. Cooked rice is a different word."]
+
+[learning.ai-uses]
+age = 76
+kind = "guide"
+title = "Work I hand to AI"
+summary = "What works and what doesn't yet"
+body = ["Works: receipts, email drafts, sales summaries, polishing text.", "Doesn't: describing taste. Someone who ate it has to write that.", "Whichever app I ask, it reads the same notes. So I explain things once.", "Confirming orders and sending money stay with me. Drafts only."]
+see = ["sales-log", "receipts", "voice"]
+
+[learning.ai-prompts]
+kind = "reference"
+under = "ai-uses"
+title = "Things I often ask"
+summary = "Ready to copy"
+body = ["- Add today's takings to the sales log in one line\n- Show me only what's due this week\n- Draft a polite, short reply to this email", "- Pick three things customers repeated last month\n- Read everything about the second shop and tell me what I'm not worrying about"]
+
+[learning.ai-checks]
+kind = "policy"
+under = "ai-uses"
+title = "Checking what AI changed"
+summary = "Five minutes over morning coffee"
+body = ["Skim the first screen for what changed overnight. If something's off, one undo.", "Anything with a number gets compared with the original."]
+
+[learning.podcast]
+title = "Listening before dawn"
+summary = "For my ears while I shape"
+body = ["Interviews with local shop owners, and 40-minute history stories.", "No cooking shows. They feel like work."]
+
+[learning.pottery]
+title = "First pottery class"
+summary = "Like dough, and nothing like it"
+body = ["Push clay and it gets angry. More honest than dough.", "My first bowl leans, but it holds our salt."]
+about = ["emi"]
+
+[learning.numbers]
+title = "Learning to read numbers"
+summary = "Three to check before sales"
+body = ["1. What one customer spends\n2. Bread thrown away\n3. People who came twice this week", "Jean's advice: once a month, same day, same hour."]
+about = ["yejin"]
+see = ["cash-flow"]
+
+# -- travel -----------------------------------------------------------------------------------------
+
+[travel.jeju]
+age = 28
+title = "Five days in Jeju"
+summary = "With my sister, four bakeries"
+body = ["Do nothing on day one. After that, one place a day.", "- ☐ Flights\n- ☐ Two nights in the east\n- ☐ Someone to feed the levain\n- ☐ Rental car\n- ☐ Closing notice for the shop\n- ☐ Presents for Hazel", "Suki will feed the levain. I worry more about it than about people."]
+ticks = 3
+about = ["seoyeon", "sua"]
+see = ["holidays", "packing"]
+
+[travel.jeju-bakeries]
+under = "jeju"
+title = "Bakeries to visit in Jeju"
+summary = "Carrot, mugwort, barley"
+body = ["A carrot cake place, the barley bread lane, an old mugwort bun shop.", "The barley bread rises with rice wine. Ask: how warm, how long."]
+
+[travel.kyoto]
+title = "What Kyoto taught me"
+summary = "Old shops have small signs"
+body = ["A bakery that opens at 6. They stop talking and greet you.", "The shelves are low, at a child's height. We moved our cookies down too.", "They write the bread of the day on the back of the receipt."]
+
+[travel.portland]
+title = "Three days in Portland"
+summary = "Five bakeries, sore feet"
+body = ["Everyone bakes sourdough dark. Ours is mild.", "The last place sold half loaves. That's where the idea came from."]
+see = ["half-loaf"]
+
+[travel.packing]
+kind = "reference"
+title = "Packing list"
+summary = "Starting with what we always forget"
+body = ["- Two chargers\n- Hazel's blanket\n- Folding shopping bag\n- Travel sickness pills", "- A small scale. Evan laughs, but I always use it."]
+
+[travel.camping]
+title = "First camping trip"
+summary = "Baked bread in a Dutch oven"
+body = ["Fourteen coals on the lid, eight below. 35 minutes.", "The next tent followed the smell. We gave them half."]
+about = ["dohyun"]
+
+[travel.wishlist]
+title = "Someday"
+summary = "A list with no deadline"
+body = ["- ☐ Finland, for the rye\n- ☐ Custard tarts in Lisbon\n- ☐ The early market in Kyoto\n- ☐ Clay-oven bread in Tbilisi"]
+ticks = 1
+
+[travel.grandma-house]
+title = "Grandmother's yard"
+summary = "Where the paper lanterns hung"
+body = ["Three paper lanterns under a persimmon tree. That's where the name comes from.", "Someone else lives there now. I looked at the tree over the wall."]
+see = ["local-paper"]
+
+[travel.road-trip]
+title = "A day at the sea"
+summary = "Leave at 5 am, watch the sunrise"
+body = ["Leaving at 5 is a lie-in for me.", "Sandy scones were still good. Two flasks, always."]
+
+# -- inbox ------------------------------------------------------------------------------------------
+
+[inbox.memo-bowl]
+title = "Note: cookie bowl to the left of the till"
+body = ["Most people are right-handed, so it's less in the way. Try it for a week."]
+age = 6
+
+[inbox.memo-sign]
+title = "Note: a \"bread of the day\" board"
+body = ["Like the one in Kyoto. Daniel has the nice handwriting."]
+age = 4
+
+[inbox.memo-call]
+title = "Note: bike shop asked about a group order"
+body = ["A get-together next month, about 40 people. Card is in the till drawer."]
+new = 380
+
+[inbox.memo-tea]
+title = "Note: citron tea all year round"
+body = ["People keep asking. Check how much marmalade is left."]
+new = 1130
+
+# -- tasks ------------------------------------------------------------------------------------------
+# due / done: days from the seeding day (negative = past). `ai` = made by that AI client.
+
+[tasks.butter-order]
+title = "Order butter"
+text = "Cultured and regular separately. Lina takes orders until 2 pm."
+status = "ready"
+priority = "p1"
+due = 0
+repeat = 6
+every = 7
+owed = "lina"
+
+[tasks.receipts-weekly]
+title = "Sort this week's receipts"
+text = "Give the photos to the AI and get a table."
+status = "ready"
+due = 3
+repeat = 5
+every = 7
+
+[tasks.cake-call]
+title = "Call to settle the first-birthday cake"
+text = "Only the rabbit ears and the colour of the text are left."
+status = "ready"
+priority = "p1"
+due = 0
+ai = "Claude"
+new = 160
+owed = "minkyung"
+
+[tasks.library-order]
+title = "80 cookies for the library event"
+text = "Nothing with nuts. See the [event notes]({w:library})."
+status = "in_progress"
+priority = "p1"
+due = 1
+owed = "junseo"
+notes = ["Two kinds of cookies, four boxes."]
+
+[tasks.newsletter-task]
+title = "Read and cut the newsletter draft"
+text = "ChatGPT wrote a draft. Cut it in half."
+status = "ready"
+due = 0
+ai = "ChatGPT"
+new = 250
+
+[tasks.visit-task]
+title = "Ask about the riverside lease"
+text = "Are service charges included, sign size, first month free?"
+status = "in_progress"
+priority = "p1"
+due = -1
+owed = "felix"
+notes = ["Felix will call the owner.", "Service charges are extra. Small sign only."]
+
+[tasks.filter-task]
+title = "Replace the ice machine filter"
+text = "The model is noted in [When to replace things]({w:tools})."
+status = "ready"
+due = 0
+age = 5
+
+[tasks.oven-quote-task]
+title = "Compare the two oven quotes and decide"
+text = "Only three things: installation, warranty, do they take the old one."
+status = "in_progress"
+priority = "p2"
+due = 4
+owed = "owen"
+
+[tasks.gift-photo-task]
+title = "Photograph the gift box"
+text = "Plate first. By the window at 9 am."
+status = "ready"
+due = 2
+
+[tasks.receipts-task]
+title = "Send the quarter's papers to Jean"
+text = "Only the vehicle log is missing."
+status = "ready"
+priority = "p1"
+due = 5
+owed = "yejin"
+
+[tasks.bike-reply]
+title = "Reply to the bike shop's group order"
+text = "I drafted a reply with two options for 40 people. Please read it and send."
+status = "ready"
+due = 1
+ai = "Claude"
+new = 45
+
+[tasks.flour-check]
+title = "Count the committed flour bags left"
+text = "By the records there should be seven. Please count them in the storeroom."
+status = "ready"
+due = 2
+ai = "Claude"
+new = 700
+
+[tasks.review-reply]
+title = "Check replies to three parking reviews"
+text = "The drafts include the parking map. Please check the tone."
+status = "ready"
+due = 1
+ai = "ChatGPT"
+new = 820
+
+[tasks.book-club-task]
+title = "Keep twelve scones for the book club"
+status = "ready"
+priority = "p3"
+due = 6
+owed = "misook"
+
+[tasks.office-box-task]
+title = "Confirm next month's office boxes"
+status = "ready"
+due = 8
+
+[tasks.lights]
+title = "Ask when the back light goes in"
+status = "in_progress"
+due = 7
+owed = "harper"
+
+[tasks.school-talk]
+title = "Book a time with Hazel's teacher"
+status = "ready"
+due = 3
+
+[tasks.gift-dohyun]
+title = "Pick up Evan's present"
+text = "It's at the workshop. Bring it to the shop so he doesn't see."
+status = "ready"
+due = 9
+sensitive = true
+
+[tasks.plates]
+title = "Check the balance for the 30 plates"
+text = "Ask Emi when they'll be finished, too."
+status = "in_progress"
+due = 6
+owed = "emi"
+
+[tasks.market-power]
+title = "Apply for power at the farmers market"
+status = "ready"
+due = 10
+owed = "nolan"
+
+[tasks.website-form]
+title = "Try the cake order form"
+text = "The date field is small on phones. I put up a version with a bigger one."
+status = "in_progress"
+due = 4
+ai = "Claude Code"
+new = 330
+
+[tasks.half-price]
+title = "Try a half-price basket for day-old bread"
+status = "backlog"
+priority = "p3"
+
+[tasks.chalkboard]
+title = "Buy a board for the bread of the day"
+status = "backlog"
+priority = "p3"
+
+[tasks.kids-class]
+title = "Think about a children's bread class"
+status = "backlog"
+priority = "p3"
+
+[tasks.apron]
+title = "New aprons for the staff"
+status = "backlog"
+
+[tasks.piano]
+title = "Measure the spot for a second-hand piano"
+status = "backlog"
+priority = "p3"
+
+[tasks.passport-photo]
+title = "Passport photo for Hazel"
+status = "backlog"
+
+[tasks.sample-rye]
+title = "Try 40% rye"
+status = "backlog"
+
+[tasks.window]
+title = "Ask about the gaps in the window frames"
+status = "backlog"
+owed = "harper"
+
+[tasks.pos-switch]
+title = "Switch card reader company"
+status = "backlog"
+ai = "Claude"
+
+[tasks.box-sample]
+title = "Order a gift box sample"
+status = "done"
+done = -24
+
+[tasks.price-notice]
+title = "Put up the price notice"
+status = "done"
+done = -47
+
+[tasks.heater]
+title = "Book the oven element replacement"
+status = "done"
+done = -31
+owed = "owen"
+
+[tasks.bean-choice]
+title = "Choose the house blend"
+status = "done"
+done = -36
+owed = "theo"
+
+[tasks.count-people]
+title = "Count people at the second shop sites"
+status = "done"
+done = -18
+notes = ["Riverside 84, school 31, clinic 52."]
+
+[tasks.postcard-print]
+title = "Print 300 map postcards"
+status = "done"
+done = -52
+
+[tasks.parking-draw]
+title = "Make the parking map"
+status = "done"
+done = -9
+ai = "ChatGPT"
+
+[tasks.insurance-add]
+title = "Add the delivery car to the insurance"
+status = "done"
+done = -27
+
+[tasks.market-canopy]
+title = "Buy a canopy for the market"
+status = "done"
+done = -40
+
+[tasks.test-ship]
+title = "Send the first test gift box"
+status = "done"
+done = -12
+owed = "seoyeon"
+
+[tasks.bulb]
+title = "Warm bulb for the sign"
+status = "done"
+done = -21
+
+[tasks.summary-month]
+title = "Read last month's sales summary"
+text = "Customers are up 4%. Spending per customer is the same."
+status = "done"
+done = -6
+ai = "Claude"
+
+[tasks.recipe-cards]
+title = "Turn the formulas into wall cards"
+status = "done"
+done = -15
+ai = "Claude Code"
+
+[tasks.allergy-print]
+title = "Laminate the allergen table"
+status = "done"
+done = -33
+
+[tasks.shoes]
+title = "Order three pairs of kitchen shoes"
+status = "done"
+done = -58
+
+[tasks.levain-backup]
+title = "Dry a jar of levain as a backup"
+status = "done"
+done = -64
+
+[tasks.thanks-paper]
+title = "Send bread to the local reporter"
+status = "done"
+done = -44
+
+# -- the last 24 hours --------------------------------------------------------------------------------
+# `minutes` before the seeding moment · `by` = the AI client (none = the owner in the console).
+
+[[recent]]
+page = "gift-box"
+minutes = 8
+by = "Claude"
+add = "The card's words are settled, so photos and the order page are what's left."
+
+[[recent]]
+page = "staff-schedule"
+minutes = 26
+add = "On Friday Miles takes the afternoon and Daniel the morning."
+
+[[recent]]
+page = "cakes"
+minutes = 52
+by = "Claude"
+tick = true
+
+[[recent]]
+page = "second-budget"
+minutes = 75
+by = "ChatGPT"
+add = "Without the floor, the total including the reserve is $61,700. That leaves $6,300 under the cap."
+
+[[recent]]
+page = "website"
+minutes = 110
+by = "Claude Code"
+tick = true
+
+[[recent]]
+page = "jeju"
+minutes = 140
+by = "Gemini CLI"
+tick = true
+
+[[recent]]
+page = "ai-prompts"
+minutes = 190
+by = "Claude"
+add = "- Of everything that changed yesterday, tell me only what I need to check"
+
+[[recent]]
+page = "north-window"
+minutes = 215
+by = "Claude"
+add = "I made the first week's delivery plan with the new quantity: Tue 40, Thu 40, Sat 45."
+
+[[recent]]
+page = "cost-sheet"
+minutes = 290
+by = "ChatGPT"
+add = "| Potato focaccia slice | $0.82 | $4.00 |"
+
+[[recent]]
+page = "books"
+minutes = 415
+by = "ChatGPT"
+tick = true
+
+[[recent]]
+page = "newsletter"
+minutes = 240
+by = "ChatGPT"
+add = "This month's draft: potato focaccia, the next break, the oven getting bigger. 160 words. I added a task to [read and cut it]({t:newsletter-task})."
+
+[[recent]]
+page = "second-sites"
+minutes = 540
+by = "Claude"
+add = "Copied in the terms Felix sent. Riverside charges service separately, so it costs $140 a month more than the clinic.\n\n| A month | Riverside | Clinic |\n|---|---|---|\n| Rent | $2,650 | $2,900 |\n| Service | $390 | Included |\n| Total | $3,040 | $2,900 |"
+
+[[recent]]
+page = "focaccia"
+minutes = 610
+by = "Gemini CLI"
+add = "For forty slices: 2 kg bread flour, 300 g potato, 1.5 kg water, 42 g salt."
+
+[[recent]]
+page = "reviews"
+minutes = 650
+by = "ChatGPT"
+add = "Seven new reviews this week. Six kind ones, one about parking."
+
+[[recent]]
+page = "home-fix"
+minutes = 760
+tick = true
+
+[[recent]]
+page = "suppliers"
+minutes = 800
+by = "Claude"
+add = "Castell Dairy delivers a day early at the end of next week."
+
+[[recent]]
+page = "oven-move"
+minutes = 900
+by = "Claude"
+tick = true
+
+[[recent]]
+page = "parking-map"
+minutes = 960
+by = "Claude Code"
+add = "It's on the website. On a phone you can tap it to enlarge."
+
+[[recent]]
+page = "new-ideas"
+minutes = 1010
+tick = true
+
+[[recent]]
+page = "tax-calendar"
+minutes = 1060
+by = "Claude"
+add = "Everything is in except the vehicle log. A draft email to Jean is ready too."
+
+[[recent]]
+page = "camping"
+minutes = 1120
+by = "Gemini CLI"
+add = "Wrote up the coal count for next time. For a 25 cm pot: fourteen on top, eight below."
+
+[[recent]]
+page = "holidays"
+minutes = 1190
+by = "ChatGPT"
+add = "Draft notice for the Jeju trip: \"We're away for five days and back with better bread.\""
+
+[[recent]]
+page = "numbers"
+minutes = 1260
+by = "Claude"
+add = "Last 4 weeks: $12.10 per customer, 6 left over a day, 73 people came twice or more in a week."
+
+[[recent]]
+page = "market"
+minutes = 1330
+by = "Claude"
+tick = true

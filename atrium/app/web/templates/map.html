@@ -1,0 +1,100 @@
+{# SCR-003 the memory map (`/map` — issue 163). `map_pages.MapPages` reads `graph.overview` as the
+   viewer. The area list below is the whole screen without JS and the keyboard path with it;
+   `map.js` (defer) un-hides the stage, draws `/map/data` on the canvas and fills the side panel from
+   that one answer. No inline script or style (CSP); colours are token variables (ADR-007 ④). #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% block scripts %}<link rel="stylesheet" href="{{ static_url('map.css') }}"><script src="{{ static_url('map.js') }}" defer></script>{% endblock %}
+{% block content %}
+{% set summary_text = t('map.summary.memories', count=summary.memories) ~ ' · ' ~ t('map.summary.areas', count=summary.areas) ~ ' · ' ~ t('map.summary.recent', count=summary.recent) %}
+{{ ui.page_head('map.title', 'map') }}
+<p class="map-summary">{{ summary_text }}</p>
+{% if truncated %}<p class="notice" role="status">{{ t('map.truncated', count=total_nodes, shown=shown_nodes) }}</p>{% endif %}
+{% if sparse and capture_path %}<p class="map-hint">{{ t('map.sparse') }} <a href="{{ capture_path }}">{{ t('map.sparse_link') }}</a></p>{% endif %}
+<div class="map-layout" data-map>
+  <div class="map-main">
+    <div class="map-stage" hidden>
+      <div class="map-view" tabindex="0" role="group" aria-roledescription="{{ t('map.controls.roledescription') }}" aria-label="{{ t('map.controls.label') }}" aria-describedby="map-controls-hint map-controls-keys">
+        <canvas class="map-canvas" role="img" aria-label="{{ summary_text }}" data-map-src="{{ data_path }}" data-map-area="{{ focus_area }}"></canvas>
+      </div>
+      <div class="map-timeline" role="group" aria-label="{{ t('map.controls.timeline') }}" data-map-timeline data-now="{{ t('map.controls.now') }}">
+        <button class="btn btn-sm" type="button" data-map-replay aria-pressed="false"><span aria-hidden="true" data-map-replay-icon>&#x25B6;&#xFE0E;</span> {{ t('map.controls.replay') }}</button>
+        <input type="range" min="0" max="400" step="1" value="400" autocomplete="off" aria-label="{{ t('map.controls.playhead') }}" data-map-playhead>
+        <span class="map-timeline-date" data-map-date></span>
+      </div>
+      <div class="map-controls">
+        <div class="map-controls-hint">
+          <p id="map-controls-hint">{{ t('map.controls.hint') }}</p>
+          <p id="map-controls-keys">{{ t('map.controls.keys') }}</p>
+        </div>
+        <div class="map-controls-buttons" role="group" aria-label="{{ t('map.controls.buttons') }}">
+          <button class="btn btn-sm" type="button" data-map-zoom-in aria-label="{{ t('map.controls.zoom_in') }}" title="{{ t('map.controls.zoom_in') }}">+</button>
+          <button class="btn btn-sm" type="button" data-map-zoom-out aria-label="{{ t('map.controls.zoom_out') }}" title="{{ t('map.controls.zoom_out') }}">&minus;</button>
+          <button class="btn btn-sm" type="button" data-map-reset>{{ t('map.controls.reset') }}</button>
+          <button class="btn btn-sm" type="button" data-map-labels aria-pressed="true">{{ t('map.controls.labels') }}</button>
+          <button class="btn btn-sm" type="button" data-map-motion aria-pressed="false"><span aria-hidden="true" data-map-motion-icon>&#x23F8;&#xFE0E;</span> {{ t('map.controls.pause') }}</button>
+        </div>
+      </div>
+    </div>
+    <nav aria-label="{{ t('map.areas') }}">
+      <ul class="map-chips">
+        <li class="map-chip"><a href="{{ map_path }}"{% if chosen is none %} aria-current="page"{% endif %}>{{ t('map.all') }}</a></li>
+        {% for chip in chips %}<li class="map-chip"><a href="{{ chip.href }}" data-area="{{ chip.key }}"{% if chip.active %} aria-current="page"{% endif %}>{{ ent.label(chip.label) }} <span class="muted">{{ chip.count }}</span></a></li>{% endfor %}
+      </ul>
+      {% if more_areas %}
+      <details class="map-more">
+        <summary>{{ t('map.more_areas', count=more_areas|length + more_left) }}</summary>
+        <ul class="map-more-list">
+          {% for chip in more_areas %}<li><a href="{{ chip.href }}" data-area="{{ chip.key }}">{{ ent.label(chip.label) }}</a> <span class="muted">{{ chip.count }}</span></li>{% endfor %}
+        </ul>
+        {% if more_left %}<p class="muted">{{ t('map.more_left', count=more_left) }}</p>{% endif %}
+      </details>
+      {% endif %}
+    </nav>
+    {% if unknown_area %}
+    {{ ui.empty_state('map.unknown_area.title', 'map.unknown_area.body', map_path, 'map.all') }}
+    {% elif not blocks %}
+    {{ ui.empty_state('map.empty.title', 'map.empty.body') }}
+    {% else %}
+    <div class="map-list" data-map-list>
+      {% for block in blocks %}
+      <section class="panel map-area" aria-labelledby="map-area-{{ loop.index }}">
+        <div class="panel-head">
+          <h2 id="map-area-{{ loop.index }}">{{ ent.label(block.chip.label) }} <span class="muted">({{ block.chip.count }})</span></h2>
+          {% if block.more %}<a href="{{ block.more }}">{{ t('map.see_all') }}</a>{% endif %}
+        </div>
+        {% if block.items %}
+        <ul class="map-items">
+          {% for item in block.items %}
+          <li><a href="{{ item.title.href }}" title="{{ item.node_id }}" data-node="{{ item.node_id }}">{{ ent.label(item.title) }}</a> <span class="map-meta">{{ t('types.' ~ item.type_name ~ '.singular') }} · {{ ent.show(item.when) }}</span></li>
+          {% endfor %}
+        </ul>
+        {% if chosen and block.cut %}<p class="muted">{{ t('map.view_cut', count=block.cut, shown=block.items|length) }}</p>{% endif %}
+        {% else %}<p class="muted">{{ t('map.area_cut') }}</p>{% endif %}
+      </section>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <aside class="map-panel" id="map-panel" hidden aria-labelledby="map-panel-title" data-map-panel data-sensitive="{{ t('map.sensitive_item') }}">
+    <div class="map-panel-head">
+      <h2 id="map-panel-title" data-field="title">{{ t('map.panel.hint') }}</h2>
+      <button class="btn" type="button" data-map-close>{{ t('map.panel.close') }}</button>
+    </div>
+    <div data-map-details hidden>
+      <p class="map-panel-summary" data-field="summary"></p>
+      <dl class="map-panel-facts">
+        <dt>{{ t('map.panel.type') }}</dt><dd data-field="type"></dd>
+        <dt>{{ t('map.panel.changed') }}</dt><dd data-field="changed"></dd>
+        <dt data-agent-row hidden>{{ t('map.panel.agent') }}</dt><dd data-agent-row data-field="agent" hidden></dd>
+        <dt>{{ t('map.panel.links') }}</dt><dd data-field="links"></dd>
+      </dl>
+      <p><a class="btn btn-primary" data-field="open" href="{{ map_path }}">{{ t('map.panel.open') }}</a></p>
+    </div>
+    <ul hidden data-map-kinds>
+      {% for name, route in kinds %}<li data-type="{{ name }}" data-route="{{ route }}">{{ t('types.' ~ name ~ '.singular') }}</li>{% endfor %}
+    </ul>
+  </aside>
+</div>
+{% endblock %}

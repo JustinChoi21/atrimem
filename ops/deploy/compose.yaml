@@ -1,0 +1,91 @@
+# Atrium on a Docker host (ADR-005 ② · issue 178). The canonical copy lives in the repo at
+# ops/deploy/compose.yaml; `atrium-ctl install` copies it next to the host's .env (/opt/atrium).
+# Drive it with atrium-ctl — install, update, rollback, status, backup-now, logs (RUNBOOK §6.21).
+#
+# Every ${…} comes from the .env atrium-ctl writes beside this file:
+#   COMPOSE_PROJECT_NAME  the project (default "atrium") — names the network and the data volume
+#   ATRIUM_TAG            the image tag that runs; ATRIUM_PREVIOUS_TAG is the one `rollback` returns to
+#   ATRIUM_PORT           host port, published on 127.0.0.1 only (default 8000 → 8080 in the container)
+#   ATRIUM_SUBNET · ATRIUM_GATEWAY  the project network, fixed so the gateway — the address a front
+#                         door on the host arrives from — is known at install and listed in
+#                         trusted_proxies
+#   ATRIUM_IP · ATRIUM_CADDY_IP  fixed addresses of atrium (.2) and the Caddy sidecar (.3; listed in
+#                         trusted_proxies too); ATRIUM_IP_RANGE (the upper half) is all Docker hands
+#                         out on its own, so neither address can be taken by another container
+#   ATRIUM_DOMAIN         the public host name Caddy serves (profile "caddy" only); Caddy's host
+#                         ports are ATRIUM_HTTP_PORT and ATRIUM_HTTPS_PORT (default 80 and 443)
+#
+# Needs Docker Engine 28+ and Compose v2. Engines before 28 let a machine on the same network
+# segment route to container addresses directly, around the 127.0.0.1 publication.
+name: ${COMPOSE_PROJECT_NAME:-atrium}
+
+services:
+  atrium:
+    image: atrium:${ATRIUM_TAG:?set ATRIUM_TAG in .env — atrium-ctl writes it}
+    restart: unless-stopped
+    # Plain HTTP for the front door on this host only: a tunnel or proxy on the host reaches it, no
+    # other machine does. The gateway is a trusted proxy, so the port must never face the network.
+    ports:
+      - "127.0.0.1:${ATRIUM_PORT:-8000}:8080"
+    volumes:
+      - data:/data
+    networks:
+      default:
+        ipv4_address: ${ATRIUM_IP:-172.30.78.2}
+    # The code is read-only; the app writes only to /data and to temporary files.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Sized for a 1 GB host: the app aims at ≤ 300 MB resident (ADR-005 Rationale).
+    mem_limit: 512m
+    memswap_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    stop_grace_period: 20s
+
+  # ADR-005 ④(a): a VM with a public address and a domain. Off unless asked for:
+  #   docker compose --profile caddy up -d
+  # Caddy forwards from ATRIUM_CADDY_IP, which atrium-ctl install lists in [server] trusted_proxies.
+  caddy:
+    # pinned to the digest of the caddy:2 index (issue 200) — update it as the Dockerfile's base images
+    image: caddy:2@sha256:05d7be1eb161002c57802c6e55758fb833decec4de0ad085a91306d42c7dba41
+    profiles: [caddy]
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${ATRIUM_DOMAIN:-localhost}", "--to", "atrium:8080"]
+    ports:
+      - "${ATRIUM_HTTP_PORT:-80}:80"
+      - "${ATRIUM_HTTPS_PORT:-443}:443"
+    volumes:
+      - caddy:/data
+    networks:
+      default:
+        ipv4_address: ${ATRIUM_CADDY_IP:-172.30.78.3}
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on: [atrium]
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${ATRIUM_SUBNET:-172.30.78.0/24}
+          ip_range: ${ATRIUM_IP_RANGE:-172.30.78.128/25}
+          gateway: ${ATRIUM_GATEWAY:-172.30.78.1}
+
+volumes:
+  # The data volume is created by `atrium-ctl install` and is external to compose, so
+  # `docker compose down -v` can never remove it.
+  data:
+    external: true
+    name: ${COMPOSE_PROJECT_NAME:-atrium}-data
+  caddy:

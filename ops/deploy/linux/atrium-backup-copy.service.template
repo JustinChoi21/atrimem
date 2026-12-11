@@ -1,0 +1,15 @@
+# Atrium daily backup copy on a Linux host (RUNBOOK §7.8) — rendered by install-backup-copy.sh.
+# Runs the same copy-backups.sh as the macOS agent (ops/deploy/macos/), as root: the data volume's
+# backups/ belongs to the container user and Docker's volume folder is root-only. The script hands
+# offsite-status.json back to the owner of backups/, so the app can read it.
+[Unit]
+Description=Atrium backup copy (copy-backups.sh)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/bin/bash @@LIB@@/copy-backups.sh --data @@DATA@@@@ARGS@@
+Nice=10
+IOSchedulingClass=idle

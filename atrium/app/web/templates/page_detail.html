@@ -1,0 +1,26 @@
+{# SCR-077 — one page: its kind as the head badge (`badge`), the one-line summary, the latest body
+   rendered from markdown, "Revision 4 · 1d ago by Dana" with a link to History, then SCR-101's relations (what it is about, its parent and its child pages by title), external refs and retract/restore.
+   The crumb is the page's place in the tree: Pages › top-level ancestor › … › parent (#65).
+   Edit opens the page form; Save makes the next revision (page.revise). #}
+{% extends "entity_detail.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% block crumb %}
+<nav class="crumb" aria-label="{{ t('pages.path') }}"><a href="{{ spec.list.path }}">{{ t(plural_key) }}</a>{% for step in crumbs %} › {{ ent.show(step) }}{% endfor %}</nav>
+{% endblock %}
+{% block detail_top %}
+{% if summary %}<p class="page-summary page-summary-lead">{{ summary }}</p>{% else %}<p class="page-summary page-summary-lead muted">{{ t('pages.no_summary') }}</p>{% endif %}
+{% if revision %}
+<p class="page-revision">
+  {% set when = t(revision.when.key, **revision.when.params) if revision.when.key else revision.when.text %}
+  <a href="{{ history }}" title="{{ revision.when.title or '' }}">{{ t('pages.revision_by', n=revision.n, when=when, name=ent.label(revision.author)) }}</a>
+  {% if revision.via is not none %}{{ ui.via(revision.via) }}{% endif %}
+  · <a href="{{ history }}">{{ t('pages.history') }}</a>
+</p>
+{% endif %}
+{% endblock %}
+{% block detail_fields %}
+<article class="panel page-body md" aria-label="{{ t('types.page.fields.body') }}">
+  {% if body %}{{ body|markdown }}{% else %}<p class="muted">{{ t('pages.no_body') }}</p>{% endif %}
+</article>
+{% endblock %}

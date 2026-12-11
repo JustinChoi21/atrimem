@@ -1,0 +1,141 @@
+# Task (T) — work with status, priority, assignee and a timeline of progress notes
+# (ARCHITECTURE §4.3 · REQ-030~033 · ADR-013 ③). Format: atrium/core/registry/loader.py.
+# The tables are made by atrium/core/store/migrations/0005_tasks.sql (`tasks` · `task_notes`) and
+# 0014_sensitive.sql (`sensitive`);
+# tests/test_registry_schema.py fails when the two disagree (REQ-016).
+# Progress notes are child records (`T-42.3`), not fields: atrium/core/service/task_writes.py.
+
+[type]
+name = "task"
+prefix = "T"
+table = "tasks"
+route = "tasks"
+always_on = true          # person and task cannot be switched off in `[types] enabled`
+title_field = "title"
+status_field = "status"
+
+[[fields]]
+name = "title"
+kind = "str"
+required = true
+max_length = 200
+
+[[fields]]
+name = "description"
+kind = "markdown"
+max_length = 20000
+default = ""
+
+# Every transition is allowed — the change log keeps the history (ARCHITECTURE §4.3).
+[[fields]]
+name = "status"
+kind = "enum"
+required = true
+values = ["backlog", "ready", "in_progress", "done"]
+default = "backlog"
+
+[[fields]]
+name = "priority"
+kind = "enum"
+required = true
+values = ["p1", "p2", "p3"]
+default = "p2"
+
+# A team member (atrium/core/domain/task.py refuses contacts).
+[[fields]]
+name = "assignee"
+kind = "ref"
+to = ["person"]
+
+[[fields]]
+name = "due"
+kind = "date"
+
+# Candidates appear once Projects (stage 3) are switched on.
+[[fields]]
+name = "project"
+kind = "ref"
+to = ["project"]
+link = "part_of"
+
+# A promise made outside: a contact now, an Organization once stage 3 is on.
+[[fields]]
+name = "owed_to"
+kind = "ref"
+to = ["person", "organization"]
+link = "owed_to"
+
+# Where the task came from — set by the write function: `ai` over MCP, `meeting` from a meeting
+# outcome (I-13), `direct` otherwise. Clients cannot set or change it.
+[[fields]]
+name = "source"
+kind = "enum"
+required = true
+values = ["direct", "meeting", "ai"]
+default = "direct"
+managed = true
+
+[[fields]]
+name = "source_ref"
+kind = "ref"
+to = ["meeting"]
+link = "derived_from"
+managed = true
+
+# Sensitive (ADR-021 · #121): only `task.set_sensitive` (human · admin) changes it. A task is
+# sensitive by its own mark only — no inheritance.
+[[fields]]
+name = "sensitive"
+kind = "bool"
+default = false
+managed = true
+
+[[relations]]
+rel = "part_of"
+to = ["project"]
+
+[[relations]]
+rel = "owed_to"
+to = ["person", "organization"]
+
+[[relations]]
+rel = "derived_from"
+to = ["meeting"]
+
+[search]
+title = "title"
+body = ["description"]
+
+# SCR-010: priority, then due date, then most recently updated.
+[list]
+columns = ["title", "status", "priority", "assignee", "due", "project", "owed_to", "source"]
+filters = ["status", "assignee", "priority", "source", "due", "project", "owed_to"]
+sort = "priority"
+then = ["due", "-updated_at"]
+
+# Grades (ARCHITECTURE §6): the AI reads and writes tasks; retract and restore are human (REQ-033).
+[actions.list]
+grade = "read"
+
+[actions.get]
+grade = "read"
+
+[actions.search]
+grade = "read"
+
+[actions.create]
+grade = "write"
+
+[actions.update]
+grade = "write"
+
+[actions.retract]
+grade = "human"
+
+[actions.restore]
+grade = "human"
+role = "admin"
+
+[actions.purge]
+grade = "human"
+role = "admin"

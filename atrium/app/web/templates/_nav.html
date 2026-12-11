@@ -1,0 +1,27 @@
+{# The sidebar tree (SCREENS §2). Active item and open groups are computed on the server
+   (atrium/app/web/nav.py); groups are <details> toggles, not links. #}
+{% from "_icons.html" import icon %}
+{% macro link(item) %}
+<a class="nav-link" href="{{ item.path }}"{% if item.active %} aria-current="page"{% endif %} title="{{ t(item.label_key) }}">
+  {{ icon(item.key) }}<span class="nav-label">{{ t(item.label_key) }}</span>
+  {% if item.badge %}<span class="nav-badge">{{ item.badge }}</span>{% endif %}
+</a>
+{% endmacro %}
+{% macro tree(sections) %}
+<ul class="nav">
+  {% for section in sections %}
+  {% if section.group is none %}
+  <li>{{ link(section.items[0]) }}</li>
+  {% else %}
+  <li>
+    <details class="nav-group"{% if section.open %} open{% endif %}>
+      <summary title="{{ t('nav.group.' ~ section.group) }}">{{ icon(section.group) }}<span class="nav-label">{{ t('nav.group.' ~ section.group) }}</span></summary>
+      <ul>
+        {% for item in section.items %}<li>{{ link(item) }}</li>{% endfor %}
+      </ul>
+    </details>
+  </li>
+  {% endif %}
+  {% endfor %}
+</ul>
+{% endmacro %}

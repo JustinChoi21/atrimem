@@ -1,0 +1,101 @@
+{# SCR-010 — Tasks: quick add · list or board · bulk Set status / Assign / Claim (SCREENS §5).
+   Row checkboxes belong to the bulk form through `form="bulk"`; each bulk button posts to its own
+   route (`formaction`), and every route runs one catalog action as one commit. #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% from "_list.html" import list_query with context %}
+{% block topbar_action %}<a class="btn btn-primary btn-sm" href="{{ spec.form.new_path }}">{{ t('tasks.new') }}</a>{% endblock %}
+{% macro card_meta(row) -%}
+{{ ui.badge('types.task.values.priority.' ~ row.priority, 'accent' if row.priority == 'p1' else 'neutral') }}
+{% if not row.cells.assignee.empty %}<span>{{ ent.label(row.cells.assignee) }}</span>{% else %}<span class="muted">{{ t('tasks.unassigned') }}</span>{% endif %}
+{% if not row.cells.due.empty %}<span>{{ ent.label(row.cells.due) }}</span>{% endif %}
+{% if row.overdue %}{{ ui.badge('tasks.overdue', 'err') }}{% endif %}
+{%- endmacro %}
+{% block content %}
+{% call ui.page_head(spec.title_key, 'task_list') %}<a class="btn btn-primary" href="{{ spec.form.new_path }}">{{ t('tasks.new') }}</a>{% endcall %}
+
+{% if notice %}<p class="notice notice-ok" role="status">{{ t('tasks.notice.' ~ notice) }}</p>{% endif %}
+
+{% set kept = problem.kept if problem and problem.form == 'quick' else {} %}
+<form class="quick-add" method="post" action="/tasks/quick">
+  {{ ent.post_fields(csrf_field, csrf_token, cmd ~ '-quick') }}
+  <input type="hidden" name="next" value="{{ here }}">
+  <label class="visually-hidden" for="quick-title">{{ t('tasks.quick.label') }}</label>
+  <input id="quick-title" type="text" name="title" maxlength="200" required placeholder="{{ t('tasks.quick.placeholder') }}" value="{{ kept.get('title', '') }}">
+  <button class="btn" type="submit">{{ t('tasks.quick.add') }}</button>
+</form>
+{% if problem and problem.form == 'quick' %}{{ ent.refusal(problem.refused) }}{% endif %}
+
+<nav class="view-switch" aria-label="{{ t('tasks.view.label') }}">
+  <a href="{{ list_url }}"{% if not board %} aria-current="page"{% endif %}>{{ t('tasks.view.list') }}</a>
+  <a href="{{ board_url }}"{% if board %} aria-current="page"{% endif %}>{{ t('tasks.view.board') }}</a>
+</nav>
+
+{% if not board %}
+<form id="bulk" class="bulk-bar" method="post" action="/tasks/bulk/status">
+  {{ ent.post_fields(csrf_field, csrf_token, cmd ~ '-bulk') }}
+  <input type="hidden" name="next" value="{{ here }}">
+  <span class="muted">{{ t('tasks.bulk.label') }}</span>
+  <label class="visually-hidden" for="bulk-status">{{ t('tasks.bulk.status') }}</label>
+  <select id="bulk-status" name="status">
+    {% for s in statuses %}<option value="{{ s }}">{{ t('types.task.values.status.' ~ s) }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-sm" type="submit" formaction="/tasks/bulk/status">{{ t('tasks.bulk.set_status') }}</button>
+  <label class="visually-hidden" for="bulk-assignee">{{ t('tasks.bulk.assignee') }}</label>
+  <select id="bulk-assignee" name="assignee">
+    <option value="">{{ t('tasks.unassigned') }}</option>
+    {% for id, name in members %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-sm" type="submit" formaction="/tasks/bulk/assign">{{ t('tasks.bulk.assign') }}</button>
+  <button class="btn btn-sm" type="submit" formaction="/tasks/bulk/claim">{{ t('tasks.bulk.claim') }}</button>
+</form>
+{% if problem and problem.form == 'bulk' %}{{ ent.refusal(problem.refused) }}{% endif %}
+{% endif %}
+
+{% call(row, name) list_query(view, rows, 'tasks.empty.title', 'tasks.empty.body', table=not board) %}
+{%- if board -%}
+<div class="board">
+  {% for column in board_columns %}
+  <section class="board-col" aria-labelledby="col-{{ column.status }}">
+    <h2 id="col-{{ column.status }}">{{ t(column.label_key) }} <span class="muted">{{ column.total }}</span></h2>
+    {% if column.status == 'done' %}<p class="hint">{{ t('tasks.board.done_window') }}</p>{% endif %}
+    {% for card in column.cards %}
+    <article class="card">
+      <p class="card-title"><span class="entity-id">{{ card.id }}</span> <a href="{{ card.href }}">{{ ent.label(card.cells.title) }}</a>{% if card.change and card.change.via is not none %} {{ ui.via(card.change.via) }}{% endif %}</p>
+      <p class="card-meta">{{ card_meta(card) }}</p>
+      <details class="move-menu">
+        <summary>{{ t('tasks.board.move_to') }}</summary>
+        <div class="move-options">
+          {% for s in statuses if s != card.status %}
+          <form class="inline-form" method="post" action="{{ card.href }}/status">
+            {{ ent.post_fields(csrf_field, csrf_token, cmd ~ '-move-' ~ card.id ~ '-' ~ s) }}
+            <input type="hidden" name="next" value="{{ here }}">
+            <input type="hidden" name="status" value="{{ s }}">
+            <button class="btn btn-sm" type="submit">{{ t('types.task.values.status.' ~ s) }}</button>
+          </form>
+          {% endfor %}
+        </div>
+      </details>
+    </article>
+    {% else %}
+    <p class="muted">{{ t('tasks.board.empty_column') }}</p>
+    {% endfor %}
+    {% if column.total > column.cards|length %}<p class="hint">{{ t('tasks.board.more', count=column.total - column.cards|length) }}</p>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+{%- elif name == 'pick' -%}
+<input type="checkbox" name="tasks" value="{{ row.id }}" form="bulk" aria-label="{{ t('tasks.bulk.pick', id=row.id) }}">
+{%- elif name == 'id' -%}<span class="entity-id">{{ row.id }}</span>
+{%- elif name == 'title' -%}
+<a href="{{ row.href }}">{{ ent.label(row.cells.title) }}</a>
+{%- if row.notes %} <span class="muted" title="{{ t('tasks.notes_count', count=row.notes) }}">✎ {{ row.notes }}</span>{% endif %}
+{%- if row.retracted %} {{ ui.badge('entity.retracted', 'warn') }}{% endif %}
+{%- if row.change and row.change.via is not none %} {{ ui.via(row.change.via) }}{% endif %}
+{%- elif name == 'status' -%}{{ ui.badge('types.task.values.status.' ~ row.status, 'accent' if row.status == 'in_progress' else 'neutral') }}
+{%- elif name == 'due' -%}{{ ent.show(row.cells.due) }}{% if row.overdue %} {{ ui.badge('tasks.overdue', 'err') }}{% endif %}
+{%- elif name == 'updated_at' -%}<time datetime="{{ row.updated.stamp }}" title="{{ row.updated.title }}">{{ ent.label(row.updated) }}</time>
+{%- else -%}{{ ent.show(row.cells[name]) }}{%- endif -%}
+{% endcall %}
+{% endblock %}

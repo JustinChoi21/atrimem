@@ -1,0 +1,10 @@
+{# SCR-050 — every commit, newest first, with filters and Undo (REQ-070 · REQ-071). #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_activity.html" as act with context %}
+{% from "_list.html" import list_query with context %}
+{% block content %}
+{{ ui.page_head('nav.activity', 'activity') }}
+{% if notice %}<p class="notice notice-ok" role="status">{{ t('activity.notice.' ~ notice) }}</p>{% endif %}
+{% call(row, name) list_query(view, rows, 'activity.empty.title', 'activity.empty.body', retracted_toggle=false) %}{{ act.cell(row, name, back, undo_cmd) }}{% endcall %}
+{% endblock %}

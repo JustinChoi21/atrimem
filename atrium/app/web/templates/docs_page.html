@@ -1,0 +1,14 @@
+{# SCR-095 — one project document, read only: its first heading as the title, the file path, then
+   the markdown drawn by `|doc_markdown` (atrium/app/web/docs.py — escaped, with tables and links that
+   stay inside the doc folders). Edits happen in the repository, not here. #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% block title %}{{ doc.entry.title }}{% endblock %}
+{% block content %}
+<p class="crumb"><a href="/docs/index">{{ t('nav.docs') }}</a> · <a href="{{ hub }}">{{ t('docs.dashboard') }}</a></p>
+{{ ui.page_head('nav.docs', none, doc.entry.title) }}
+<p class="doc-meta"><code class="doc-file">docs/{{ doc.entry.folder }}/{{ doc.entry.name }}</code> · {{ t('docs.read_only') }}</p>
+<article class="panel doc-body md" aria-label="{{ doc.entry.title }}">
+  {{ doc.text|doc_markdown(doc.entry.folder) }}
+</article>
+{% endblock %}

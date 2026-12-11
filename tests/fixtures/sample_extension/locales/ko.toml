@@ -1,0 +1,26 @@
+[nav.group]
+sample = "샘플"
+
+[sample.nav]
+hello = "인사"
+organizations = "조직"
+
+[sample.hello]
+title = "샘플 인사"
+line = "안녕하세요, {name} — 이 브레인의 사람 {count}명."
+
+[types.organization]
+singular = "조직"
+plural = "조직"
+
+[types.organization.fields]
+name = "이름"
+relationship = "관계"
+founded_on = "설립일"
+next_call_at = "다음 통화"
+headcount = "인원"
+owner = "담당자"
+
+[types.organization.values.relationship]
+prospect = "잠재 고객"
+client = "고객"

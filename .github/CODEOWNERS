@@ -1,0 +1,5 @@
+# Changes to these paths need the maintainer's review (issue #198).
+# docs/derived is served by the console when `[docs] enabled`; it is sent inert, and its review
+# stays with the maintainer so no script or outside reference slips into the dashboard.
+/docs/derived/ @JustinChoi21
+/.github/CODEOWNERS @JustinChoi21

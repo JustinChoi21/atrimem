@@ -1,0 +1,23 @@
+{# Sidebar icons — inline SVG in currentColor, so no color literal and no outside request (ADR-007 ②).
+   Key → shape is a fixed table; an unknown key draws a dot so the rail never has a gap. #}
+{% macro icon(key) %}<span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+{%- if key == "home" %}<path d="M4 11 12 4l8 7"/><path d="M6 10v9h12v-9"/>
+{%- elif key == "map" %}<circle cx="6.5" cy="8.5" r="1.6"/><circle cx="16.5" cy="6" r="1.6"/><circle cx="12" cy="13" r="1.6"/><circle cx="7" cy="18" r="1.6"/><circle cx="18" cy="16.5" r="1.6"/><path d="m7.9 9.5 2.8 2.4M13.1 11.7l2.5-4.2M10.8 14.3l-2.6 2.6M13.5 13.9l3.1 1.8"/>
+{%- elif key == "review" %}<path d="M4 12.5 9 17.5 20 6.5"/>
+{%- elif key in ("work", "tasks") %}<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>
+{%- elif key == "meetings" %}<rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/>
+{%- elif key == "decisions" %}<path d="M12 3v18M5 7h14M7 7l-3 7h6zM17 7l-3 7h6z"/>
+{%- elif key in ("knowledge", "pages") %}<path d="M6 3.5h9l3 3v14H6z"/><path d="M9 11h6M9 15h6"/>
+{%- elif key == "people" %}<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M16 5.8a3 3 0 0 1 0 5.6M17.5 14a5.5 5.5 0 0 1 3 5.5"/>
+{%- elif key == "facts" %}<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.5v.5"/>
+{%- elif key == "systems" %}<rect x="4" y="4.5" width="16" height="6" rx="1.5"/><rect x="4" y="13.5" width="16" height="6" rx="1.5"/><path d="M7.5 7.5h.5M7.5 16.5h.5"/>
+{%- elif key == "docs" %}<path d="M4 5.5c2.5-1 5.5-1 8 .5v13c-2.5-1.5-5.5-1.5-8-.5z"/><path d="M20 5.5c-2.5-1-5.5-1-8 .5v13c2.5-1.5 5.5-1.5 8-.5z"/>
+{%- elif key == "activity" %}<path d="M3.5 12h4l2.5-6 4 12 2.5-6h4"/>
+{%- elif key in ("settings", "profile", "connections", "users", "company", "system", "skins") %}<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2 18 18M6 18l1.8-1.8M16.2 7.8 18 6"/>
+{%- elif key == "menu" %}<path d="M4 7h16M4 12h16M4 17h16"/>
+{%- elif key == "sign_out" %}<path d="M14 4.5h4.5v15H14"/><path d="M10 8l-4 4 4 4M6 12h9"/>
+{%- elif key == "sun" %}<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>
+{%- elif key == "moon" %}<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>
+{%- elif key == "collapse" %}<path d="m14 7-5 5 5 5"/>
+{%- else %}<circle cx="12" cy="12" r="2.5"/>
+{%- endif %}</svg></span>{% endmacro %}

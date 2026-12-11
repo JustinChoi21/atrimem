@@ -1,0 +1,882 @@
+#!/bin/sh
+# atrium-ctl — install, update and roll back Atrium on a Docker host (ADR-005 ②③ · RUNBOOK §6.21).
+#
+#   atrium-ctl install <tag> [--base-url URL] [--port N] [--timezone TZ] [--company NAME]
+#                  [--admin-email EMAIL] [--admin-name NAME] [--subnet CIDR] [--project NAME]
+#   atrium-ctl update <tag> | rollback [--yes] | status | backup-now | logs [-f]
+#
+# The host keeps two files in its install root (default /opt/atrium; ATRIUM_ROOT overrides it):
+# compose.yaml and this script, plus the .env this script writes — the current tag (ATRIUM_TAG) and
+# the one before it (ATRIUM_PREVIOUS_TAG). --project (default $ATRIUM_PROJECT, else "atrium") names
+# the compose project and the data volume <project>-data at install; it is kept in .env as
+# COMPOSE_PROJECT_NAME, and one project name belongs to one install root. Images come from
+# `docker load`, never from a registry: a tag that is not loaded on the host is refused.
+#
+# install writes .env only once the service answers /healthz. Until then the attempt lives in
+# .env.install; running install again removes that attempt's stopped container and network and
+# starts over. It never removes a data volume: a kept volume keeps its database and its config —
+# only [server] trusted_proxies is set to this install's addresses (an earlier attempt's config
+# with no database yet is written anew). `update` switches the tag and
+# waits for /healthz (ATRIUM_HEALTH_TIMEOUT seconds, default 60); when the start or the wait fails,
+# it stops the new release, and returns to the previous tag by itself (exit 1) — unless that release
+# raised the database schema: then it stays stopped and `rollback` takes over. `rollback` returns to
+# the previous tag; when the release it leaves raised the schema, it also puts back the
+# pre-migration snapshot the app took at start (ADR-002 ④) — only after the operator confirms, and
+# never without such a snapshot. Ctrl-C during update or rollback leaves .env naming what was last
+# started and says so; nothing returns by itself after that.
+#
+# Needs Docker Engine 28+ with Compose v2 (the `docker compose` plugin, or a v2 `docker-compose`)
+# and, for the health wait, curl (without it, the image's own HEALTHCHECK). Run it as a user that
+# may use Docker and write the install root. It prints no secrets: invite links and tokens are
+# made by commands it shows, not by it.
+set -eu
+
+ROOT="${ATRIUM_ROOT:-/opt/atrium}"
+[ ! -d "$ROOT" ] || ROOT="$(cd "$ROOT" && pwd -P)"
+NEW_PROJECT="${ATRIUM_PROJECT:-atrium}"
+HEALTH_TIMEOUT="${ATRIUM_HEALTH_TIMEOUT:-60}"
+HEALTH_INTERVAL="${ATRIUM_HEALTH_INTERVAL:-2}"
+IMAGE="atrium"
+SERVICE="atrium"
+# Engines before 28 let a machine on the same network segment route to container addresses
+# directly, around the 127.0.0.1 publication.
+MIN_ENGINE=28
+MIN_COMPOSE=2
+FAILED_STOP_SECONDS=5
+DEFAULT_PORT=8000
+DEFAULT_SUBNET="172.30.78.0/24"
+DEFAULT_TIMEZONE="UTC"
+CONFIG_MARK="# Written by atrium-ctl install"
+ROOT_LABEL="org.atrium.root"
+WORKDIR_LABEL="com.docker.compose.project.working_dir"
+
+# The install root as a physical path (compose labels containers with it), and the files in it.
+set_root() {
+  ROOT="$1"
+  LIVE_ENV="$ROOT/.env"
+  PENDING_ENV="$ROOT/.env.install"
+  ENV_FILE="$LIVE_ENV"
+  COMPOSE_YAML="$ROOT/compose.yaml"
+}
+set_root "$ROOT"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+COMPOSE=""
+NEWLINE='
+'
+# compose reads the shell's environment before the .env file: a stray export must not pick the tag.
+unset COMPOSE_PROJECT_NAME ATRIUM_TAG ATRIUM_PREVIOUS_TAG ATRIUM_PORT ATRIUM_SUBNET ATRIUM_GATEWAY \
+  ATRIUM_IP ATRIUM_IP_RANGE ATRIUM_CADDY_IP ATRIUM_DOMAIN COMPOSE_FILE COMPOSE_ENV_FILES
+
+# What update and rollback ask the previous image: the database's schema version, the newest
+# version its own code knows, and its newest pre-migration snapshot of that version ("-": none).
+PY_PROBE='
+import pathlib, sqlite3
+from atrium.core.store.migrate import code_version
+data = pathlib.Path("/data")
+db = data / "atrium.sqlite"
+code, have = code_version(), 0
+if db.exists():
+    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    have = conn.execute("PRAGMA user_version").fetchone()[0]
+    conn.close()
+found = sorted((data / "backups").glob(f"pre-migration-{code}-*.sqlite"))
+older = data / "backups" / f"pre-migration-{code}.sqlite"
+snaps = found or ([older] if older.exists() else [])
+print(have, code, snaps[-1].name if snaps else "-")
+'
+
+# Put a pre-migration snapshot back as the database (argv: snapshot name, its schema version). The
+# database it replaces is first copied whole to backups/pre-rollback-<version>-<UTC time>.sqlite.
+# The swap is the last step: when this fails, the database is the one it found.
+PY_RESTORE='
+import datetime, os, pathlib, shutil, sqlite3, sys
+data = pathlib.Path("/data")
+db, snap, want = data / "atrium.sqlite", data / "backups" / sys.argv[1], int(sys.argv[2])
+check = sqlite3.connect(f"file:{snap}?mode=ro", uri=True)
+sound = check.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+version = check.execute("PRAGMA user_version").fetchone()[0]
+check.close()
+if not sound or version != want:
+    sys.exit(f"{snap.name} is not a sound schema-{want} database (version {version})")
+conn = sqlite3.connect(db)
+conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+have = conn.execute("PRAGMA user_version").fetchone()[0]
+stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+kept = data / "backups" / f"pre-rollback-{have}-{stamp}.sqlite"
+conn.execute("VACUUM INTO ?", (str(kept),))
+conn.close()
+os.chmod(kept, 0o600)
+staged = data / "atrium.sqlite.rollback"
+shutil.copyfile(snap, staged)
+os.chmod(staged, 0o600)
+for name in ("atrium.sqlite-wal", "atrium.sqlite-shm"):
+    (data / name).unlink(missing_ok=True)
+os.replace(staged, db)
+print(kept.name)
+'
+
+# Write config/atrium.toml from standard input (argv: the trusted proxy addresses). A config already
+# in the volume is kept — only its [server] trusted_proxies is set to these addresses — unless it is
+# an earlier attempt's (it starts with CONFIG_MARK) and there is no database yet: then it is written
+# anew. The database is never touched.
+PY_CONFIG='
+import os, pathlib, re, sys
+data = pathlib.Path("/data")
+cfg, db = data / "config" / "atrium.toml", data / "atrium.sqlite"
+mark, new = sys.argv[1], sys.stdin.read()
+line = "trusted_proxies = [" + ", ".join(f"\"{a}\"" for a in sys.argv[2:]) + "]"
+os.umask(0o077)
+cfg.parent.mkdir(parents=True, exist_ok=True)
+old = cfg.read_text(encoding="utf-8") if cfg.exists() else None
+
+def save(text):
+    tmp = cfg.with_name("atrium.toml.new")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, cfg)
+
+if old is None or (not db.exists() and old.startswith(mark)):
+    save(new)
+    print(f"    wrote {cfg}" if old is None else f"    replaced {cfg} (an earlier attempt wrote it; no database yet)")
+    sys.exit(0)
+out, was, section, skipping, placed = [], "none", "", False, False
+for raw in old.splitlines(keepends=True):
+    text = raw.strip()
+    if skipping:
+        was += " " + text
+        skipping = "]" not in text
+        continue
+    if text.startswith("["):
+        if section == "[server]" and not placed:
+            out.append(line + "\n")
+            placed = True
+        section = text.split("#")[0].strip()
+    if section == "[server]" and re.match(r"trusted_proxies\s*=", text):
+        was = text
+        skipping = "]" not in text.split("#")[0]
+        if not placed:
+            out.append(line + "\n")
+            placed = True
+        continue
+    out.append(raw)
+if not placed:
+    out.append(("" if section == "[server]" else "\n[server]\n") + line + "\n")
+if "".join(out) != old:
+    save("".join(out))
+print(f"    kept {cfg}; [server] {line} (was: {was})")
+'
+
+die() {
+  echo "atrium-ctl: $*" >&2
+  exit 1
+}
+
+say() {
+  echo "==> $*"
+}
+
+usage() {
+  sed -n '4,6p' "$0" | sed 's/^# \{0,1\}//' >&2
+  exit 2
+}
+
+# -- .env: KEY=VALUE lines; atrium-ctl rewrites only its own keys and keeps every other line -------
+
+env_get() {
+  [ -f "$ENV_FILE" ] || return 0
+  sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
+}
+
+# The current and previous tag, in one atomic write.
+env_set_tags() {
+  tmp="$ENV_FILE.tmp"
+  grep -v -e '^ATRIUM_TAG=' -e '^ATRIUM_PREVIOUS_TAG=' "$ENV_FILE" >"$tmp" || true
+  printf 'ATRIUM_TAG=%s\nATRIUM_PREVIOUS_TAG=%s\n' "$1" "$2" >>"$tmp"
+  mv "$tmp" "$ENV_FILE"
+}
+
+load_env() {
+  if [ ! -f "$LIVE_ENV" ]; then
+    if [ -f "$PENDING_ENV" ] && [ "${1:-}" = unfinished-ok ]; then
+      ENV_FILE="$PENDING_ENV"
+      UNFINISHED=1
+    else
+      [ ! -f "$PENDING_ENV" ] || die "the install in $ROOT did not finish — run atrium-ctl install <tag> again"
+      die "Atrium is not installed in $ROOT (no .env) — run: atrium-ctl install <tag>"
+    fi
+  fi
+  TAG="$(env_get ATRIUM_TAG)"
+  PREVIOUS="$(env_get ATRIUM_PREVIOUS_TAG)"
+  PROJECT="$(env_get COMPOSE_PROJECT_NAME)"
+  PORT="$(env_get ATRIUM_PORT)"
+  PROJECT="${PROJECT:-atrium}" PORT="${PORT:-$DEFAULT_PORT}"
+  VOLUME="$PROJECT-data"
+  [ -n "$TAG" ] || die "$ENV_FILE holds no ATRIUM_TAG"
+}
+
+on_interrupt() {
+  trap - INT TERM
+  echo >&2
+  echo "atrium-ctl: interrupted. .env names $(env_get ATRIUM_TAG) as current and" \
+    "$(env_get ATRIUM_PREVIOUS_TAG) as previous; that release may still be starting, unchecked." >&2
+  echo "    Nothing returns by itself now: see atrium-ctl status, then update or rollback." >&2
+  exit 130
+}
+
+# -- Docker ---------------------------------------------------------------------------------------
+
+major_of() {
+  # The major number of a version such as 27.1.0, v2.29.0 or 1.29.2; empty when there is none.
+  major_in="${1#v}"
+  major_in="${major_in%%.*}"
+  case "$major_in" in
+    '' | *[!0-9]*) ;;
+    *) echo "$major_in" ;;
+  esac
+}
+
+pick_compose() {
+  plugin="$(docker compose version --short 2>/dev/null)" || plugin=""
+  major="$(major_of "$plugin")"
+  if [ -n "$major" ] && [ "$major" -ge "$MIN_COMPOSE" ]; then
+    COMPOSE="docker compose"
+    return 0
+  fi
+  if command -v docker-compose >/dev/null 2>&1; then
+    standalone="$(docker-compose version --short 2>/dev/null)" || standalone=""
+    major="$(major_of "$standalone")"
+    if [ -n "$major" ] && [ "$major" -ge "$MIN_COMPOSE" ]; then
+      COMPOSE="docker-compose"
+      return 0
+    fi
+  fi
+  die "Docker Compose v2 or later is missing (found: ${plugin:-${standalone:-none}}) — install the docker compose plugin"
+}
+
+need_docker() {
+  command -v docker >/dev/null 2>&1 || die "docker is not installed (or not on PATH)"
+  engine="$(docker version --format '{{.Server.Version}}' 2>/dev/null)" \
+    || die "cannot reach the Docker daemon — is it running, and may this user use it?"
+  major="$(major_of "$engine")"
+  [ -n "$major" ] || die "cannot read the Docker Engine version: $engine"
+  [ "$major" -ge "$MIN_ENGINE" ] || die "Docker Engine $engine is too old — $MIN_ENGINE or later is needed"
+  pick_compose
+}
+
+compose() {
+  # shellcheck disable=SC2086  # COMPOSE is one or two words on purpose
+  $COMPOSE --project-directory "$ROOT" -f "$COMPOSE_YAML" --env-file "$ENV_FILE" "$@"
+}
+
+image_loaded() {
+  docker image inspect "$IMAGE:$1" >/dev/null 2>&1
+}
+
+need_image() {
+  image_loaded "$1" || die "$IMAGE:$1 is not loaded on this host — load it first (docker load -i <tarball>); atrium-ctl never pulls"
+}
+
+# One-off containers of IMAGE:TAG on the data volume, with no network: the image's own command
+# (run_atrium TAG ARGS…) or another program in it (run_with TAG PROGRAM ARGS…, standard input passed).
+run_with() {
+  run_tag="$1" run_program="$2"
+  shift 2
+  docker run --rm -i --network none -v "$VOLUME:/data" --entrypoint "$run_program" "$IMAGE:$run_tag" "$@"
+}
+
+run_atrium() {
+  run_tag="$1"
+  shift
+  docker run --rm --network none -v "$VOLUME:/data" "$IMAGE:$run_tag" "$@"
+}
+
+run_python() {
+  py_tag="$1" py_code="$2"
+  shift 2
+  run_with "$py_tag" python -c "$py_code" "$@" </dev/null
+}
+
+container_id() {
+  compose ps -a -q "$SERVICE" 2>/dev/null | head -n 1
+}
+
+container_field() {
+  cid="$(container_id)"
+  if [ -z "$cid" ]; then
+    echo none
+    return 0
+  fi
+  docker inspect -f "$1" "$cid" 2>/dev/null || echo none
+}
+
+container_state() {
+  container_field '{{.State.Status}}'
+}
+
+container_health() {
+  container_field '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}'
+}
+
+healthz_ok() {
+  if command -v curl >/dev/null 2>&1; then
+    body="$(curl -fsS --noproxy '*' --max-time 4 "http://127.0.0.1:$PORT/healthz" 2>/dev/null)" || return 1
+    case "$body" in
+      *'"status"'*'"ok"'*) return 0 ;;
+    esac
+    return 1
+  fi
+  [ "$(container_health)" = healthy ]
+}
+
+# Wait for /healthz up to HEALTH_TIMEOUT seconds. A container that exited or keeps restarting fails
+# at once: there is nothing to wait for.
+wait_healthy() {
+  deadline=$(($(date +%s) + HEALTH_TIMEOUT))
+  while :; do
+    if healthz_ok; then
+      return 0
+    fi
+    state="$(container_state)"
+    case "$state" in
+      exited | dead | restarting)
+        echo "atrium-ctl: the container is $state" >&2
+        return 1
+        ;;
+    esac
+    [ "$(date +%s)" -lt "$deadline" ] || return 1
+    sleep "$HEALTH_INTERVAL"
+  done
+}
+
+start_service() {
+  compose up -d --pull never "$SERVICE"
+}
+
+# Start the service on the tag .env names and wait for it; false when either fails.
+start_and_check() {
+  start_service || return 1
+  wait_healthy
+}
+
+stop_service() {
+  compose stop "$@" "$SERVICE" >/dev/null 2>&1 || true
+}
+
+# -- checks of what the operator gives ------------------------------------------------------------
+
+plain_tag() {
+  tag_in="${1#"$IMAGE":}"
+  printf '%s\n' "$tag_in" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$' || die "bad tag: $1"
+  printf '%s\n' "$tag_in"
+}
+
+check_port() {
+  case "$1" in
+    '' | *[!0-9]*) die "bad --port: $1" ;;
+  esac
+  if [ "$1" -lt 1 ] || [ "$1" -gt 65535 ]; then
+    die "bad --port: $1"
+  fi
+}
+
+matches() {
+  printf '%s\n' "$2" | grep -Eq "$1"
+}
+
+# Text that goes into the TOML config between double quotes.
+check_text() {
+  case "$2" in
+    '' | *'"'* | *\\* | *"$NEWLINE"*) die "bad $1 (empty, or holds a quote, backslash or line break): $2" ;;
+  esac
+  [ "$(printf '%s' "$2" | tr -d '[:cntrl:]')" = "$2" ] || die "bad $1 (holds a control character)"
+}
+
+ip_to_int() {
+  old_ifs="$IFS"
+  IFS=.
+  # shellcheck disable=SC2086  # split on the dots
+  set -- $1
+  IFS="$old_ifs"
+  echo $((($1 << 24) + ($2 << 16) + ($3 << 8) + $4))
+}
+
+int_to_ip() {
+  echo "$(($1 >> 24 & 255)).$(($1 >> 16 & 255)).$(($1 >> 8 & 255)).$(($1 & 255))"
+}
+
+# A private IPv4 network /16 … /28 with its host bits clear. Sets the addresses derived from it:
+# the gateway (.1), atrium (.2), Caddy (.3) and the range Docker hands out (the upper half).
+check_subnet() {
+  octet='(0|[1-9][0-9]{0,2})'
+  matches "^$octet\\.$octet\\.$octet\\.$octet/(1[6-9]|2[0-8])\$" "$1" \
+    || die "bad --subnet (a private IPv4 network /16 … /28, e.g. $DEFAULT_SUBNET): $1"
+  net="${1%/*}" prefix="${1#*/}"
+  old_ifs="$IFS"
+  IFS=.
+  # shellcheck disable=SC2086  # split on the dots
+  set -- $net
+  IFS="$old_ifs"
+  for part in "$@"; do
+    [ "$part" -le 255 ] || die "bad --subnet (an octet above 255): $SUBNET"
+  done
+  if ! { [ "$1" = 10 ] || { [ "$1" = 172 ] && [ "$2" -ge 16 ] && [ "$2" -le 31 ]; } \
+    || { [ "$1" = 192 ] && [ "$2" = 168 ]; }; }; then
+    die "bad --subnet (not inside 10/8, 172.16/12 or 192.168/16): $SUBNET"
+  fi
+  base="$(ip_to_int "$net")"
+  size=$((1 << (32 - prefix)))
+  [ $((base % size)) -eq 0 ] || die "bad --subnet (host bits set — the network is $(int_to_ip $((base - base % size)))/$prefix): $SUBNET"
+  GATEWAY="$(int_to_ip $((base + 1)))"
+  ATRIUM_IP="$(int_to_ip $((base + 2)))"
+  CADDY_IP="$(int_to_ip $((base + 3)))"
+  IP_RANGE="$(int_to_ip $((base + size / 2)))/$((prefix + 1))"
+  SUBNET_BASE="$base" SUBNET_SIZE="$size"
+}
+
+# Refuse a subnet that overlaps a Docker network that already exists.
+check_subnet_free() {
+  for netid in $(docker network ls -q 2>/dev/null); do
+    for other in $(docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' "$netid" 2>/dev/null); do
+      case "$other" in
+        *:* | '') continue ;;
+      esac
+      other_base="$(ip_to_int "${other%/*}")"
+      other_size=$((1 << (32 - ${other#*/})))
+      if [ "$other_base" -lt $((SUBNET_BASE + SUBNET_SIZE)) ] && [ "$SUBNET_BASE" -lt $((other_base + other_size)) ]; then
+        die "--subnet $SUBNET overlaps the Docker network $other — choose another with --subnet"
+      fi
+    done
+  done
+}
+
+ask() {
+  # ask VAR "question" [default] FLAG — only at a terminal; otherwise the flag is required.
+  eval "ask_now=\${$1}"
+  [ -z "$ask_now" ] || return 0
+  if [ ! -t 0 ]; then
+    [ -n "${3:-}" ] || die "missing $4 (no terminal to ask at)"
+    eval "$1=\$3"
+    return 0
+  fi
+  printf '%s%s: ' "$2" "${3:+ [$3]}"
+  # shellcheck disable=SC2034  # read through the eval below
+  read -r ask_answer || ask_answer=""
+  eval "$1=\${ask_answer:-\${3:-}}"
+}
+
+confirm() {
+  [ "$ASSUME_YES" = 1 ] && return 0
+  [ -t 0 ] || return 1
+  printf '%s [y/N] ' "$1"
+  read -r reply || reply=""
+  case "$reply" in
+    y | Y | yes | YES) return 0 ;;
+  esac
+  return 1
+}
+
+# -- install --------------------------------------------------------------------------------------
+
+config_text() {
+  cat <<EOF
+$CONFIG_MARK — edit, then: cd $ROOT && $COMPOSE restart atrium
+# Every key with its default and meaning: atrium/core/config/atrium.example.toml in the repository.
+
+[company]
+name = "$COMPANY"
+timezone = "$TIMEZONE"
+
+[server]
+base_url = "$BASE_URL"
+# Behind Docker's bridge a front door on the host arrives from the network's gateway ($GATEWAY),
+# the Caddy sidecar (profile "caddy") from $CADDY_IP: trusting them lets their X-Forwarded-For
+# count, so the sign-in limit is per visitor. Safe only because the port is on 127.0.0.1.
+trusted_proxies = ["$GATEWAY", "$CADDY_IP"]
+
+[[bootstrap.users]]          # read once by the first init; afterwards members are database data
+name = "$ADMIN_NAME"
+email = "$ADMIN_EMAIL"
+role = "admin"
+EOF
+}
+
+install_args() {
+  BASE_URL="" PORT="$DEFAULT_PORT" TIMEZONE="" COMPANY="" ADMIN_EMAIL="" ADMIN_NAME=""
+  SUBNET="$DEFAULT_SUBNET" TAG=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --base-url | --port | --timezone | --company | --admin-email | --admin-name | --subnet | --project)
+        [ $# -ge 2 ] || usage
+        case "$1" in
+          --base-url) BASE_URL="$2" ;;
+          --port) PORT="$2" ;;
+          --timezone) TIMEZONE="$2" ;;
+          --company) COMPANY="$2" ;;
+          --admin-email) ADMIN_EMAIL="$2" ;;
+          --admin-name) ADMIN_NAME="$2" ;;
+          --subnet) SUBNET="$2" ;;
+          --project) NEW_PROJECT="$2" ;;
+        esac
+        shift 2
+        ;;
+      -*) usage ;;
+      *)
+        [ -z "$TAG" ] || usage
+        TAG="$1"
+        shift
+        ;;
+    esac
+  done
+  [ -n "$TAG" ] || usage
+  TAG="$(plain_tag "$TAG")"
+}
+
+install_questions() {
+  ask BASE_URL "Public address members open (https://…)" "" --base-url
+  ask COMPANY "Company name" "" --company
+  ask TIMEZONE "Company time zone (IANA, e.g. America/Chicago)" "$DEFAULT_TIMEZONE" --timezone
+  ask ADMIN_NAME "First administrator's name" "" --admin-name
+  ask ADMIN_EMAIL "First administrator's email" "" --admin-email
+  matches '^[a-z0-9][a-z0-9_-]*$' "$NEW_PROJECT" || die "bad --project (lower-case letters, digits, - and _): $NEW_PROJECT"
+  check_port "$PORT"
+  for value in "$BASE_URL" "$TIMEZONE" "$ADMIN_EMAIL"; do
+    check_text "value" "$value"
+  done
+  matches '^https?://[^[:space:]/"\\]+(/[^[:space:]"\\]*)?$' "$BASE_URL" || die "bad --base-url: $BASE_URL"
+  DOMAIN="$(printf '%s\n' "$BASE_URL" | sed 's|^[a-z]*://||; s|[/:].*||')"
+  matches '^[A-Za-z0-9.-]+$' "$DOMAIN" || die "bad --base-url (the host must be a name or IPv4 address): $BASE_URL"
+  matches '^[A-Za-z0-9_+/-]+$' "$TIMEZONE" || die "bad --timezone: $TIMEZONE"
+  matches '^[^@[:space:]"\\]+@[^@[:space:]"\\]+\.[^@[:space:]"\\]+$' "$ADMIN_EMAIL" \
+    || die "bad --admin-email: $ADMIN_EMAIL"
+  check_text --company "$COMPANY"
+  check_text --admin-name "$ADMIN_NAME"
+  check_subnet "$SUBNET"
+}
+
+copy_host_files() {
+  # Run from the install root itself (a later install), the files are already in place.
+  [ "$SCRIPT_DIR" != "$(cd "$ROOT" && pwd)" ] || return 0
+  for file in compose.yaml atrium-ctl; do
+    [ -f "$SCRIPT_DIR/$file" ] || die "no $file next to this script ($SCRIPT_DIR)"
+    cp "$SCRIPT_DIR/$file" "$ROOT/$file"
+  done
+  chmod 755 "$ROOT/atrium-ctl"
+}
+
+write_pending_env() {
+  {
+    echo "# Written by atrium-ctl — the tags it switches between. Change them with atrium-ctl."
+    echo "COMPOSE_PROJECT_NAME=$NEW_PROJECT"
+    echo "ATRIUM_PORT=$PORT"
+    echo "ATRIUM_SUBNET=$SUBNET"
+    echo "ATRIUM_IP_RANGE=$IP_RANGE"
+    echo "ATRIUM_GATEWAY=$GATEWAY"
+    echo "ATRIUM_IP=$ATRIUM_IP"
+    echo "ATRIUM_CADDY_IP=$CADDY_IP"
+    echo "ATRIUM_DOMAIN=$DOMAIN"
+    echo "ATRIUM_TAG=$TAG"
+    echo "ATRIUM_PREVIOUS_TAG="
+  } >"$PENDING_ENV.tmp"
+  mv "$PENDING_ENV.tmp" "$PENDING_ENV"
+}
+
+# "<state>|<project directory>" of every container of compose project $1, on any root.
+project_containers() {
+  docker ps -a --filter "label=com.docker.compose.project=$1" \
+    --format "{{.State}}|{{.Label \"$WORKDIR_LABEL\"}}" 2>/dev/null || true
+}
+
+volume_root() {
+  label="$(docker volume inspect -f "{{index .Labels \"$ROOT_LABEL\"}}" "$1" 2>/dev/null)" || label=""
+  [ "$label" = "<no value>" ] || printf '%s\n' "$label"
+}
+
+# Refuse a project name another install root already uses — its containers, or the data volume
+# labelled with that root.
+check_project_free() {
+  project_containers "$1" | while IFS='|' read -r _ workdir; do
+    if [ -n "$workdir" ] && [ "$workdir" != "$ROOT" ]; then
+      echo "atrium-ctl: the project $1 belongs to the install in $workdir — nothing changed." >&2
+      echo "    Pick another name for this one: atrium-ctl install <tag> --project <name> …" >&2
+      exit 1
+    fi
+  done || exit 1
+  owner="$(volume_root "$1-data")"
+  if [ -n "$owner" ] && [ "$owner" != "$ROOT" ]; then
+    echo "atrium-ctl: the data volume $1-data belongs to the install in $owner — nothing changed." >&2
+    echo "    Pick another name for this one: atrium-ctl install <tag> --project <name> …" >&2
+    exit 1
+  fi
+}
+
+# An earlier install here that never became healthy: remove its stopped container and network and
+# start over. Refused while one of its containers runs (it may hold data now), or when its
+# containers belong to another root. The data volume always stays.
+clean_unfinished() {
+  [ -f "$PENDING_ENV" ] || return 0
+  ENV_FILE="$PENDING_ENV"
+  old_project="$(env_get COMPOSE_PROJECT_NAME)"
+  old_project="${old_project:-atrium}"
+  project_containers "$old_project" | while IFS='|' read -r state workdir; do
+    if [ -n "$workdir" ] && [ "$workdir" != "$ROOT" ]; then
+      echo "atrium-ctl: the project $old_project of the unfinished install is used by $workdir — nothing changed." >&2
+      exit 1
+    fi
+    case "$state" in
+      running | restarting | paused)
+        echo "atrium-ctl: the unfinished install's container is $state (started by hand?) — nothing changed." >&2
+        echo "    It may hold data now. Stop it: cd $ROOT && $COMPOSE --env-file .env.install stop" >&2
+        echo "    then run atrium-ctl install <tag> again — the data volume, its database and config are kept." >&2
+        exit 1
+        ;;
+    esac
+  done || exit 1
+  say "An earlier install in $ROOT did not finish (.env.install). Removing its stopped container and"
+  echo "    network; keeping the data volume $old_project-data with whatever it holds. To start from an"
+  echo "    empty volume instead: check that docker ps -a --filter volume=$old_project-data lists nothing,"
+  echo "    then docker volume rm $old_project-data, and install again."
+  [ ! -f "$COMPOSE_YAML" ] || compose down --remove-orphans >/dev/null 2>&1 || true
+  rm -f "$PENDING_ENV"
+  ENV_FILE="$LIVE_ENV"
+}
+
+install_failed() {
+  stop_service
+  echo "atrium-ctl: the install did not finish: $1." >&2
+  echo "    Nothing is marked installed. Logs: cd $ROOT && $COMPOSE --env-file .env.install logs $SERVICE" >&2
+  echo "    Fix the cause and run atrium-ctl install again — it removes this attempt's stopped container" >&2
+  echo "    and network and keeps the data volume $VOLUME." >&2
+  exit 1
+}
+
+prepare_volume() {
+  write_pending_env
+  if docker volume inspect "$VOLUME" >/dev/null 2>&1; then
+    say "Keeping the existing data volume $VOLUME."
+  else
+    say "Creating the data volume $VOLUME."
+    docker volume create --label org.atrium.data=true --label "$ROOT_LABEL=$ROOT" "$VOLUME" >/dev/null
+  fi
+}
+
+cmd_install() {
+  install_args "$@"
+  if [ -n "$(env_get ATRIUM_TAG)" ]; then
+    say "Atrium is already installed in $ROOT (tag $(env_get ATRIUM_TAG)) — nothing changed."
+    echo "    To change the version: atrium-ctl update <tag> · to see it: atrium-ctl status"
+    return 0
+  fi
+  need_docker
+  need_image "$TAG"
+  install_questions
+  if ! mkdir -p "$ROOT" 2>/dev/null || [ ! -w "$ROOT" ]; then
+    die "cannot write $ROOT — run as root, or set ATRIUM_ROOT"
+  fi
+  set_root "$(cd "$ROOT" && pwd -P)"
+  clean_unfinished
+  check_project_free "$NEW_PROJECT"
+  check_subnet_free
+  VOLUME="$NEW_PROJECT-data"
+  say "Installing $IMAGE:$TAG into $ROOT: compose.yaml, atrium-ctl and .env there; data in the"
+  echo "    Docker volume $VOLUME; network $SUBNET (gateway $GATEWAY, atrium $ATRIUM_IP);"
+  echo "    served on http://127.0.0.1:$PORT only, for the front door on this host."
+  copy_host_files
+  ENV_FILE="$PENDING_ENV"
+  prepare_volume
+  say "Writing config/atrium.toml (a config the volume already has is kept, with this install's"
+  echo "    trusted_proxies)."
+  config_text | run_with "$TAG" python -c "$PY_CONFIG" "$CONFIG_MARK" "$GATEWAY" "$CADDY_IP" \
+    || install_failed "writing the config failed"
+  say "Running atrium init."
+  init_out="$(run_atrium "$TAG" init 2>&1)" || {
+    printf '%s\n' "$init_out" | sed 's/^/    /' >&2
+    install_failed "atrium init failed"
+  }
+  printf '%s\n' "$init_out" | sed 's/^/    /'
+  say "Starting the service and waiting up to ${HEALTH_TIMEOUT}s for /healthz."
+  start_service || install_failed "starting the service failed"
+  wait_healthy || install_failed "the service did not answer /healthz"
+  mv "$PENDING_ENV" "$LIVE_ENV"
+  ENV_FILE="$LIVE_ENV"
+  say "Atrium $TAG is up on http://127.0.0.1:$PORT (point the tunnel or proxy there)."
+  echo "    The first administrator's invite link (printed once; pass it on yourself):"
+  echo "    cd $ROOT && $COMPOSE exec $SERVICE atrium user invite $ADMIN_EMAIL"
+}
+
+# -- update · rollback ----------------------------------------------------------------------------
+
+# Prints "<database schema> <schema TAG knows> <snapshot or ->" for TAG on the data volume.
+probe_schema() {
+  run_python "$1" "$PY_PROBE"
+}
+
+update_failed() {
+  # $1 new, $2 old, $3 old previous, $4 when the update started
+  say "$1 is not healthy — stopping it."
+  stop_service -t "$FAILED_STOP_SECONDS"
+  versions="$(probe_schema "$2")" || versions=""
+  # shellcheck disable=SC2086  # three words: database schema, known schema, snapshot
+  set -- "$1" "$2" "$3" "$4" $versions
+  [ $# -eq 7 ] || die "could not read the schema versions with $IMAGE:$2 — the service is stopped and .env names $1; see: atrium-ctl status"
+  if [ "$5" -gt "$6" ]; then
+    echo "atrium-ctl: $1 raised the database schema to $5; $2 knows only up to $6 and would refuse" >&2
+    echo "    to start. The service is stopped and .env still names $1 as current. Run" >&2
+    echo "    atrium-ctl rollback — it puts back the pre-migration snapshot after asking." >&2
+    exit 1
+  fi
+  env_set_tags "$2" "$3"
+  if start_and_check; then
+    echo "atrium-ctl: update to $1 failed; back on $2 after $(($(date +%s) - $4))s — see: atrium-ctl logs" >&2
+    exit 1
+  fi
+  die "update to $1 failed, and $2 did not become healthy again either — see: atrium-ctl logs"
+}
+
+cmd_update() {
+  [ $# -eq 1 ] || usage
+  new="$(plain_tag "$1")"
+  load_env
+  need_docker
+  if [ "$new" = "$TAG" ]; then
+    say "Already on $TAG — nothing changed."
+    return 0
+  fi
+  need_image "$new"
+  say "Updating $TAG -> $new (previous tag recorded as $TAG). If /healthz does not answer within"
+  echo "    ${HEALTH_TIMEOUT}s, atrium-ctl returns to $TAG by itself."
+  trap on_interrupt INT TERM
+  started="$(date +%s)"
+  env_set_tags "$new" "$TAG"
+  if start_and_check; then
+    say "Atrium $new is healthy ($(($(date +%s) - started))s)."
+    return 0
+  fi
+  update_failed "$new" "$TAG" "$PREVIOUS" "$started"
+}
+
+rollback_restore() {
+  # $1 = database schema, $2 = what PREVIOUS knows, $3 = snapshot name or -
+  if [ "$3" = "-" ]; then
+    echo "atrium-ctl: the database is at schema $1 but $PREVIOUS knows only up to $2, and there is no" >&2
+    echo "    backups/pre-migration-$2-*.sqlite to return to. Not guessing — nothing changed. Stay on" >&2
+    echo "    $TAG, or restore a backup archive made under $PREVIOUS by hand (RUNBOOK §5)." >&2
+    exit 1
+  fi
+  say "$TAG raised the database schema from $2 to $1. Rolling back also puts back backups/$3,"
+  echo "    the snapshot the app took before migrating. Changes made since then are not in it; the"
+  echo "    current database is kept as backups/pre-rollback-$1-<time>.sqlite."
+  confirm "Restore $3 and roll back to $PREVIOUS?" || die "not confirmed — nothing changed (--yes answers it)"
+}
+
+# Stop the service and put the snapshot back; on failure, start TAG again as it was.
+restore_snapshot() {
+  stop_service
+  state="$(container_state)"
+  case "$state" in
+    running | restarting | paused)
+      die "the service did not stop (it is $state) — not restoring; nothing changed"
+      ;;
+  esac
+  if kept="$(run_python "$PREVIOUS" "$PY_RESTORE" "$1" "$2")"; then
+    say "Restored backups/$1; the replaced database is backups/$kept."
+    return 0
+  fi
+  echo "atrium-ctl: restoring $1 failed (see above) — the database was not replaced." >&2
+  if start_and_check; then
+    die "started $TAG again as it was; .env is unchanged"
+  fi
+  die "and $TAG did not come back either — the service is stopped; see: atrium-ctl logs"
+}
+
+cmd_rollback() {
+  ASSUME_YES=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --yes | -y) ASSUME_YES=1 ;;
+      *) usage ;;
+    esac
+    shift
+  done
+  load_env
+  need_docker
+  [ -n "$PREVIOUS" ] || die "no previous tag in $ENV_FILE — nothing to roll back to"
+  need_image "$PREVIOUS"
+  versions="$(probe_schema "$PREVIOUS")" || versions=""
+  # shellcheck disable=SC2086  # three words: database schema, known schema, snapshot
+  set -- $versions
+  [ $# -eq 3 ] || die "could not read the schema versions with $IMAGE:$PREVIOUS"
+  restore=0
+  if [ "$1" -gt "$2" ]; then
+    rollback_restore "$1" "$2" "$3"
+    restore=1
+  fi
+  say "Rolling back $TAG -> $PREVIOUS."
+  trap on_interrupt INT TERM
+  [ "$restore" = 0 ] || restore_snapshot "$3" "$2"
+  env_set_tags "$PREVIOUS" "$TAG"
+  start_and_check || die "$PREVIOUS did not become healthy after the rollback — see: atrium-ctl logs"
+  say "Atrium $PREVIOUS is healthy (previous tag now $TAG)."
+}
+
+# -- status · backup-now · logs -------------------------------------------------------------------
+
+cmd_status() {
+  [ $# -eq 0 ] || usage
+  UNFINISHED=0
+  load_env unfinished-ok
+  need_docker
+  echo "root:         $ROOT"
+  if [ "$UNFINISHED" = 1 ]; then
+    case "$(container_state)" in
+      running | restarting | paused)
+        echo "install:      NOT RECORDED — this container was started from an unfinished install."
+        echo "              To finish safely: cd $ROOT && $COMPOSE --env-file .env.install stop,"
+        echo "              then atrium-ctl install <tag> again (the data volume and its database are kept)."
+        ;;
+      *) echo "install:      UNFINISHED — run atrium-ctl install <tag> again (the data volume is kept)" ;;
+    esac
+  fi
+  echo "tag:          $TAG"
+  echo "previous tag: ${PREVIOUS:-none}"
+  echo "container:    $(container_state)"
+  echo "health:       $(container_health)"
+  echo "address:      http://127.0.0.1:$PORT"
+  size="$(run_with "$TAG" du -sh /data </dev/null 2>/dev/null | cut -f1)" || size="unknown"
+  echo "data volume:  $VOLUME (${size:-unknown})"
+}
+
+cmd_backup_now() {
+  [ $# -eq 0 ] || usage
+  load_env
+  need_docker
+  say "Writing a backup archive into the data volume's backups/ now."
+  compose exec -T "$SERVICE" atrium backup
+}
+
+cmd_logs() {
+  follow=""
+  case "${1:-}" in
+    "") ;;
+    -f | --follow) follow="-f" ;;
+    *) usage ;;
+  esac
+  load_env unfinished-ok
+  need_docker
+  compose logs --tail 200 $follow "$SERVICE"
+}
+
+main() {
+  [ $# -ge 1 ] || usage
+  command="$1"
+  shift
+  case "$command" in
+    install) cmd_install "$@" ;;
+    update) cmd_update "$@" ;;
+    rollback) cmd_rollback "$@" ;;
+    status) cmd_status "$@" ;;
+    backup-now) cmd_backup_now "$@" ;;
+    logs) cmd_logs "$@" ;;
+    *) usage ;;
+  esac
+}
+
+main "$@"

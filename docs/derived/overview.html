@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atrium 개요</title>
+  <script src="assets/theme.js"></script>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<article class="doc">
+  <h1>Atrium 개요</h1>
+  <p class="lead">
+    Atrium은 작은 회사의 <strong>회사 브레인</strong>이다. 사람 · 일 · 지식을 타입이 정해진 데이터로 한곳에 쌓고 모든 변경을 기록한다.
+    팀원은 <strong>기본 콘솔</strong>(웹 화면)에서, 팀원의 AI는 <strong>MCP</strong>(Model Context Protocol — AI 앱이 외부 도구 서버를 부르는 공개 규약)로
+    같은 데이터를 읽고 쓴다. 회사 하나에 설치 하나이고, 상태는 데이터 폴더 하나의 SQLite 파일에 있다.
+  </p>
+  <p class="note">
+    이 페이지는 정본 문서와 as-built 코드의 시각 투영이다. 어긋나면 코드와 정본 문서(PRD · ARCHITECTURE · REQUIREMENTS · ADR)가 맞다.
+    아래 내용은 2026-11-21의 <code>dev</code> 브랜치 기준이다.
+  </p>
+
+  <div class="legend" aria-label="Status legend">
+    <span class="legend-item"><span class="status status-built">As-built</span> 지금 코드에 있음</span>
+    <span class="legend-item"><span class="status status-decided">Decided</span> 정본 문서·ADR로 정했고 아직 코드가 없음</span>
+    <span class="legend-item"><span class="status status-proposed">Proposed</span> 제안 — 아직 정하지 않음</span>
+  </div>
+
+  <h2>세 부분</h2>
+  <div class="cards">
+    <section class="card">
+      <h3>브레인 <span class="status status-built">As-built</span></h3>
+      <p>타입 레지스트리(TOML)가 정한 엔티티 · 관계 · 외부 참조를 SQLite에 둔다. 모든 쓰기는 쓰기 함수
+        <code>atrium/core/service.apply()</code> 하나를 지나고, 한 번의 쓰기가 변경 기록(커밋) 하나가 된다. 검색은 FTS5 trigram(한국어 부분 일치).</p>
+    </section>
+    <section class="card">
+      <h3>기본 콘솔 <span class="status status-built">As-built</span></h3>
+      <p>서버가 그리는 HTML 화면(<code>atrium/app/web</code>). 비밀번호로 로그인하고, 작업 · 사람 · 페이지를 만들고 고치며, Review와 Activity에서
+        변경을 확인하고 되돌린다. 읽기 전용 대시보드인 <strong>스킨</strong>은 <span class="status status-decided">Decided</span>(ADR-012).</p>
+    </section>
+    <section class="card">
+      <h3>MCP <span class="status status-built">As-built</span></h3>
+      <p><code>/mcp</code>(Streamable HTTP)에서 도구 15개를 낸다. 팀원의 Claude · ChatGPT가 개인 액세스 토큰(PAT) 또는 OAuth로 붙는다.
+        도구 목록은 타입 레지스트리에서 생성된다. 서버는 LLM을 부르지 않는다(REQ-002).</p>
+    </section>
+  </div>
+
+  <h2>시스템 경계</h2>
+  <figure class="figure-box">
+    <svg viewBox="0 0 960 520" role="img" aria-labelledby="fig1-title">
+      <title id="fig1-title">Atrium 시스템 경계: 클라이언트, 프런트 도어, atrium 프로세스, SQLite 파일</title>
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" class="svg-head"/>
+        </marker>
+      </defs>
+
+      <!-- clients -->
+      <rect x="40" y="20" width="220" height="56" rx="8" class="svg-box"/>
+      <text x="150" y="44" text-anchor="middle" class="svg-t1">브라우저 (팀원)</text>
+      <text x="150" y="63" text-anchor="middle" class="svg-t2">HTTPS · 세션 쿠키</text>
+
+      <rect x="300" y="20" width="260" height="56" rx="8" class="svg-box"/>
+      <text x="430" y="44" text-anchor="middle" class="svg-t1">MCP 클라이언트 (팀원의 AI)</text>
+      <text x="430" y="63" text-anchor="middle" class="svg-t2">Claude · ChatGPT — Bearer(PAT · OAuth)</text>
+
+      <!-- front door -->
+      <rect x="40" y="112" width="520" height="40" rx="8" class="svg-box-2"/>
+      <text x="300" y="137" text-anchor="middle" class="svg-t2">프런트 도어 — TLS 종단(터널 · 프록시 중 하나, ADR-005 · 009)</text>
+      <line x1="150" y1="76" x2="150" y2="110" class="svg-line" marker-end="url(#arrow)"/>
+      <line x1="430" y1="76" x2="430" y2="110" class="svg-line" marker-end="url(#arrow)"/>
+
+      <!-- process -->
+      <rect x="20" y="180" width="740" height="270" rx="10" class="svg-box"/>
+      <text x="744" y="203" text-anchor="end" class="svg-t3">atrium 프로세스 — uvicorn 1 worker · HTTP(localhost)</text>
+      <line x1="150" y1="152" x2="150" y2="220" class="svg-line" marker-end="url(#arrow)"/>
+      <line x1="430" y1="152" x2="430" y2="220" class="svg-line" marker-end="url(#arrow)"/>
+
+      <rect x="40" y="222" width="220" height="56" rx="8" class="svg-ok"/>
+      <text x="150" y="246" text-anchor="middle" class="svg-t1">기본 콘솔</text>
+      <text x="150" y="265" text-anchor="middle" class="svg-t2">atrium/app/web — 서버가 그리는 HTML</text>
+
+      <rect x="300" y="222" width="260" height="56" rx="8" class="svg-ok"/>
+      <text x="430" y="246" text-anchor="middle" class="svg-t1">MCP 엔드포인트</text>
+      <text x="430" y="265" text-anchor="middle" class="svg-t2">atrium/app/mcp — /mcp · 도구 15개</text>
+
+      <rect x="590" y="222" width="150" height="56" rx="8" class="svg-decided"/>
+      <text x="665" y="246" text-anchor="middle" class="svg-t1">스킨</text>
+      <text x="665" y="265" text-anchor="middle" class="svg-t3">Decided — 아직 코드 없음</text>
+
+      <rect x="40" y="310" width="700" height="50" rx="8" class="svg-accent"/>
+      <text x="390" y="331" text-anchor="middle" class="svg-t1">atrium/core/service</text>
+      <text x="390" y="349" text-anchor="middle" class="svg-t2">조회 · 쓰기 함수 apply() 하나 · 동작 등급 판정</text>
+      <line x1="150" y1="278" x2="150" y2="308" class="svg-line" marker-end="url(#arrow)"/>
+      <line x1="430" y1="278" x2="430" y2="308" class="svg-line" marker-end="url(#arrow)"/>
+      <line x1="665" y1="278" x2="665" y2="308" class="svg-line" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+
+      <rect x="40" y="380" width="220" height="50" rx="8" class="svg-box-2"/>
+      <text x="150" y="401" text-anchor="middle" class="svg-t1">atrium/core/registry</text>
+      <text x="150" y="419" text-anchor="middle" class="svg-t2">타입 레지스트리(TOML)</text>
+
+      <rect x="280" y="380" width="220" height="50" rx="8" class="svg-box-2"/>
+      <text x="390" y="401" text-anchor="middle" class="svg-t1">atrium/core/auth</text>
+      <text x="390" y="419" text-anchor="middle" class="svg-t2">비밀번호 · 세션 · PAT · OAuth</text>
+
+      <rect x="520" y="380" width="220" height="50" rx="8" class="svg-box-2"/>
+      <text x="630" y="401" text-anchor="middle" class="svg-t1">atrium/core/store</text>
+      <text x="630" y="419" text-anchor="middle" class="svg-t2">연결 · 마이그레이션 · 백업</text>
+      <line x1="150" y1="360" x2="150" y2="378" class="svg-line" marker-end="url(#arrow)"/>
+      <line x1="390" y1="360" x2="390" y2="378" class="svg-line" marker-end="url(#arrow)"/>
+      <line x1="630" y1="360" x2="630" y2="378" class="svg-line" marker-end="url(#arrow)"/>
+
+      <!-- ops CLI -->
+      <rect x="790" y="222" width="150" height="56" rx="8" class="svg-ok"/>
+      <text x="865" y="246" text-anchor="middle" class="svg-t1">운영 CLI</text>
+      <text x="865" y="265" text-anchor="middle" class="svg-mono">atrium/cli/main.py</text>
+      <text x="865" y="300" text-anchor="middle" class="svg-t3">같은 core 코드</text>
+      <text x="865" y="315" text-anchor="middle" class="svg-t3">SQLite 잠금이</text>
+      <text x="865" y="330" text-anchor="middle" class="svg-t3">쓰기를 한 줄로</text>
+      <line x1="865" y1="340" x2="865" y2="376" class="svg-line" marker-end="url(#arrow)"/>
+
+      <!-- database -->
+      <path d="M790 388 a75 10 0 0 1 150 0 v52 a75 10 0 0 1 -150 0 z" class="svg-accent"/>
+      <path d="M790 388 a75 10 0 0 0 150 0" class="svg-line"/>
+      <text x="865" y="418" text-anchor="middle" class="svg-mono">data/atrium.sqlite</text>
+      <text x="865" y="434" text-anchor="middle" class="svg-t3">SQLite · FTS5</text>
+      <line x1="740" y1="405" x2="788" y2="405" class="svg-line" marker-end="url(#arrow)"/>
+
+      <!-- invariants -->
+      <text x="20" y="482" class="svg-t2">서버는 LLM을 부르지 않는다(REQ-002) · 서버는 바깥을 읽어 오지 않는다(REQ-014) — AI 기능은 전부 MCP 클라이언트 쪽에 있다.</text>
+      <text x="20" y="502" class="svg-t3">콘솔 · MCP · CLI는 모두 atrium/core/service의 같은 함수를 부르고, 각자 도메인 규칙을 갖지 않는다.</text>
+    </svg>
+    <figcaption>그림 1. 시스템 경계(ARCHITECTURE §1을 as-built에 맞춰 줄임). 초록 = 지금 있음, 점선 = 정했고 아직 없음.</figcaption>
+  </figure>
+
+  <h2>쓰기 한 번에 일어나는 일</h2>
+  <figure class="figure-box">
+    <svg viewBox="0 0 960 220" role="img" aria-labelledby="fig2-title">
+      <title id="fig2-title">쓰기 경로: 호출자가 apply()를 부르면 트랜잭션 하나에 네 가지가 함께 기록되고 Activity에서 되돌릴 수 있다</title>
+      <defs>
+        <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" class="svg-head"/>
+        </marker>
+      </defs>
+      <rect x="20" y="82" width="150" height="56" rx="8" class="svg-box"/>
+      <text x="95" y="106" text-anchor="middle" class="svg-t1">호출자</text>
+      <text x="95" y="125" text-anchor="middle" class="svg-t2">콘솔 · MCP · CLI</text>
+      <line x1="170" y1="110" x2="208" y2="110" class="svg-line" marker-end="url(#arrow2)"/>
+
+      <rect x="210" y="82" width="160" height="56" rx="8" class="svg-accent"/>
+      <text x="290" y="106" text-anchor="middle" class="svg-t1">apply()</text>
+      <text x="290" y="125" text-anchor="middle" class="svg-t2">검증 · 등급 판정</text>
+      <line x1="370" y1="110" x2="408" y2="110" class="svg-line" marker-end="url(#arrow2)"/>
+
+      <rect x="410" y="14" width="350" height="192" rx="10" class="svg-box-2"/>
+      <text x="426" y="36" class="svg-t3">트랜잭션 하나 — 전부 되거나 전부 안 된다</text>
+      <rect x="426" y="48" width="318" height="32" rx="6" class="svg-box"/>
+      <text x="440" y="69" class="svg-t2">엔티티 행 — <tspan class="svg-mono">persons · tasks · pages</tspan></text>
+      <rect x="426" y="86" width="318" height="32" rx="6" class="svg-box"/>
+      <text x="440" y="107" class="svg-t2">관계 · 외부 참조 — <tspan class="svg-mono">links · external_refs</tspan></text>
+      <rect x="426" y="124" width="318" height="32" rx="6" class="svg-box"/>
+      <text x="440" y="145" class="svg-t2">변경 기록 — <tspan class="svg-mono">commits · commit_events</tspan></text>
+      <rect x="426" y="162" width="318" height="32" rx="6" class="svg-box"/>
+      <text x="440" y="183" class="svg-t2">검색 색인 — <tspan class="svg-mono">search</tspan> (FTS5 trigram)</text>
+      <line x1="760" y1="110" x2="798" y2="110" class="svg-line" marker-end="url(#arrow2)"/>
+
+      <rect x="800" y="82" width="140" height="56" rx="8" class="svg-ok"/>
+      <text x="870" y="106" text-anchor="middle" class="svg-t1">Activity</text>
+      <text x="870" y="125" text-anchor="middle" class="svg-t2">누가 · via · Undo</text>
+    </svg>
+    <figcaption>그림 2. 쓰기 경로(ARCHITECTURE §5). 사람 · AI의 모든 변경은 누가 했는지와 함께 커밋으로 남고, Activity에서 커밋 단위로 되돌린다.</figcaption>
+  </figure>
+
+  <h2>타입 — 무엇을 담을 수 있나</h2>
+  <p>타입 이름 12개는 코어가 예약하고(<code>atrium/core/contracts/ids.py</code>), 실제 필드 · 관계 · 화면은 <code>atrium/core/registry/types/*.toml</code>이 정한다.
+    지금 코어에 정의가 있는 타입은 3개이고, 나머지 예약 이름은 확장이 정의한다(<code>atrium.extensions</code> — #146). 회사 설정 파일의 <code>types</code>가 켤 타입을 고르고, 끈 타입은 사이드바 · 라우트 · MCP 도구 · 관계 후보에서 함께 사라진다.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>타입</th><th>ID</th><th>켜기</th><th>무엇</th><th>상태</th></tr></thead>
+      <tbody>
+        <tr><td class="nowrap"><code>person</code></td><td class="nowrap"><code>P-n</code></td><td class="nowrap">항상 켜짐</td><td>팀원과 바깥 사람. 이름 · 이메일 · 역할 · 시간대 등</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap"><code>task</code></td><td class="nowrap"><code>T-n</code></td><td class="nowrap">항상 켜짐</td><td>작업. 상태(backlog · ready · in_progress · done) · 담당 · 마감 · 진행 노트</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap"><code>page</code></td><td class="nowrap"><code>W-n</code></td><td class="nowrap">켤 수 있음</td><td>위키 페이지. 마크다운 본문, 고칠 때마다 리비전이 쌓인다(<code>W-5.r4</code> 꼴)</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td>organization · business_line · engagement · project · meeting · decision · fact · finance · system</td><td>—</td><td class="nowrap">켤 수 있음</td><td>이름만 정해 둔 타입 9개. 레지스트리 정의(TOML)가 아직 없다</td><td><span class="status status-decided">Decided</span> ADR-013</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>콘솔 화면 — 지금 열리는 것</h2>
+  <p>사이드바는 서버가 그린다(<code>atrium/app/web/nav.py</code>). 항목은 그 화면의 라우트가 있고 타입이 켜져 있을 때만 보인다.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>화면</th><th>경로</th><th>할 수 있는 것</th><th>상태</th></tr></thead>
+      <tbody>
+        <tr><td class="nowrap">Login · Invite</td><td class="nowrap"><code>/login</code> · <code>/invite/…</code></td><td>비밀번호 로그인, 초대 링크로 첫 비밀번호 정하기. Google 로그인은 아직 없다</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">Home</td><td class="nowrap"><code>/</code></td><td>오늘 화면 — 나에게 넘어온 일 · 오늘 할 일 · 에이전트가 한 일 · 최근 페이지 · 빠른 메모 · 검토 수(#158)</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">Review</td><td class="nowrap"><code>/review</code></td><td>확인할 변경을 보고 확인 표시</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">Activity</td><td class="nowrap"><code>/activity</code></td><td>커밋 목록 · 커밋 하나의 변경 내용 · Undo</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">Tasks</td><td class="nowrap"><code>/tasks</code></td><td>목록 · 상세 · 새로 · 편집 · 빠른 추가 · 일괄 상태/담당/가져가기 · 진행 노트</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">People</td><td class="nowrap"><code>/people</code></td><td>공통 화면 — 목록 · 상세 · 새로 · 편집 · 철회/복원 · 관계 · 외부 참조</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">Pages</td><td class="nowrap"><code>/pages</code></td><td>공통 화면 + 종류 배지 · 한 줄 요약 · 종류 필터 · 편집은 새 리비전 저장 · 리비전 기록 보기 (<code>page</code>를 켰을 때)</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">OAuth 동의</td><td class="nowrap"><code>/oauth/authorize</code></td><td>MCP 클라이언트의 연결을 허락하거나 거절</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">Settings</td><td class="nowrap"><code>/settings/…</code></td><td>Profile · Connections · Users · Company · System · Skins. 라우트가 없어 사이드바에 나오지 않는다</td><td><span class="status status-decided">Decided</span> SCREENS</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>MCP 도구 15개</h2>
+  <p>공통 도구 5개(<code>search</code> · <code>get</code> · <code>list</code> · <code>create</code> · <code>update</code>)의 입력 스키마는 켜진 타입의 레지스트리에서 생성된다
+    (<code>atrium/core/registry/mcp.py</code>). 나머지는 이름이 정해진 도구다(<code>atrium/app/mcp/tools.py</code>). 사람만 할 수 있는 동작은 MCP에서 거절된다.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>묶음</th><th>도구</th><th>하는 일</th></tr></thead>
+      <tbody>
+        <tr><td class="nowrap">알기</td><td class="nowrap"><code>describe_schema</code></td><td>켜진 타입의 필드 · 관계 · 목록 필터 · 동작 등급 · 입력 스키마. 쓰기 전에 부른다</td></tr>
+        <tr><td class="nowrap">읽기</td><td class="nowrap"><code>search</code> · <code>get</code> · <code>list</code></td><td>전문 검색 · id로 하나(관계 · 외부 참조 · 콘솔 링크 포함) · 한 타입의 목록(필터 · 커서)</td></tr>
+        <tr><td class="nowrap">기록 보기</td><td class="nowrap"><code>list_activity</code></td><td>최근 커밋을 새것부터 — 누가 · 어느 클라이언트로 · 무엇을</td></tr>
+        <tr><td class="nowrap">쓰기</td><td class="nowrap"><code>create</code> · <code>update</code></td><td>객체 만들기 · 바뀌는 필드만 고치기(<code>base_ver</code>로 동시 수정 거절)</td></tr>
+        <tr><td class="nowrap">관계</td><td class="nowrap"><code>link</code> · <code>unlink</code></td><td>스키마가 허용하는 관계 더하기 · 빼기</td></tr>
+        <tr><td class="nowrap">외부 참조</td><td class="nowrap"><code>add_external_ref</code> · <code>remove_external_ref</code></td><td>객체가 다른 시스템의 무엇에 해당하는지(ID · URL) 적기 · 빼기</td></tr>
+        <tr><td class="nowrap">작업</td><td class="nowrap"><code>set_task_status</code> · <code>assign_task</code> · <code>add_task_note</code></td><td>상태 옮기기 · 담당 정하기/풀기 · 진행 노트 더하기(고칠 수 없고 쌓기만)</td></tr>
+        <tr><td class="nowrap">페이지</td><td class="nowrap"><code>revise_page</code></td><td>새 제목 · 본문을 다음 리비전으로 저장(이전 리비전은 남는다) · 종류 · 한 줄 요약 수정</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>운영 형태</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>항목</th><th>지금</th><th>상태</th></tr></thead>
+      <tbody>
+        <tr><td class="nowrap">프로세스</td><td>앱 프로세스 1개(uvicorn · worker 1)가 콘솔과 MCP를 같이 서빙한다. 별도 DB 서버 · 큐 · 캐시가 없다</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">데이터</td><td>데이터 폴더 하나 — <code>atrium.sqlite</code> · 설정 · 비밀값 · 백업. 시작 때 마이그레이션을 적용하고, 그 전에 스냅샷을 남긴다</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">백업</td><td>앱 안 스케줄러가 매일 DB 스냅샷과 설정 · 비밀값을 <code>backups/atrium-&lt;요일&gt;.tar.gz</code>로 묶는다(요일 슬롯 순환). 별도 위치 복사는 호스트의 일</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">운영 CLI</td><td><code>init</code> · <code>backup</code> · <code>restore</code> · <code>restore-check</code> · <code>serve</code> · <code>user invite</code> · <code>user reset</code> · <code>token create</code> · <code>token list</code> · <code>token revoke</code></td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">실행 형태</td><td>macOS 호스트에서 소스 실행(<code>uv run</code> + launchd) — <code>ops/deploy/macos/</code>의 설치 · 재시작 · 백업 복사 스크립트</td><td><span class="status status-built">As-built</span></td></tr>
+        <tr><td class="nowrap">이미지 단계</td><td>컨테이너 이미지와 <code>atrium-ctl update &lt;tag&gt;</code>(실패하면 직전 태그로 자동 복귀)</td><td><span class="status status-decided">Decided</span> ADR-005 · 009</td></tr>
+        <tr><td class="nowrap">상태 점검</td><td><code>GET /healthz</code>는 인증 없이 <code>{"status":"ok"}</code>만 답한다. 로그는 stdout</td><td><span class="status status-built">As-built</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>더 읽을 곳</h2>
+  <ul>
+    <li><code>docs/official/PRD.md</code> — 무엇을 왜 만드는가(문제 · 목표 · 시나리오)</li>
+    <li><code>docs/official/ARCHITECTURE.md</code> — 시스템 경계 · 데이터 모델 · 쓰기 경로 · 운영 표면</li>
+    <li><code>docs/official/SCREENS.md</code> — 화면과 MCP 도구 목록의 정본</li>
+    <li><code>docs/decisions/</code> — 결정의 정본(ADR)</li>
+  </ul>
+</article>
+</body>
+</html>

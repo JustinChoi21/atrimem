@@ -1,0 +1,35 @@
+{# SCR-077 — a page's revisions, newest first; picking one (`?rev=n`) shows that body as it was.
+   Revisions are only added — an earlier body comes back by saving it again or by Undo. #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% block content %}
+<p class="crumb"><a href="{{ spec.list.path }}">{{ t('types.page.plural') }}</a> / <a href="{{ detail }}">{{ title }}</a></p>
+{{ ui.page_head(type_key, 'page_history', t('pages.history_title', title=title)) }}
+<div class="history-layout">
+  <section class="panel" aria-labelledby="revisions-title">
+    <h2 id="revisions-title">{{ t('pages.revisions', count=revisions|length) }}</h2>
+    <ol class="revisions">
+      {% for r in revisions %}
+      {% set when = t(r.when.key, **r.when.params) if r.when.key else r.when.text %}
+      <li{% if selected and selected.n == r.n %} aria-current="true" class="current"{% endif %}>
+        <a href="{{ r.href }}">{{ t('pages.revision', n=r.n) }}</a>
+        {% if r.n == latest_n %}{{ ui.badge('pages.latest', 'accent') }}{% endif %}
+        <span class="muted"><time datetime="{{ r.when.stamp }}" title="{{ r.when.title or '' }}">{{ when }}</time> · {{ ent.label(r.author) }}</span>
+        {% if r.via is not none %}{{ ui.via(r.via) }}{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% if selected %}
+  <article class="panel page-body md" aria-labelledby="selected-title">
+    {% set when = t(selected.when.key, **selected.when.params) if selected.when.key else selected.when.text %}
+    <h2 id="selected-title">{{ t('pages.revision', n=selected.n) }} · {{ selected.title }}</h2>
+    <p class="hint">{{ t('pages.revision_by', n=selected.n, when=when, name=ent.label(selected.author)) }} <span class="entity-id">{{ selected.id }}</span></p>
+    {% if selected_body %}{{ selected_body|markdown }}{% else %}<p class="muted">{{ t('pages.no_body') }}</p>{% endif %}
+  </article>
+  {% else %}
+  <p class="muted">{{ t('pages.pick_revision') }}</p>
+  {% endif %}
+</div>
+{% endblock %}

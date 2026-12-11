@@ -1,0 +1,97 @@
+/* SCR-003 the memory map (issue 163) — only `/map` links this file. Colours: tokens.css only; the
+   stage is dark in both themes (`--map-bg`), so additive glow stays visible. Without JS the stage
+   and the panel stay hidden and the area list is the screen. */
+
+.map-summary { margin: -8px 0 12px; color: var(--text-2); font-size: 14px; }
+.map-hint { margin: 0 0 12px; font-size: 14px; }
+
+.map-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 20px; }
+.map-main { min-width: 0; }
+
+.map-stage {
+  margin: 0 0 16px; border-radius: 8px; overflow: hidden;
+  background: var(--map-bg); border: 1px solid var(--border);
+}
+.map-canvas {
+  display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 70vh; cursor: grab;
+  touch-action: pan-x pan-y; /* one finger scrolls the page; two fingers are the map's (map.js) */
+}
+.map-canvas.map-pointing { cursor: pointer; }
+.map-canvas.map-dragging { cursor: grabbing; }
+.map-view { display: block; }
+.map-view:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Under the canvas, never over it: the replay row, then the hint line and the camera buttons. */
+.map-timeline {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  padding: 6px 10px; background: var(--surface); border-top: 1px solid var(--border);
+}
+.map-timeline input { flex: 1 1 10rem; min-width: 0; margin: 0; accent-color: var(--accent); }
+.map-timeline .btn { white-space: nowrap; }
+.map-timeline [data-map-replay-icon] { display: inline-block; width: 1.1em; text-align: center; }
+.map-timeline [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+/* A fixed width with room for the longest date (and time, in a young store) in every locale, so the
+   slider keeps its length while the date runs. */
+.map-timeline-times { --map-date-width: 15rem; }
+.map-timeline-date { flex: none; width: var(--map-date-width, 11rem); white-space: nowrap; color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.map-controls {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+  padding: 6px 10px; background: var(--surface); border-top: 1px solid var(--border);
+}
+.map-controls-hint { flex: 1 1 16rem; color: var(--text-2); font-size: 12px; }
+.map-controls-hint p { margin: 0; }
+.map-controls-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.map-controls-buttons .btn { white-space: nowrap; }
+.map-controls-buttons [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.map-controls-buttons [data-map-zoom-in], .map-controls-buttons [data-map-zoom-out] { min-width: 32px; justify-content: center; }
+
+.map-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
+.map-chip a {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-1);
+  font-size: 13px; text-decoration: none;
+}
+.map-chip a:hover { background: var(--surface-2); }
+.map-chip a[aria-current="page"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+.map-more { margin: -6px 0 14px; font-size: 14px; }
+.map-more summary { cursor: pointer; color: var(--text-2); }
+.map-more-list { columns: 3 14rem; margin: 8px 0; padding: 0; list-style: none; }
+.map-more-list li { padding: 2px 0; break-inside: avoid; overflow-wrap: anywhere; }
+
+.map-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 20px; }
+.map-area .panel-head { margin-bottom: 8px; }
+.map-items { list-style: none; margin: 0; padding: 0; }
+.map-items li {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 5px 0;
+  border-bottom: 1px solid var(--border); overflow-wrap: anywhere;
+}
+.map-items li:last-child { border-bottom: 0; }
+.map-items a.map-selected { font-weight: 600; }
+.map-meta { font-size: 12px; color: var(--text-3); }
+
+.map-panel {
+  padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 1px 2px var(--shadow);
+}
+.map-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.map-panel-head h2 { flex: 1 1 auto; min-width: 0; margin: 0 0 8px; font-size: 16px; overflow-wrap: anywhere; }
+/* The title takes the rest of the row and wraps; the button keeps its label on one line (issue 168). */
+.map-panel-head .btn { flex: none; white-space: nowrap; }
+.map-panel-summary { margin: 0 0 10px; color: var(--text-2); font-size: 14px; }
+.map-panel-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; font-size: 14px; }
+.map-panel-facts dt { color: var(--text-3); }
+.map-panel-facts dd { margin: 0; }
+
+/* Wide screens: the panel is a column beside the map that stays in view while the list scrolls. */
+@media (min-width: 1024px) {
+  .map-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .map-ready { grid-template-columns: minmax(0, 1fr) 300px; }
+  .map-ready .map-panel { position: sticky; top: 16px; align-self: start; }
+}
+/* Narrower: the panel is a sheet at the bottom, shown only once something is picked; keyboard focus
+   in the list scrolls an item clear of the sheet it opens. */
+@media (max-width: 1023.98px) {
+  .map-panel { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 20; max-height: 50vh; overflow: auto; }
+  .map-panel[data-idle] { display: none; }
+  .map-ready .map-main :is(a, button, summary, input) { scroll-margin-bottom: 55vh; }
+}

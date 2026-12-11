@@ -1,0 +1,175 @@
+"""Personal access tokens — how MCP clients such as Claude Code sign in (ADR-006 ④ · REQ-082).
+
+A member issues a token with a name, a scope (`read` | `write`) and an expiry — 90 days unless they
+choose another, at most ten years. A new token always expires (issue #199); tokens issued before
+that without one keep working until revoked. The token is shown once; `personal_tokens` keeps its
+SHA-256 and when it was last used (REQ-009). A request's `Authorization: Bearer` token is valid
+while it is not revoked, not expired and its member is active — deactivating a member stops their
+tokens at once (ADR-006 ⑥). The token's scope only narrows what the member's role allows
+(REQ-007); the write function enforces it. Each token is one connection (`pat-<n>`) with its own
+sensitive read switch, off until an admin turns it on (atrium/core/auth/sensitive_read.py ·
+ADR-021).
+"""
+
+import sqlite3
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from atrium.core.auth.accounts import Members
+from atrium.core.auth.sensitive_read import (
+    PAT_KEY,
+    SensitiveRead,
+    columns_for,
+    hour_end,
+    stored_value,
+)
+from atrium.core.auth.store import stamp
+from atrium.core.auth.tokens import new_token, token_hash
+from atrium.core.contracts.records import TokenScope
+
+TOKEN_PREFIX = "atr_pat_"  # makes a leaked token recognisable to secret scanners
+NAME_MAX_LENGTH = 80
+DEFAULT_EXPIRY = timedelta(days=90)  # issue #199 — the CLI's default since I-08
+MAX_EXPIRY = timedelta(days=3650)
+LAST_USED_TOUCH = timedelta(minutes=5)  # how stale `last_used_at` may get before a call updates it
+_COLUMNS = (
+    "id, person_id, name, scope, created_at, expires_at, last_used_at, revoked_at, "
+    "sensitive_read, sensitive_read_until"
+)
+
+
+class TokenError(ValueError):
+    """The token cannot be issued as asked — the message says why."""
+
+
+@dataclass(frozen=True, slots=True)
+class PersonalToken:
+    """A stored token, without the secret."""
+
+    id: int
+    person_id: str
+    name: str
+    scope: TokenScope
+    created_at: str
+    expires_at: str | None
+    last_used_at: str | None
+    revoked_at: str | None
+    sensitive_read: SensitiveRead = SensitiveRead.OFF  # as it stood when the row was read
+    sensitive_read_until: str | None = None  # the end of an hour that is on
+
+    @property
+    def key(self) -> str:
+        """The connection key (`pat-<n>`) — ADR-021."""
+        return PAT_KEY.format(id=self.id)
+
+
+@dataclass(frozen=True, slots=True)
+class IssuedToken:
+    token: str  # shown once; only its hash is stored
+    record: PersonalToken
+
+
+def _record(row: tuple[object, ...], now: datetime) -> PersonalToken:
+    token_id, person_id, name, scope, created, expires, used, revoked, flag, until = row
+    return PersonalToken(
+        int(str(token_id)),
+        str(person_id),
+        str(name),
+        TokenScope(str(scope)),
+        str(created),
+        None if expires is None else str(expires),
+        None if used is None else str(used),
+        None if revoked is None else str(revoked),
+        stored_value(flag, until, now),
+        hour_end(flag, until, now),
+    )
+
+
+class PersonalTokens:
+    def __init__(
+        self, conn: sqlite3.Connection, members: Members, clock: Callable[[], datetime]
+    ) -> None:
+        self.conn = conn
+        self.members = members
+        self._clock = clock
+
+    def create(
+        self,
+        person_id: str,
+        name: str,
+        scope: TokenScope,
+        expires_in: timedelta = DEFAULT_EXPIRY,
+    ) -> IssuedToken:
+        """Issue a token for an active member, valid for `expires_in` (at most `MAX_EXPIRY`)."""
+        member = self.members.by_id(person_id)
+        if member is None or not member.active:
+            raise TokenError(f"{person_id} is not an active team member")
+        name = name.strip()
+        if not name or len(name) > NAME_MAX_LENGTH:
+            raise TokenError(f"the token name needs 1 to {NAME_MAX_LENGTH} characters")
+        if not timedelta(0) < expires_in <= MAX_EXPIRY:
+            raise TokenError(f"the expiry must be within {MAX_EXPIRY.days} days")
+        now = self._clock()
+        expires = stamp(now + expires_in)
+        token = TOKEN_PREFIX + new_token()
+        cursor = self.conn.execute(
+            "INSERT INTO personal_tokens (token_hash, person_id, name, scope, created_at, "
+            "expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (token_hash(token), person_id, name, scope.value, stamp(now), expires),
+        )
+        record = PersonalToken(
+            int(cursor.lastrowid or 0), person_id, name, scope, stamp(now), expires, None, None
+        )
+        return IssuedToken(token, record)
+
+    def revoke(self, token_id: int) -> bool:
+        """Stop a token at once. False when there is no live token with this id."""
+        cursor = self.conn.execute(
+            "UPDATE personal_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
+            (stamp(self._clock()), token_id),
+        )
+        return cursor.rowcount == 1
+
+    def set_sensitive_read(self, token_id: int, value: SensitiveRead) -> bool:
+        """Set a live token's sensitive read switch (ADR-021). Only the console's admin screen calls
+        this (#124) — never a CLI command or an MCP tool. False when there is no live token."""
+        flag, until = columns_for(value, self._clock())
+        cursor = self.conn.execute(
+            "UPDATE personal_tokens SET sensitive_read = ?, sensitive_read_until = ? "
+            "WHERE id = ? AND revoked_at IS NULL",
+            (flag, until, token_id),
+        )
+        return cursor.rowcount == 1
+
+    def listed(self, person_id: str | None = None) -> list[PersonalToken]:
+        """Every stored token (newest first), or one member's."""
+        where, params = ("WHERE person_id = ?", (person_id,)) if person_id else ("", ())
+        rows = self.conn.execute(
+            f"SELECT {_COLUMNS} FROM personal_tokens {where} ORDER BY id DESC", params
+        ).fetchall()
+        now = self._clock()
+        return [_record(tuple(row), now) for row in rows]
+
+    def verify(self, token: str) -> PersonalToken | None:
+        """The live token a Bearer value belongs to; marks it used. None when it does not work."""
+        hashed = token_hash(token)
+        row = self.conn.execute(
+            f"SELECT {_COLUMNS} FROM personal_tokens WHERE token_hash = ? AND revoked_at IS NULL",
+            (hashed,),
+        ).fetchone()
+        if row is None:
+            return None
+        now = self._clock()
+        found = _record(tuple(row), now)
+        if found.expires_at is not None and found.expires_at <= stamp(now):
+            return None
+        member = self.members.by_id(found.person_id)
+        if member is None or not member.active:
+            return None
+        if found.last_used_at is None or found.last_used_at <= stamp(now - LAST_USED_TOUCH):
+            self.conn.execute(
+                "UPDATE personal_tokens SET last_used_at = ? WHERE token_hash = ?",
+                (stamp(now), hashed),
+            )
+        return found

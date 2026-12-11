@@ -1,0 +1,5 @@
+# 배포 아티팩트 줄바꿈 고정 — 어떤 OS에서 체크아웃해도 실행 대상 OS에 맞게
+*.sh text eol=lf
+*.service text eol=lf
+*.nft text eol=lf
+*.bat text eol=crlf

@@ -1,0 +1,87 @@
+# Atrium config package — synthetic example (Example Co). `atrimem init` copies this file to
+# <data folder>/config/atrium.toml. Edit it, then restart to apply (ARCHITECTURE §8).
+
+[company]
+name = "Example Co"
+timezone = "America/Chicago"
+currency = "USD"
+default_locale = "en"        # en | ko
+week_starts_on = "monday"    # monday | sunday
+
+[server]
+base_url = "https://atrium.example.com"   # base for invite links, MCP instructions and OAuth
+# trusted_proxies = ["172.18.0.0/16"]      # forwarding proxies whose X-Forwarded-For counts; unset = 127.0.0.1
+                                         # and ::1 only. A network must lie inside 10/8, 172.16/12, 192.168/16,
+                                         # 127/8, 169.254/16, 100.64/10, fc00::/7 or fe80::/10; anything else is
+                                         # one address (/32 · /128). IPv4-mapped IPv6 networks are refused
+
+[types]
+# Types to switch on (default: every type the installed code defines). person and task are always
+# on. A type that is off disappears from the sidebar, routes, MCP tools and relation choices.
+# The other reserved type names belong to extensions; one listed here that nothing installed
+# defines is ignored with a warning at start.
+enabled = ["page"]
+
+[auth]
+local_login = true
+google_login = false
+google_client_id = ""        # the secret goes in secrets/google_client_secret
+google_allowed_domains = []  # empty = no domain limit (only registered emails pass, always)
+# session_max_days = 30      # a session ends this many days after sign-in, however much it is used
+
+[mcp]
+enabled = true
+oauth = false                # OAuth for Claude app · Cowork · ChatGPT web connectors (needs a public HTTPS base_url)
+instructions = "This is the memory of Alex Admin: wiki pages and tasks. Write in the language the page is in."
+
+[backup]
+daily_at = "03:30"           # company time zone
+slots = 7                    # weekday slots
+recipients = []              # age public keys (age1…) — set to encrypt the archives (ADR-020); the secret key never goes on the server
+
+[docs]
+enabled = false              # true shows the server checkout's docs/ (dashboard · official · ADRs) at /docs
+                             # to signed-in members — for a development install, not one others use
+
+[lint]
+# map_page = "W-1"           # the map page every AI starts from: `atrimem lint` reports its broken references
+                             # and an update older than 14 days (#95); unset = no map section
+
+# [lint.speaker]             # decision lines without a speaker marker on log pages (#104); unset = no section
+# since = 2026-11-24         # only lines added from this day on count (company time zone) — log pages are append-only
+# title_prefixes = ["[Decisions]"]  # pages whose title starts with one of these …
+# kinds = ["log"]            # … and whose kind is one of these (set at least one filter; every one set must match)
+# markers = ["Owner(", "Agent(", "Proposal:"]  # example markers: a decision line (top-level list item) is
+                             # marked when its text starts with one — e.g. `Owner(2026-11-24): "…"`,
+                             # `Agent(2026-11-24, reversible): …`, `Proposal: …`
+
+[index]
+areas = []                   # area index pages for `atrimem index` (#94): [{ parent = "W-n", page = "W-m" }, …]
+                             # — the child pages of each parent, listed in its own index page
+
+[metrics]
+mcp_response_sizes = false   # true records each MCP tool answer's size (tool · object id · caller · bytes),
+                             # never its arguments or contents; `atrimem lint` reports the largest (#98)
+
+[capture]
+# inbox = "W-1"              # the page POST /capture saves notes under (ADR-022) — make the page first;
+                             # unset = the endpoint is off (404). Devices use a `--scope capture` token
+
+[review]
+skip_page_kinds = []         # page kinds whose updates Review leaves out (#155), e.g. ["status", "log"] for
+                             # pages agents rewrite by rule; a commit is left out only when every change in it
+                             # updates such a page — creates, retracts and other items still show. Activity keeps them
+
+[console]
+theme = "light"              # light | dark — the theme a member sees until they choose their own
+                             # in the sidebar, and the one the sign-in screens use (#165)
+
+[search]                     # how search ranks hits (#108) — console, MCP `search` and `atrimem eval recall` alike:
+title_weight = 4             # each query word adds the weight of every field it appears in (0–100; 0 = not counted),
+summary_weight = 2           # highest total first; bm25 with the same weights breaks ties, then the newest.
+body_weight = 1              # Doubling makes a title match beat summary + body, and a summary match beat the body alone
+
+[[bootstrap.users]]          # read once by `atrimem init`; afterwards members are database data
+name = "Alex Admin"
+email = "alex@example.com"
+role = "admin"

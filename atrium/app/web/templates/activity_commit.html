@@ -1,0 +1,44 @@
+{# SCR-051 — one commit: who · when · path · command id · undo relation · each event's values. #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% import "_activity.html" as act with context %}
+{% block content %}
+<p class="crumb"><a href="/activity">{{ t('nav.activity') }}</a></p>
+{% call ui.page_head('activity.commit_title', 'activity_commit', t('activity.commit_title', seq=row.seq)) %}{{ act.undo_button(row, back, undo_cmd) }}{% endcall %}
+{% if notice %}<p class="notice notice-ok" role="status">{{ t('activity.notice.' ~ notice) }}</p>{% endif %}
+{% if refused %}<p class="notice notice-err" role="alert">{{ say(refused) }}</p>{% endif %}
+{% if row.undo.reason and not refused %}<p class="hint">{{ say(row.undo.reason) }}</p>{% endif %}
+<p class="lead">{{ say(row.summary) }}</p>
+<dl class="fields">
+  <div class="field-row"><dt>{{ t('activity.col.when') }}</dt><dd>{{ ent.show(row.when) }}</dd></div>
+  <div class="field-row"><dt>{{ t('activity.col.who') }}</dt><dd>{{ ent.show(row.who) }}</dd></div>
+  <div class="field-row"><dt>{{ t('activity.col.path') }}</dt><dd>{{ act.path_chip(row.path) }}</dd></div>
+  <div class="field-row"><dt>{{ t('activity.action') }}</dt><dd><code>{{ commit.action }}</code></dd></div>
+  <div class="field-row"><dt>{{ t('activity.command') }}</dt><dd><code>{{ commit.cmd }}</code></dd></div>
+  {% if row.undo_of %}<div class="field-row"><dt>{{ t('activity.undoes') }}</dt><dd><a href="/activity/{{ row.undo_of }}">#{{ row.undo_of }}</a></dd></div>{% endif %}
+  {% if row.undone_by %}<div class="field-row"><dt>{{ t('activity.undone_by') }}</dt><dd><a href="/activity/{{ row.undone_by }}">#{{ row.undone_by }}</a></dd></div>{% endif %}
+</dl>
+{% if events_total > events|length %}<p class="hint">{{ t('activity.events_cut', shown=events|length, total=events_total) }}</p>{% endif %}
+{% for event in events %}
+<section class="panel" aria-labelledby="event-{{ event.n }}">
+  <h2 id="event-{{ event.n }}"><code>{{ event.kind }}</code> · {{ ent.show(event.target) }} <span class="muted">{{ t('activity.version', ver=event.ver) }}</span></h2>
+  {% if event.removed %}
+  <p class="muted">{{ t('activity.content_removed') }}</p>
+  {% elif event.changes %}
+  <table class="table">
+    <thead><tr><th scope="col">{{ t('activity.field') }}</th><th scope="col">{{ t('activity.before') }}</th><th scope="col">{{ t('activity.after') }}</th></tr></thead>
+    <tbody>
+      {% for change in event.changes %}
+      <tr>
+        <td data-label="{{ t('activity.field') }}">{{ ent.label(change.field) }}</td>
+        <td data-label="{{ t('activity.before') }}">{{ ent.show(change.before) }}</td>
+        <td data-label="{{ t('activity.after') }}">{{ ent.show(change.after) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,66 @@
+# Synthetic Organization type of the sample extension (#146) — no real data.
+[type]
+name = "organization"
+prefix = "O"
+table = "organizations"
+route = "organizations"
+title_field = "name"
+status_field = "relationship"
+
+[[fields]]
+name = "name"
+kind = "str"
+required = true
+max_length = 200
+
+[[fields]]
+name = "relationship"
+kind = "enum"
+required = true
+values = ["prospect", "client"]
+default = "prospect"
+
+[[fields]]
+name = "founded_on"
+kind = "date"
+
+[[fields]]
+name = "next_call_at"
+kind = "datetime"
+
+[[fields]]
+name = "headcount"
+kind = "int"
+
+[[fields]]
+name = "owner"
+kind = "ref"
+to = ["person"]
+
+[search]
+title = "name"
+body = []
+
+[list]
+columns = ["name", "relationship"]
+filters = ["relationship"]
+sort = "name"
+
+[actions.list]
+grade = "read"
+[actions.get]
+grade = "read"
+[actions.search]
+grade = "read"
+[actions.create]
+grade = "write"
+[actions.update]
+grade = "write"
+[actions.retract]
+grade = "human"
+[actions.restore]
+grade = "human"
+role = "admin"
+[actions.purge]
+grade = "human"
+role = "admin"

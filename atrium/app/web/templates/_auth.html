@@ -1,0 +1,28 @@
+{# Screens outside the shell, like SCR-093: for people who are not signed in (SCR-090 · SCR-091) and
+   the OAuth consent screen (SCR-092). No inline script or style (CSP). The language links keep the
+   page and only change `lang`; a screen whose page carries a query drops them (`block lang`). #}
+<!doctype html>
+<html lang="{{ locale }}" data-theme="{{ theme }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block title %}{% endblock %} · {{ company }}</title>
+  <link rel="stylesheet" href="{{ static_url('tokens.css') }}">
+  <link rel="stylesheet" href="{{ static_url('app.css') }}">
+</head>
+<body>
+  <main class="auth-page">
+    <section class="auth-card">
+      <p class="auth-company"><span class="brand-mark" aria-hidden="true">{{ company[:1] }}</span><span>{{ company }}</span></p>
+      {% block card %}{% endblock %}
+      {% block lang %}
+      <nav class="auth-lang" aria-label="{{ t('auth.language') }}">
+        <a href="{{ action }}?lang=en"{% if locale == 'en' %} aria-current="true"{% endif %} lang="en">English</a>
+        <a href="{{ action }}?lang=ko"{% if locale == 'ko' %} aria-current="true"{% endif %} lang="ko">한국어</a>
+      </nav>
+      {% endblock %}
+    </section>
+  </main>
+</body>
+</html>

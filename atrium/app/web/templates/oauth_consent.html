@@ -1,0 +1,38 @@
+{# SCR-092 Authorize app (ADR-006 ⑤). The signed-in member lets an MCP client act as them, read only
+   or read and write — never beyond their role (REQ-007) — or denies it. Either answer goes back to
+   the client's redirect URI, whose host is shown. `pending` is None when the request was already
+   answered or expired. The screen is in the member's own language, so it has no language links.
+   Anyone can register a client and send a member here, so the screen asks them to allow only a
+   connection they just started and shows when the client registered (issue #32). #}
+{% extends "_auth.html" %}
+{% import "_entity.html" as ent with context %}
+{% block title %}{{ t('oauth.title') if pending else t('oauth.expired_title') }}{% endblock %}
+{% block card %}
+{% if pending %}
+<h1>{{ t('oauth.title') }}</h1>
+<p class="auth-lead">{{ t('oauth.lead', client=pending.client_name, company=company, name=viewer.name) }}</p>
+<p class="notice notice-warn" role="note">{{ t('oauth.only_if_you_started', client=pending.client_name) }}</p>
+<p class="auth-hint">{{ t('oauth.registered') }} {{ ent.show(registered) }}</p>
+<form class="auth-form" method="post" action="/oauth/authorize">
+  <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
+  <input type="hidden" name="request" value="{{ request_token }}">
+  <fieldset class="consent-scopes">
+    <legend>{{ t('oauth.access') }}</legend>
+    {% for scope in scopes %}
+    <label><input type="radio" name="scope" value="{{ scope }}"{% if loop.first %} checked{% endif %}> {{ t('oauth.scope.' ~ scope) }}</label>
+    {% endfor %}
+  </fieldset>
+  <p class="auth-hint">{{ t('oauth.acts_as_you') }}</p>
+  <p class="auth-hint">{{ t('oauth.sensitive_off') }}</p>
+  <p class="auth-hint">{{ t('oauth.return_to', host=return_host) }}</p>
+  <div class="consent-actions">
+    <button class="btn btn-primary" type="submit" name="decision" value="allow">{{ t('oauth.allow') }}</button>
+    <button class="btn" type="submit" name="decision" value="deny">{{ t('oauth.deny') }}</button>
+  </div>
+</form>
+{% else %}
+<h1>{{ t('oauth.expired_title') }}</h1>
+<p class="auth-lead">{{ t('oauth.expired_body') }}</p>
+{% endif %}
+{% endblock %}
+{% block lang %}{% endblock %}

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Atrium weekly area index pages (#94) — rendered by install.sh (an index admin given).
+     Every Monday 04:50 on the Mac's clock it runs atrium index and saves the changed index
+     pages, before the 05:00 lint report. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>@@LABEL@@.index</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@@UV@@</string>
+    <string>run</string>
+    <string>--frozen</string>
+    <string>python</string>
+    <string>-m</string>
+    <string>atrium.cli</string>
+    <string>--data</string>
+    <string>@@DATA@@</string>
+    <string>index</string>
+    <string>--write</string>
+    <string>--by</string>
+    <string>@@INDEX_BY@@</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>@@REPO@@</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>@@PATH@@</string>
+    <key>PYTHONUNBUFFERED</key>
+    <string>1</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Weekday</key>
+    <integer>1</integer>
+    <key>Hour</key>
+    <integer>4</integer>
+    <key>Minute</key>
+    <integer>50</integer>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>StandardOutPath</key>
+  <string>@@LOG_DIR@@/index.log</string>
+  <key>StandardErrorPath</key>
+  <string>@@LOG_DIR@@/index.log</string>
+</dict>
+</plist>
