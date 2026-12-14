@@ -9,6 +9,10 @@ tokens at once (ADR-006 ⑥). The token's scope only narrows what the member's r
 (REQ-007); the write function enforces it. Each token is one connection (`pat-<n>`) with its own
 sensitive read switch, off until an admin turns it on (atrium/core/auth/sensitive_read.py ·
 ADR-021).
+
+A `feed` token (ADR-023) carries its feed's filters on its row (`FeedFilter` — 0020): chosen when it
+is issued, never changed by the feed's address. It has no sensitive read switch: the feed always
+leaves sensitive tasks out, so the switch cannot be turned on for it.
 """
 
 import sqlite3
@@ -26,7 +30,7 @@ from atrium.core.auth.sensitive_read import (
 )
 from atrium.core.auth.store import stamp
 from atrium.core.auth.tokens import new_token, token_hash
-from atrium.core.contracts.records import TokenScope
+from atrium.core.contracts.records import FeedAgentMail, FeedAssignee, FeedFilter, TokenScope
 
 TOKEN_PREFIX = "atr_pat_"  # makes a leaked token recognisable to secret scanners
 NAME_MAX_LENGTH = 80
@@ -35,8 +39,10 @@ MAX_EXPIRY = timedelta(days=3650)
 LAST_USED_TOUCH = timedelta(minutes=5)  # how stale `last_used_at` may get before a call updates it
 _COLUMNS = (
     "id, person_id, name, scope, created_at, expires_at, last_used_at, revoked_at, "
-    "sensitive_read, sensitive_read_until"
+    "sensitive_read, sensitive_read_until, feed_assignee, feed_priority, feed_agent_mail, "
+    "mask_titles"
 )
+PRIORITY_SEPARATOR = ","  # `feed_priority` holds the chosen priorities as `p1,p2`
 
 
 class TokenError(ValueError):
@@ -57,6 +63,7 @@ class PersonalToken:
     revoked_at: str | None
     sensitive_read: SensitiveRead = SensitiveRead.OFF  # as it stood when the row was read
     sensitive_read_until: str | None = None  # the end of an hour that is on
+    feed: FeedFilter | None = None  # a `feed` token's filters (ADR-023); None for other scopes
 
     @property
     def key(self) -> str:
@@ -70,8 +77,38 @@ class IssuedToken:
     record: PersonalToken
 
 
+def _feed(row: tuple[object, ...]) -> FeedFilter | None:
+    """The stored filters of a `feed` token's row (the last four columns), None for other scopes."""
+    assignee, priority, agent_mail, masked = row
+    if assignee is None:
+        return None
+    priorities = tuple(p for p in str(priority or "").split(PRIORITY_SEPARATOR) if p)
+    return FeedFilter(
+        FeedAssignee(str(assignee)),
+        priorities,
+        FeedAgentMail(str(agent_mail or FeedAgentMail.EXCLUDE.value)),
+        bool(masked),
+    )
+
+
+_BASE_INSERT = "token_hash, person_id, name, scope, created_at, expires_at"
+_FEED_INSERT = ", feed_assignee, feed_priority, feed_agent_mail, mask_titles"
+
+
+def _feed_columns(scope: TokenScope, feed: FeedFilter | None) -> tuple[object, ...]:
+    """What a new token's row stores in the feed columns — only a `feed` token writes them (the
+    others keep the columns' defaults)."""
+    if scope is not TokenScope.FEED:
+        if feed is not None:
+            raise TokenError("only a feed token has feed filters")
+        return ()
+    chosen = feed or FeedFilter()
+    priority = PRIORITY_SEPARATOR.join(chosen.priorities) or None
+    return (chosen.assignee.value, priority, chosen.agent_mail.value, int(chosen.mask_titles))
+
+
 def _record(row: tuple[object, ...], now: datetime) -> PersonalToken:
-    token_id, person_id, name, scope, created, expires, used, revoked, flag, until = row
+    token_id, person_id, name, scope, created, expires, used, revoked, flag, until = row[:10]
     return PersonalToken(
         int(str(token_id)),
         str(person_id),
@@ -83,6 +120,7 @@ def _record(row: tuple[object, ...], now: datetime) -> PersonalToken:
         None if revoked is None else str(revoked),
         stored_value(flag, until, now),
         hour_end(flag, until, now),
+        _feed(row[10:]),
     )
 
 
@@ -100,8 +138,10 @@ class PersonalTokens:
         name: str,
         scope: TokenScope,
         expires_in: timedelta = DEFAULT_EXPIRY,
+        feed: FeedFilter | None = None,
     ) -> IssuedToken:
-        """Issue a token for an active member, valid for `expires_in` (at most `MAX_EXPIRY`)."""
+        """Issue a token for an active member, valid for `expires_in` (at most `MAX_EXPIRY`). A
+        `feed` token stores `feed` — the default filters when None (ADR-023 ⑥)."""
         member = self.members.by_id(person_id)
         if member is None or not member.active:
             raise TokenError(f"{person_id} is not an active team member")
@@ -110,16 +150,26 @@ class PersonalTokens:
             raise TokenError(f"the token name needs 1 to {NAME_MAX_LENGTH} characters")
         if not timedelta(0) < expires_in <= MAX_EXPIRY:
             raise TokenError(f"the expiry must be within {MAX_EXPIRY.days} days")
+        columns = _feed_columns(scope, feed)
         now = self._clock()
         expires = stamp(now + expires_in)
         token = TOKEN_PREFIX + new_token()
+        values = (token_hash(token), person_id, name, scope.value, stamp(now), expires, *columns)
+        names = _BASE_INSERT + (_FEED_INSERT if columns else "")
         cursor = self.conn.execute(
-            "INSERT INTO personal_tokens (token_hash, person_id, name, scope, created_at, "
-            "expires_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (token_hash(token), person_id, name, scope.value, stamp(now), expires),
+            f"INSERT INTO personal_tokens ({names}) VALUES ({', '.join('?' * len(values))})",
+            values,
         )
         record = PersonalToken(
-            int(cursor.lastrowid or 0), person_id, name, scope, stamp(now), expires, None, None
+            int(cursor.lastrowid or 0),
+            person_id,
+            name,
+            scope,
+            stamp(now),
+            expires,
+            None,
+            None,
+            feed=_feed(columns) if columns else None,
         )
         return IssuedToken(token, record)
 
@@ -133,12 +183,13 @@ class PersonalTokens:
 
     def set_sensitive_read(self, token_id: int, value: SensitiveRead) -> bool:
         """Set a live token's sensitive read switch (ADR-021). Only the console's admin screen calls
-        this (#124) — never a CLI command or an MCP tool. False when there is no live token."""
+        this (#124) — never a CLI command or an MCP tool. False when there is no live token, and
+        for a `feed` token, which has no switch (ADR-023 ⑤)."""
         flag, until = columns_for(value, self._clock())
         cursor = self.conn.execute(
             "UPDATE personal_tokens SET sensitive_read = ?, sensitive_read_until = ? "
-            "WHERE id = ? AND revoked_at IS NULL",
-            (flag, until, token_id),
+            "WHERE id = ? AND revoked_at IS NULL AND scope != ?",
+            (flag, until, token_id, TokenScope.FEED.value),
         )
         return cursor.rowcount == 1
 

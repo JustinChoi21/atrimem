@@ -10,7 +10,8 @@ was asked. So only known names and known short values are kept:
 - text that is one of the parameter's allowed values as it is: the schema's `enum` (`via` ·
   `type` · `status` · `kind`), or for a parameter whose schema has none, the workspace's own
   names (`sort` — a field name; `rel` — a relation name: `CallShape.values`);
-- `since` / `until` when they look like a date or time, `cursor` when it is digits;
+- `since` / `until` (and `agenda`'s `from` / `to`) when they look like a date or time, `cursor`
+  when it is digits;
 - any other text — a search query, a body, a title, an idempotency key, a section heading, a value
   outside the allowed ones — as its length only: `{"len": n}`;
 - a list as its length (`{"count": n}`); an object (`fields` · `filters`) one level down, keeping
@@ -38,7 +39,13 @@ NUMBER = "number"  # a number one level down (a field's value): its kind, not it
 _TIME = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ][0-9:.]{1,15}(?:Z|[+-]\d{2}:?\d{2})?)?")
 _DIGITS = re.compile(r"\d{1,20}")
 # Parameters whose value is kept when it has this shape (no list of values applies to them).
-SHAPED_ARGS: dict[str, re.Pattern[str]] = {"since": _TIME, "until": _TIME, "cursor": _DIGITS}
+SHAPED_ARGS: dict[str, re.Pattern[str]] = {
+    "since": _TIME,
+    "until": _TIME,
+    "from": _TIME,  # `agenda`'s days (issue 244)
+    "to": _TIME,
+    "cursor": _DIGITS,
+}
 
 
 @dataclass(frozen=True, slots=True)

@@ -19,15 +19,18 @@ from atrium.app.web.activity_pages import (
 from atrium.app.web.capture import CAPTURE_KEYS
 from atrium.app.web.connection_pages import NOTICES as CONNECTION_NOTICES
 from atrium.app.web.connection_pages import SWITCH_VALUES
+from atrium.app.web.feed import FEED_KEYS
 from atrium.app.web.nav import SIDEBAR, NavGroup
 from atrium.app.web.page_pages import NOTICES as PAGE_NOTICES
 from atrium.app.web.server import ERROR_STATUSES
+from atrium.app.web.task_calendar import MONTH_KEYS, WEEKDAY_KEYS
 from atrium.app.web.task_pages import NOTICES as TASK_NOTICES
 from atrium.app.web.today_pages import NOTE_PROBLEMS, WELCOME_TYPES
-from atrium.core.contracts.records import TokenScope
+from atrium.core.contracts.records import FeedAgentMail, FeedAssignee, TokenScope
 from atrium.core.i18n import Catalog
 from atrium.core.registry import load_registry
 from atrium.core.registry.keys import ui_keys
+from atrium.core.registry.screens import calendar_screen
 from atrium.core.service.errors import message_keys
 
 WEB = Path(__file__).resolve().parent.parent / "atrium" / "app" / "web"
@@ -42,8 +45,10 @@ HELP_SCREENS = (
     "activity_commit",
     "review",
     "task_list",
+    "task_calendar",
     "page_list",
     "page_history",
+    "links",
     "docs",
     "connections",
     "map",
@@ -82,12 +87,20 @@ def _table_keys() -> set[str]:
     keys |= {f"connections.kind.{k}" for k in ("pat", "oauth")}
     keys |= {f"connections.scope.{s}" for s in TokenScope}
     keys |= set(CAPTURE_KEYS)  # the words `POST /capture` writes into a page (ADR-022)
+    # The task feed (ADR-023): its masked title, and a feed token's filters on Connections.
+    keys |= set(FEED_KEYS) | {"connections.state.never"}
+    keys |= {f"connections.feed.assignee.{a}" for a in FeedAssignee}
+    keys |= {f"connections.feed.agent_mail.{m}" for m in FeedAgentMail}
+    keys |= {f"connections.feed.titles.{t}" for t in ("shown", "masked")}
     keys |= {f"connections.notice.{n}" for n in CONNECTION_NOTICES}
     keys |= {f"connections.event.{f}" for f in ("sensitive_read", "until")}
     keys |= {"sensitive.mark", "sensitive.unmark", "connections.expired"}
     # Today (SCR-001 · #158): a refused no-JS note and the Welcome steps.
     keys |= {f"today.note.problem.{p}" for p in NOTE_PROBLEMS}
     keys |= {f"today.welcome.{n}" for n in (*WELCOME_TYPES, "connect")}
+    # Tasks' calendar (SCR-013 · issue 220): its title, weekday heads and month names.
+    keys |= {calendar_screen(load_registry(), "task", "due").title_key}
+    keys |= set(WEEKDAY_KEYS) | set(MONTH_KEYS)
     return keys
 
 

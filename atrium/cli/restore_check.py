@@ -43,6 +43,10 @@ from atrium.core.store.migrate import Namespace
 from atrium.core.store.seal import is_sealed, recipient_fingerprint
 
 REHEARSAL_PREFIX = ".restore-check-"
+# Indexes, triggers and views: the dump lists them in the order `sqlite_master` holds them, which a
+# backup (`VACUUM INTO`) may change — an index a later migration adds after a trigger is copied
+# before it (#218). They are compared by their text, in any order.
+_SCHEMA_OBJECTS = ("CREATE INDEX", "CREATE UNIQUE INDEX", "CREATE TRIGGER", "CREATE VIEW")
 RESTORED_NAME = "restored"
 
 
@@ -77,7 +81,14 @@ def database_digest(db: Path) -> DatabaseDigest:
         ]
         counts = {t: int(conn.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0]) for t in tables}
         digest = hashlib.sha256()
+        schema: list[str] = []
         for line in conn.iterdump():
+            if line.startswith(_SCHEMA_OBJECTS):
+                schema.append(line)  # hashed last, by text: their order is not content
+                continue
+            digest.update(line.encode("utf-8"))
+            digest.update(b"\n")
+        for line in sorted(schema):
             digest.update(line.encode("utf-8"))
             digest.update(b"\n")
     finally:

@@ -62,18 +62,18 @@ managed = true
 [[relations]]
 rel = "about"
 to = ["person", "organization", "business_line", "engagement", "project", "task", "meeting",
-      "decision", "fact", "finance", "system", "page"]
+      "decision", "fact", "finance", "system", "page", "event"]
 
 [[relations]]
 rel = "child_of"
 to = ["page"]
 
-# The pages and tasks the body names — `W-<n>` · `T-<n>` outside code (#66 · ADR-013 ③ Amendment
+# The pages, tasks and events the body names — `W-<n>` · `T-<n>` · `C-<n>` outside code (#66 · ADR-013 ③ Amendment
 # 2026-11-23). Drawn from the body: every body write keeps the rows equal to it in the same
 # transaction, so `link`/`unlink` cannot touch it; `atrium links backfill-mentions` fills old pages.
 [[relations]]
 rel = "mentions"
-to = ["page", "task"]
+to = ["page", "task", "event"]
 from_text = "body"
 
 # The summary and the latest body only — an earlier revision's words are not found

@@ -156,6 +156,47 @@ def test_sealed_archive_without_the_flag_names_it(
     assert not (target / "atrium.sqlite").exists()
 
 
+def _planted_plaintext(tmp_path: Path) -> Path:
+    """A plaintext archive from another, unsealed workspace — what someone who can write to the
+    backup store but cannot decrypt it could leave there (2026-12-12 internal security audit
+    C10)."""
+    other = tmp_path / "other"
+    assert _run(other, "init") == 0
+    return take_backup(DataFolder(other.resolve()), BackupPlan("00:30", 7, "UTC", ()), NOW)
+
+
+def test_a_sealing_install_refuses_a_plaintext_archive_and_keeps_its_database(
+    tmp_path: Path, fake_age: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = _sealed_workspace(tmp_path / "data")
+    before = folder.db.read_bytes()
+    planted = _planted_plaintext(tmp_path)
+    capsys.readouterr()
+    assert _run(folder.root, "restore", str(planted), "--force") == cli.EXIT_FAILED
+    err = capsys.readouterr().err
+    assert "is not encrypted" in err and "--allow-plaintext" in err
+    assert folder.db.read_bytes() == before
+    assert list(folder.backups_dir.glob("pre-restore-*")) == []
+
+
+def test_allow_plaintext_restores_a_plaintext_archive_into_a_sealing_install(
+    tmp_path: Path, fake_age: Path
+) -> None:
+    folder = _sealed_workspace(tmp_path / "data")
+    planted = _planted_plaintext(tmp_path)
+    args = ("restore", str(planted), "--force", "--allow-plaintext")
+    assert _run(folder.root, *args) == cli.EXIT_OK
+
+
+def test_an_install_without_recipients_restores_a_plaintext_archive_as_before(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "data"
+    assert _run(target, "init") == 0
+    planted = _planted_plaintext(tmp_path)
+    assert _run(target, "restore", str(planted), "--force") == cli.EXIT_OK
+
+
 def test_wrong_key_fails_restores_nothing_and_is_not_echoed(
     tmp_path: Path,
     fake_age: Path,

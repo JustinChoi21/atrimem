@@ -93,6 +93,8 @@ def test_no_mcp_tool_marks_or_switches(tmp_path: Path) -> None:
     assert {a.id for a in marking} == {
         "page.set_sensitive",
         "task.set_sensitive",
+        "event.set_sensitive",
+        "event.set_sensitive_calendars",
         "connection.set_sensitive_read",
     }
     assert all(a.grade is Grade.HUMAN and a.mcp_tool is None for a in marking)

@@ -308,8 +308,9 @@ def test_each_task_post_runs_the_action_its_route_declares(
         ),
         "task_sensitive": (f"/tasks/{two}/sensitive", [("sensitive", "true")]),
     }
-    assert set(posts) == {s.name for s in TASK_ROUTES}
-    for n, spec in enumerate(TASK_ROUTES):
+    task_posts = [s for s in TASK_ROUTES if "POST" in s.methods]  # the calendar is a GET screen
+    assert set(posts) == {s.name for s in task_posts}
+    for n, spec in enumerate(task_posts):
         path, data = posts[spec.name]
         viewer = DANA if spec.name == "task_sensitive" else SAM  # marking is an admin's call
         response = post(client(viewer), path, [*data, ("cmd", f"route-{n}")])
@@ -322,3 +323,45 @@ def test_the_sidebar_speaks_the_viewers_language(client: Client) -> None:
     html = client(SAM).get("/tasks").text
     assert '<span class="nav-label">작업</span>' in html
     assert '<span class="nav-label">활동</span>' in html
+
+
+# -- the outside to-do list (ADR-025 ④) -----------------------------------------------------------
+
+
+def test_the_list_filter_offers_the_lists_in_use_and_keeps_only_that_lists_tasks(
+    client: Client, service: Service
+) -> None:
+    task(service, "Draft the memo", list="Work")
+    task(service, "Buy stamps", list="Errands")
+    task(service, "Unfiled")
+    browser = client(DANA)
+    html = browser.get("/tasks").text
+    assert '<select name="list">' in html
+    assert '<option value="Errands">Errands</option>' in html
+    assert '<option value="Work">Work</option>' in html
+    work = browser.get("/tasks", params={"list": "Work"}).text
+    assert "Draft the memo" in work and "Buy stamps" not in work and "Unfiled" not in work
+    assert "To-do list: Work" in work  # the active-filter chip
+
+
+def test_the_task_form_sets_and_clears_the_list_and_the_detail_shows_it(
+    client: Client, service: Service
+) -> None:
+    browser = client(DANA)
+    assert 'name="list"' in browser.get("/tasks/new").text
+    made = post(
+        browser,
+        "/tasks/new",
+        {"title": "Plan the week", "status": "ready", "priority": "p2", "list": "Work"},
+    )
+    assert made.status_code == 303
+    target = made.headers["location"].split("?")[0].rsplit("/", 1)[-1]
+    assert fields(service, target)["list"] == "Work"
+    detail = browser.get(f"/tasks/{target}").text
+    assert "<dt>To-do list</dt><dd>Work</dd>" in detail
+    edited = {"title": "Plan the week", "status": "ready", "priority": "p2", "base_ver": "1"}
+    saved = post(browser, f"/tasks/{target}/edit", {**edited, "list": "Personal"})
+    assert saved.status_code == 303
+    assert fields(service, target)["list"] == "Personal"
+    post(browser, f"/tasks/{target}/edit", {**edited, "base_ver": "2", "list": ""})
+    assert fields(service, target)["list"] is None

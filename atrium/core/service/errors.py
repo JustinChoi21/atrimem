@@ -36,6 +36,7 @@ class RejectCode(StrEnum):
     ALREADY_UNDONE = "already_undone"  # undo: a later commit already undid this one
     NOT_UNDOABLE = "not_undoable"  # undo: not a write-grade change this version can reverse
     MARKED_PARENT = "marked_parent"  # purge: a marked page still has live pages under it (ADR-021)
+    TOO_MANY_WRITES = "too_many_writes"  # MCP: the connection's hourly write budget is spent
 
 
 class Rejected(Exception):

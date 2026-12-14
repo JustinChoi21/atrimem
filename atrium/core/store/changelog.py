@@ -8,7 +8,7 @@ writes here.
 import json
 import sqlite3
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from atrium.core.contracts.records import Commit, CommitEvent, JsonValue, Via
 from atrium.core.store.sensitive import leave_out_seqs, touching_commits
@@ -75,9 +75,14 @@ def insert_event(conn: sqlite3.Connection, event: CommitEvent) -> None:
     )
 
 
-def _events(conn: sqlite3.Connection, seq: int) -> tuple[CommitEvent, ...]:
+# An event's `before` · `after` (whole page bodies for a revision) — or neither, for a reader
+# that wants only what an event touched (#218).
+_EVENT_VALUES = {True: "before, after", False: "NULL, NULL"}
+
+
+def _events(conn: sqlite3.Connection, seq: int, values: bool = True) -> tuple[CommitEvent, ...]:
     rows = conn.execute(
-        "SELECT seq, n, type, target, ver, before, after FROM commit_events "
+        f"SELECT seq, n, type, target, ver, {_EVENT_VALUES[values]} FROM commit_events "
         "WHERE seq = ? ORDER BY n",
         (seq,),
     )
@@ -94,7 +99,8 @@ _COMMIT_COLUMNS = (
 )
 
 
-def _commit(conn: sqlite3.Connection, row: tuple[object, ...]) -> Commit:
+def _head(row: tuple[object, ...]) -> Commit:
+    """A commit row as it is, without its events."""
     seq, ts, cmd, action, actor, via, summary, client, undo_of, undone_by = row
     return Commit(
         seq=int(str(seq)),
@@ -106,9 +112,14 @@ def _commit(conn: sqlite3.Connection, row: tuple[object, ...]) -> Commit:
         summary=str(summary),
         client=None if client is None else str(client),
         undo_of=None if undo_of is None else int(str(undo_of)),
-        events=_events(conn, int(str(seq))),
         undone_by=None if undone_by is None else int(str(undone_by)),
     )
+
+
+def _commit(conn: sqlite3.Connection, row: tuple[object, ...], values: bool = True) -> Commit:
+    """A commit row with its events — their `before` · `after` left None unless `values`."""
+    head = _head(row)
+    return replace(head, events=_events(conn, head.seq, values))
 
 
 def find_commit(conn: sqlite3.Connection, cmd: str) -> Commit | None:
@@ -186,6 +197,7 @@ class CommitFilter:
     text: str | None = None
     left_out: frozenset[int] = frozenset()
     routine: RoutineUpdates | None = None
+    exclude_client: str | None = None  # leaves out one client's commits — e.g. a sync bridge's
 
 
 def _escape_like(text: str) -> str:
@@ -213,6 +225,9 @@ def _where(only: CommitFilter) -> tuple[list[str], list[object]]:
     if only.target_prefix is not None:
         where.append("seq IN (SELECT seq FROM commit_events WHERE target LIKE ? ESCAPE '\\')")
         params.append(f"{_escape_like(only.target_prefix)}-%")
+    if only.exclude_client is not None:
+        where.append("(client IS NULL OR client != ?)")
+        params.append(only.exclude_client)
     if only.text:
         where.append("summary LIKE ? ESCAPE '\\'")
         params.append(f"%{_escape_like(only.text)}%")
@@ -233,8 +248,10 @@ def recent_commits(
     before_seq: int | None,
     only: CommitFilter | None = None,
     offset: int = 0,
+    values: bool = True,
 ) -> list[Commit]:
-    """Newest first; `before_seq` continues an earlier page, `offset` skips that many matches."""
+    """Newest first; `before_seq` continues an earlier page, `offset` skips that many matches.
+    Without `values` the events say what they touched but carry no `before` · `after` (#218)."""
     where, params = _where(only or CommitFilter())
     where.insert(0, "seq < ?")
     params.insert(0, before_seq if before_seq is not None else _MAX_SEQ)
@@ -243,7 +260,38 @@ def recent_commits(
         "ORDER BY seq DESC LIMIT ? OFFSET ?",
         (*params, limit, offset),
     ).fetchall()
-    return [_commit(conn, row) for row in rows]
+    return [_commit(conn, row, values) for row in rows]
+
+
+def latest_commits(
+    conn: sqlite3.Connection, targets: Collection[str], left_out: Collection[int] = ()
+) -> dict[str, Commit]:
+    """The newest commit touching each of `targets` — the first of `recent_commits` with that
+    `target` — for any number of targets in two queries (#218). The newest seq per target comes
+    from the index `commit_events_target (target, seq)` alone; the commits carry no events.
+    `left_out` drops commit seqs as `CommitFilter.left_out` does."""
+    wanted = sorted(set(targets))
+    if not wanted:
+        return {}
+    kept, values = leave_out_seqs("seq", left_out)
+    rows = conn.execute(
+        f"SELECT target, max(seq) FROM commit_events WHERE target IN ({_marks(wanted)}) "
+        f"AND {kept} GROUP BY target",
+        (*wanted, *values),
+    ).fetchall()
+    newest = {str(target): int(seq) for target, seq in rows}
+    seqs = sorted(set(newest.values()))
+    if not seqs:
+        return {}
+    found = conn.execute(
+        f"SELECT {_COMMIT_COLUMNS} FROM commits WHERE seq IN ({_marks(seqs)})", seqs
+    ).fetchall()
+    commits = {c.seq: c for c in (_head(row) for row in found)}
+    return {target: commits[seq] for target, seq in newest.items() if seq in commits}
+
+
+def _marks(values: Collection[object]) -> str:
+    return ", ".join("?" for _ in values)
 
 
 def count_commits(conn: sqlite3.Connection, only: CommitFilter | None = None) -> int:

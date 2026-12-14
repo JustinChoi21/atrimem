@@ -1,8 +1,10 @@
-"""Which pages and tasks are sensitive (ADR-021 · REQ-018 · #121).
+"""Which pages, tasks and events are sensitive (ADR-021 · REQ-018 · #121 · ADR-025 ⑥ · #243).
 
 A page is sensitive when it is marked (`pages.sensitive`) or when any page above it is — retracted
 pages included, so retracting a marked parent never uncovers what sits under it. A task is
-sensitive by its own mark only. People are never marked.
+sensitive by its own mark only. An event is sensitive when it is marked or its calendar is one of
+the sensitive calendars (`sensitive_calendars` — an admin's setting), the way a page inherits its
+ancestor's mark. People are never marked.
 
 `sensitive_ids` gives the whole set in one recursive query; pages number in the hundreds, so a
 request can afford it. Every check that needs "is this sensitive?" uses this set, so the write
@@ -18,7 +20,7 @@ import sqlite3
 from collections.abc import Collection
 
 # Marked pages, then every page under one of them (UNION drops repeats, so a damaged tree that
-# loops still ends), then marked tasks.
+# loops still ends), then marked tasks, then events marked or in a sensitive calendar.
 _SENSITIVE_IDS = """
 WITH RECURSIVE under_marked(id) AS (
   SELECT id FROM pages WHERE sensitive = 1
@@ -28,12 +30,32 @@ WITH RECURSIVE under_marked(id) AS (
 SELECT id FROM under_marked
 UNION ALL
 SELECT id FROM tasks WHERE sensitive = 1
+UNION ALL
+SELECT id FROM events
+WHERE sensitive = 1
+   OR calendar IN (SELECT value FROM sensitive_calendars, json_each(sensitive_calendars.names))
 """
 
 
 def sensitive_ids(conn: sqlite3.Connection) -> frozenset[str]:
-    """Every sensitive page and task id, retracted ones included."""
+    """Every sensitive page, task and event id, retracted ones included."""
     return frozenset(str(row[0]) for row in conn.execute(_SENSITIVE_IDS))
+
+
+def sensitive_calendars(conn: sqlite3.Connection) -> tuple[str, ...]:
+    """The calendar names whose events are sensitive, in name order."""
+    row = conn.execute("SELECT names FROM sensitive_calendars WHERE id = 1").fetchone()
+    names = [] if row is None else json.loads(str(row[0]))
+    return tuple(sorted(str(name) for name in names))
+
+
+def set_sensitive_calendars(conn: sqlite3.Connection, names: Collection[str]) -> None:
+    """Replace the list (in the caller's transaction) — `event.set_sensitive_calendars` only."""
+    conn.execute(
+        "INSERT INTO sensitive_calendars (id, names) VALUES (1, ?) "
+        "ON CONFLICT (id) DO UPDATE SET names = excluded.names",
+        (json.dumps(sorted(names), ensure_ascii=False),),
+    )
 
 
 def marked_roots(conn: sqlite3.Connection, hidden: Collection[str]) -> frozenset[str]:

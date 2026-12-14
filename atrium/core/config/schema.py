@@ -150,6 +150,15 @@ class ConsoleConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class MirrorConfig:
+    """`[mirror]` (ADR-025 ③ · #242) — `connection` is the one AI connection (`pat-<n>` ·
+    `oauth-<n>`) that writes the managed fields of a mirror type (Event): the bridge that copies
+    an outside calendar. Unset, no connection does; every other write marks the copy `pending`."""
+
+    connection: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class BootstrapUser:
     """A member `atrium init` creates once; afterwards members are database data."""
 
@@ -177,6 +186,7 @@ class AtriumConfig:
     capture: CaptureConfig = CaptureConfig()
     review: ReviewConfig = ReviewConfig()
     console: ConsoleConfig = ConsoleConfig()
+    mirror: MirrorConfig = MirrorConfig()
     always_on: frozenset[str] = frozenset()  # the registry's always-on types (Person · Task)
     # Each extension config section's value, by section name (`ConfigSection.parse` — #146).
     extensions: Mapping[str, object] = field(default_factory=dict)

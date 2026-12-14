@@ -1,4 +1,4 @@
-"""Console screen specs derived from the registry (SCREENS §4 — SCR-100 · 101 · 102).
+"""Console screen specs derived from the registry (SCREENS §4 — SCR-100 · 101 · 102 · §5 SCR-013).
 
 A spec says what a common screen shows; atrium/app/web renders it. Labels are i18n keys (`keys.py`).
 Pass a registry narrowed to the workspace's types, so relation panels offer only switched-on types.
@@ -17,6 +17,8 @@ from atrium.core.registry.model import Condition, FieldDef, FieldKind, TypeDef
 from atrium.core.registry.registry import Registry
 
 PAGE_SIZE = 50  # SCREENS §1 — list pages
+CALENDAR_SEGMENT = "calendar"  # SCR-013 lives at `/<type route>/calendar`
+CALENDAR_FILTERS = ("assignee", "status", "priority")  # the list filters the calendar takes
 
 _WIDGETS: dict[FieldKind, str] = {
     FieldKind.STR: "text",
@@ -97,6 +99,16 @@ class TypeScreens:
     form: FormScreen
 
 
+@dataclass(frozen=True, slots=True)
+class CalendarScreen:
+    """A due-date calendar over one date field of a type (SCR-013 — Tasks' `due`)."""
+
+    path: str
+    title_key: str
+    date_field: str
+    filters: tuple[FieldView, ...]  # in `CALENDAR_FILTERS` order, those the list also offers
+
+
 def _view(registry: Registry, typedef: TypeDef, spec: FieldDef) -> FieldView:
     options = tuple(Option(v, value_label(typedef.name, spec.name, v)) for v in spec.values)
     on = set(registry.names())
@@ -164,3 +176,18 @@ def screens_for(registry: Registry, type_name: str) -> TypeScreens:
 
 def all_screens(registry: Registry) -> tuple[TypeScreens, ...]:
     return tuple(screens_for(registry, name) for name in registry.names())
+
+
+def calendar_screen(registry: Registry, type_name: str, date_field: str) -> CalendarScreen:
+    """The calendar of `type_name` by `date_field` — a date field, or ValueError."""
+    typedef = registry.get(type_name)
+    spec = typedef.field(date_field)
+    if spec.kind is not FieldKind.DATE:
+        raise ValueError(f"{type_name}.{date_field} is not a date field")
+    filters = tuple(
+        _view(registry, typedef, typedef.field(name))
+        for name in CALENDAR_FILTERS
+        if name in typedef.listing.filters
+    )
+    path = f"/{typedef.route}/{CALENDAR_SEGMENT}"
+    return CalendarScreen(path, f"{typedef.route}.calendar.title", date_field, filters)

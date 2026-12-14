@@ -15,7 +15,10 @@ Both the header and the delimiter row hold a `|`; leading and trailing pipes are
 with fewer cells is padded, extra cells are dropped. `\\|` is a literal pipe and a `|` inside a code
 span stays in its cell. Cells take the inline markup and references below like any other text. The
 alignment is a class, never a `style` attribute (the console's CSP allows no inline styles).
-Inline: `code` · **bold** · *italic* / _italic_ · [text](link).
+Inline: `code` · **bold** · *italic* / _italic_ · [text](link). Code spans and links are the ones
+`atrium/core/domain/references.py` finds (`code_spans` · `link_spans`). Every block and inline rule
+runs in linear (or `n log n`) time on any line — the page is rendered on the server's only event
+loop (2026-12-12 internal security audit: the heading and inline patterns were quadratic or worse).
 References: with `paths` (`W` → `/pages` …), a bare `W-12` · `T-3` becomes a link to its detail
 screen (#66) — the matches of `atrium/core/domain/references.py`, never inside code, a fence or a
 link. An escaped reference (`W\\-2` — `unescape_references` of the same module) shows as `W-2` and
@@ -25,21 +28,38 @@ code it stays as written.
 
 import html
 import re
+from bisect import bisect_left
 from collections.abc import Callable, Iterator, Mapping
 
-from atrium.core.domain.references import bare_references, site_origin, unescape_references
+from atrium.core.domain.references import (
+    bare_references,
+    code_spans,
+    link_spans,
+    replace_spans,
+    site_origin,
+    unescape_references,
+)
 from atrium.core.domain.sections import fence_blocks, text_lines
 
 MAX_HEADING = 6
-_HEADING = re.compile(r"(#{1,6})\s+(.*?)\s*#*\s*$")
+# Quotes nest up to this deep; a deeper `>` line is shown as text. Each level is a nested call, so
+# without a bound a line of thousands of `>` ended in a RecursionError (2026-12-12 audit).
+MAX_QUOTE_DEPTH = 16
+# Only the `#` prefix is a pattern; `_heading` cuts the rest with string code (linear time).
+_HEADING = re.compile(r"(#{1,6})\s")
 _BULLET = re.compile(r"[-*+]\s+(.*)")
 _NUMBERED = re.compile(r"\d{1,9}[.)]\s+(.*)")
 _QUOTE = re.compile(r">\s?(.*)")
 _RULE = re.compile(r"(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,}")
-_CODE_SPAN = re.compile(r"(`+)(.+?)\1")
-_LINK = re.compile(r"\[([^\]\n]+)\]\(([^)\s]+)\)")
-_BOLD = re.compile(r"\*\*(?=\S)(.+?)(?<=\S)\*\*|__(?=\S)(.+?)(?<=\S)__")
-_ITALIC = re.compile(r"(?<![\w*])\*(?=\S)(.+?)(?<=\S)\*(?!\*)|(?<!\w)_(?=\S)(.+?)(?<=\S)_(?!\w)")
+# Bold and italic: an opening marker (the pattern), then at least one character, then the first
+# closing marker after it — the closings of a line are found once (zero-width patterns, so they may
+# touch) and looked up by position, so an opening without a closing costs nothing. Same matches as
+# `\*\*(?=\S)(.+?)(?<=\S)\*\*|__(?=\S)(.+?)(?<=\S)__` and
+# `(?<![\w*])\*(?=\S)(.+?)(?<=\S)\*(?!\*)|(?<!\w)_(?=\S)(.+?)(?<=\S)_(?!\w)` on one line.
+_BOLD_OPEN = re.compile(r"\*\*(?=\S)|__(?=\S)")
+_BOLD_CLOSE = {"*": re.compile(r"(?<=\S)(?=\*\*)"), "_": re.compile(r"(?<=\S)(?=__)")}
+_ITALIC_OPEN = re.compile(r"(?<![\w*])\*(?=\S)|(?<!\w)_(?=\S)")
+_ITALIC_CLOSE = {"*": re.compile(r"(?<=\S)(?=\*(?!\*))"), "_": re.compile(r"(?<=\S)(?=_(?!\w))")}
 _SAFE_LINK = re.compile(r"(?:https?:|mailto:|/(?!/)|#)", re.IGNORECASE)
 _DELIMITER_CELL = re.compile(r":?-+:?")
 # (starts with `:`, ends with `:`) → the column's alignment class
@@ -51,31 +71,73 @@ _NO_REFERENCE_LINKS = frozenset({"a", "code", "pre"})  # text inside these keeps
 _CODE_TAGS = frozenset({"code", "pre"})  # text inside these is shown as written
 
 
-def _link(match: re.Match[str]) -> str:
-    text, target = match[1], html.unescape(match[2])
+def _link(line: str, start: int, end: int, text: str, raw_target: str) -> str:
+    target = html.unescape(raw_target)
     if not _SAFE_LINK.match(target):
-        return match[0]
+        return line[start:end]
     external = _EXTERNAL if "://" in target else ""
     return f'<a href="{html.escape(target)}"{external}>{text}</a>'
 
 
+def _links(line: str) -> str:
+    links = link_spans(line, images=False, empty=False)
+    spans = [(link.start, link.end) for link in links]
+    return replace_spans(line, spans, lambda i: _link(line, *links[i]))
+
+
+def _paired(
+    line: str, opening: re.Pattern[str], closing: Mapping[str, re.Pattern[str]], tag: str
+) -> str:
+    """`line` with each marker pair (`opening` · the first `closing` of the same character at least
+    one character later) drawn as `tag` around what it holds."""
+    closings = {mark: [m.start() for m in found.finditer(line)] for mark, found in closing.items()}
+    spans: list[tuple[int, int]] = []
+    held: list[str] = []
+    position = 0
+    while (opened := opening.search(line, position)) is not None:
+        start, width = opened.start(), len(opened[0])
+        candidates = closings[line[start]]
+        after = bisect_left(candidates, start + width + 1)
+        if after == len(candidates):
+            position = start + 1
+            continue
+        close = candidates[after]
+        spans.append((start, close + width))
+        held.append(line[start + width : close])
+        position = close + width
+    return replace_spans(line, spans, lambda i: f"<{tag}>{held[i]}</{tag}>")
+
+
+def _emphasis_line(escaped: str) -> str:
+    escaped = _paired(_links(escaped), _BOLD_OPEN, _BOLD_CLOSE, "strong")
+    return _paired(escaped, _ITALIC_OPEN, _ITALIC_CLOSE, "em")
+
+
 def _emphasis(escaped: str) -> str:
-    """Bold, italic and links on text that is already escaped (no code spans inside)."""
-    escaped = _LINK.sub(_link, escaped)
-    escaped = _BOLD.sub(lambda m: f"<strong>{m[1] or m[2]}</strong>", escaped)
-    return _ITALIC.sub(lambda m: f"<em>{m[1] or m[2]}</em>", escaped)
+    """Bold, italic and links on text that is already escaped (no code spans inside). No marker
+    pairs across a line break."""
+    return "\n".join(_emphasis_line(part) for part in escaped.split("\n"))
 
 
 def inline(text: str) -> str:
     """One line of text with its inline markup; code spans are kept as written."""
     parts: list[str] = []
     last = 0
-    for match in _CODE_SPAN.finditer(text):
-        parts.append(_emphasis(html.escape(text[last : match.start()])))
-        parts.append(f"<code>{html.escape(match[2].strip())}</code>")
-        last = match.end()
+    for span in code_spans(text):
+        parts.append(_emphasis(html.escape(text[last : span.start])))
+        parts.append(f"<code>{html.escape(span.code(text).strip())}</code>")
+        last = span.end
     parts.append(_emphasis(html.escape(text[last:])))
     return "".join(parts)
+
+
+def _heading(stripped: str) -> tuple[int, str] | None:
+    """`(level, words)` when the stripped line is a heading (`#` … `######`, then a space) — the
+    words without a closing run of `#` and the spaces around them."""
+    found = _HEADING.match(stripped)
+    if found is None:
+        return None
+    return len(found[1]), stripped[found.end() :].strip().rstrip("#").rstrip()
 
 
 def _take(lines: list[str], start: int, pattern: re.Pattern[str]) -> tuple[list[str], int]:
@@ -102,6 +164,7 @@ def _cells(row: str) -> list[str]:
     text = row.strip().removeprefix("|")
     if text.endswith("|") and not text.endswith("\\|"):
         text = text[:-1]
+    spans = {span.start: span.end for span in code_spans(text)}
     cells: list[str] = []
     current: list[str] = []
     index = 0
@@ -109,9 +172,9 @@ def _cells(row: str) -> list[str]:
         if text.startswith("\\|", index):
             current.append("|")
             index += 2
-        elif span := _CODE_SPAN.match(text, index):
-            current.append(span[0].replace("\\|", "|"))
-            index = span.end()
+        elif (end := spans.get(index)) is not None:
+            current.append(text[index:end].replace("\\|", "|"))
+            index = end
         elif text[index] == "|":
             cells.append("".join(current).strip())
             current = []
@@ -172,30 +235,34 @@ def _starts_block(lines: list[str], index: int, fences: Mapping[int, int]) -> bo
     stripped = lines[index].strip()
     return (
         index in fences
-        or any(p.fullmatch(stripped) for p in (_HEADING, _BULLET, _NUMBERED, _QUOTE, _RULE))
+        or _heading(stripped) is not None
+        or any(p.fullmatch(stripped) for p in (_BULLET, _NUMBERED, _QUOTE, _RULE))
         or _alignments(lines, index) is not None
     )
 
 
-def _block(lines: list[str], start: int, fences: Mapping[int, int]) -> tuple[str, int]:
+def _block(
+    lines: list[str], start: int, fences: Mapping[int, int], depth: int = 0
+) -> tuple[str, int]:
     """The HTML of the block that starts at `start`, and the index after it. `fences` maps each
-    fence's opening line to its closing line."""
+    fence's opening line to its closing line; `depth` is how many quotes hold these lines."""
     stripped = lines[start].strip()
     if start in fences:
         return _fence(lines, start, fences[start])
-    if heading := _HEADING.fullmatch(stripped):
-        level = min(len(heading[1]) + 1, MAX_HEADING)
-        return f"<h{level}>{inline(heading[2])}</h{level}>", start + 1
+    if heading := _heading(stripped):
+        level = min(heading[0] + 1, MAX_HEADING)
+        return f"<h{level}>{inline(heading[1])}</h{level}>", start + 1
     if _RULE.fullmatch(stripped):
         return "<hr>", start + 1
     simple: tuple[tuple[re.Pattern[str], Callable[[list[str]], str]], ...] = (
         (_BULLET, lambda items: _list(items, "ul")),
         (_NUMBERED, lambda items: _list(items, "ol")),
-        (
-            _QUOTE,
-            lambda items: f"<blockquote>{_html(chr(10).join(items), fenced=False)}</blockquote>",
-        ),
     )
+    if depth < MAX_QUOTE_DEPTH:
+        quote = _html_quote(depth + 1)
+        simple += (
+            (_QUOTE, lambda items: f"<blockquote>{quote(chr(10).join(items))}</blockquote>"),
+        )
     for pattern, draw in simple:
         if pattern.fullmatch(stripped):
             items, end = _take(lines, start, pattern)
@@ -205,20 +272,24 @@ def _block(lines: list[str], start: int, fences: Mapping[int, int]) -> tuple[str
     return _paragraph(lines, start, fences)
 
 
-def _blocks(lines: list[str], fences: Mapping[int, int]) -> Iterator[str]:
+def _blocks(lines: list[str], fences: Mapping[int, int], depth: int = 0) -> Iterator[str]:
     index = 0
     while index < len(lines):
         if not lines[index].strip():
             index += 1
             continue
-        drawn, index = _block(lines, index, fences)
+        drawn, index = _block(lines, index, fences, depth)
         yield drawn
 
 
-def _html(text: str, fenced: bool = True) -> str:
-    """The blocks of `text`; without `fenced` (a quote's lines) no line opens a fence."""
-    fences = dict(fence_blocks(text)) if fenced else {}
-    return "".join(_blocks(text_lines(text), fences))
+def _html(text: str) -> str:
+    """The blocks of `text`."""
+    return "".join(_blocks(text_lines(text), dict(fence_blocks(text))))
+
+
+def _html_quote(depth: int) -> Callable[[str], str]:
+    """Draws a quote's lines (`depth` quotes deep) — no line in a quote opens a fence."""
+    return lambda text: "".join(_blocks(text_lines(text), {}, depth))
 
 
 def _linked(text: str, paths: Mapping[str, str], home: str | None) -> str:

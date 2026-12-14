@@ -340,7 +340,7 @@ def test_graph_overview_is_no_mcp_tool_and_the_tool_list_is_unchanged(ws: Worksp
     tools = McpTools(ws.service, BASE_URL, _text)
     assert set(tools.tools) == {
         "describe_schema", "search", "get", "list", "list_activity", "create", "update",
-        "link", "unlink", "add_external_ref", "remove_external_ref",
+        "link", "unlink", "add_external_ref", "remove_external_ref", "list_external_refs",
         "set_task_status", "assign_task", "add_task_note",
         "revise_page", "edit_page", "append_page",
     }  # fmt: skip

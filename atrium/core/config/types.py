@@ -6,8 +6,8 @@ registry — the core's types plus every extension's. A type is switchable when 
 it and it is not always on; it needs the types its always-required `ref` fields point to (one of
 each field's `to`) — e.g. an Engagement must name an Organization and a BusinessLine.
 
-`[types] enabled` may name any of the twelve reserved types (ADR-013 ③). One that no installed
-code defines is ignored with a start-up warning; a name outside the twelve is an error.
+`[types] enabled` may name any of the thirteen reserved types (ADR-013 ③). One that no installed
+code defines is ignored with a start-up warning; a name outside the thirteen is an error.
 
 The catalog also carries the page type's `kind` values, so `[review] skip_page_kinds` can be
 checked against the registry rather than a list kept here (#155).
@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 
 from atrium.core.contracts.ids import Prefix
 
-RESERVED_TYPES = frozenset(member.name.lower() for member in Prefix)  # the twelve (ADR-013 ③)
+RESERVED_TYPES = frozenset(member.name.lower() for member in Prefix)  # the thirteen (ADR-013 ③)
 Needs = tuple[frozenset[str], ...]  # required ref fields, each as the types it may point to
 
 

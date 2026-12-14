@@ -21,8 +21,8 @@ def test_every_prefix_round_trips(prefix: Prefix) -> None:
     assert str(parsed) == text
 
 
-def test_there_are_exactly_twelve_prefixes() -> None:
-    assert sorted(p.value for p in Prefix) == sorted("POBEJTMDKFSW")
+def test_there_are_exactly_thirteen_prefixes() -> None:
+    assert sorted(p.value for p in Prefix) == sorted("POBEJTMDKFSWC")
 
 
 @pytest.mark.parametrize(

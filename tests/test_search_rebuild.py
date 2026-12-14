@@ -40,8 +40,17 @@ LATER_COLUMNS = (
     ("oauth_grants", "sensitive_read_until"),
     ("mcp_response_sizes", "args"),  # 0017
     ("commit_events", "sets_kind"),  # 0018 — after its trigger and index
+    ("tasks", "list"),  # 0021
 )
-LATER_OBJECTS = ("TRIGGER commit_events_sets_kind", "INDEX commit_events_routine")  # 0018
+LATER_OBJECTS = (
+    "TABLE events",  # 0022
+    "TABLE sensitive_calendars",  # 0023
+    "INDEX pages_recent",  # 0019
+    "INDEX commits_undone",
+    "INDEX commits_ts",
+    "TRIGGER commit_events_sets_kind",  # 0018
+    "INDEX commit_events_routine",
+)
 ROWS = "SELECT type, id, updated_at, title, summary, body FROM search ORDER BY id"
 
 

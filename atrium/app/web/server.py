@@ -15,10 +15,11 @@ this file only takes the request apart and turns its outcome into a page or a 30
 The bearer route `/mcp` is the MCP endpoint (`atrium/app/mcp/server.py`): it checks its own token,
 takes no cookies and answers 404 when the workspace has MCP switched off (`[mcp] enabled = false`).
 
-Every request body except `/mcp`'s (the SDK has its own limit) has a ceiling of `MAX_BODY_BYTES`,
-checked before the body is read: a declared `Content-Length` over it, or a body that grows past it,
-gets 413 (issue #32). `/healthz` says only that the app is up. The access log never holds a one-time
-link token or a consent-screen request id (`RedactLinkTokens`).
+Every request body has a ceiling — `MAX_BODY_BYTES`, and `MCP_MAX_BODY_BYTES` for `/mcp` (tighter
+than the SDK's own 4 MiB and kept whatever SDK version is installed — 2026-12-12 internal security
+audit C7) — checked before the body is read: a declared `Content-Length` over it, or a body that
+grows past it, gets 413 (issue #32). `/healthz` says only that the app is up. The access log never
+holds a one-time link token or a consent-screen request id (`RedactLinkTokens`).
 
 `POST /nav/theme` is the sidebar's theme toggle (issue 165): the member's choice goes to
 `user_prefs` (no commit) and the answer is a 303 back to the same-site path the form names. Public
@@ -33,6 +34,10 @@ does not ship writes nothing. The page is drawn again in the new language (no in
 token in the Authorization header, or a signed-in member with the CSRF token; 404 unless
 `[capture] inbox` is set. Its body has the same 1 MiB ceiling. `GET /capture` is its one-field
 screen (SCR-096 · issue 134) — outside the shell, plain HTML; a stranger signs in and comes back.
+
+`GET /feeds/<token>/tasks.ics` is the read-only task feed (ADR-023 · `feed.FeedDesk`): only the
+`feed` token in the address counts — no session, no header, no CSRF cookie — and any other token is
+the same plain 404. The access log never holds the token (`RedactLinkTokens`).
 
 With `[mcp] oauth = true` the SDK's OAuth endpoints (the ledger's OAUTH routes) are mounted as the
 MCP endpoint hands them over; otherwise they answer 404. The SDK's `/authorize` sends the browser to
@@ -98,6 +103,8 @@ from atrium.app.web.entity_display import relative_time
 from atrium.app.web.entity_pages import EntityPages, Outcome, Redirect, Render, form_cmd
 from atrium.app.web.entity_pages import Request as PageRequest
 from atrium.app.web.extension_pages import ExtensionScreens, ScreenRequest, outcome
+from atrium.app.web.feed import CALENDAR_TYPE, NOT_FOUND_ANSWER, FeedAnswer, FeedDesk
+from atrium.app.web.link_pages import LinkPages
 from atrium.app.web.map_pages import MapPages
 from atrium.app.web.nav import NavContext, build_sidebar, page_title_key
 from atrium.app.web.page_pages import PagePages
@@ -106,10 +113,13 @@ from atrium.app.web.routes import (
     ACTIVITY_ROUTES,
     CAPTURE_PATH,
     CONNECTION_ROUTES,
+    CONSENT_PATH,
     DOCS_DASHBOARD,
     DOCS_ROUTES,
+    FEED_PREFIX,
     HOME_PATH,
     LANGUAGE_PATH,
+    LINKS_ROUTES,
     LOGIN_PATH,
     MAP_ROUTES,
     PAGE_ROUTES,
@@ -148,7 +158,7 @@ from atrium.core.auth import (
     SignInOutcome,
 )
 from atrium.core.auth.accounts import normalize_email
-from atrium.core.auth.oauth import OAUTH_SCOPES, OAuthGrants
+from atrium.core.auth.oauth import OAUTH_SCOPES, OAuthGrants, consent_cookie
 from atrium.core.auth.redirects import redirect_origin, with_query
 from atrium.core.auth.store import stamp
 from atrium.core.contracts.records import Command, TokenScope, Via
@@ -163,6 +173,7 @@ SEE_OTHER = 303
 FLOW_ROUTES = (*TASK_ROUTES, *PAGE_ROUTES)  # posts and screens of a type's work flow
 BAD_REQUEST = 400
 UNAUTHORIZED = 401
+FORBIDDEN = 403
 GONE = 410
 TOO_MANY = 429
 GZIP_MIN_BYTES = 1024  # smaller bodies go out as they are: gzip's own bytes would eat the gain
@@ -175,6 +186,9 @@ BACK_FIELD = "next"  # Today's no-JS quick note asks `POST /capture` to come bac
 SESSION_MAX_AGE = int(SESSION_IDLE.total_seconds())
 LOGIN_NOTICES = ("password_set", "signed_out")  # `?notice=` values the sign-in screen shows
 MAX_BODY_BYTES = 1024 * 1024  # the largest console form is a page body — far below this (#32)
+# the largest tool call carries one page body (50,000 characters) — 6 bytes each at worst once
+# JSON-escaped (`\uXXXX`), about 300 KB; this leaves room for the rest of the call
+MCP_MAX_BODY_BYTES = 2 * 1024 * 1024
 PAYLOAD_TOO_LARGE = 413
 IDEMPOTENCY_HEADER = "idempotency-key"  # `POST /capture` retries (ADR-022)
 JSON_TYPE = "application/json"
@@ -182,8 +196,11 @@ FORM_TYPES = ("application/x-www-form-urlencoded", "multipart/form-data")
 UNKNOWN_VERSION = "unknown"  # `app_version()` when Atrium is not installed — not shown (issue 174)
 STARTUP_FAILURE = 3  # uvicorn's exit code when the server never started
 ACCESS_LOGGER = "uvicorn.access"
-# `/invite/<token>`, the consent screen's `?request=<id>` and both inside an encoded `next`
-_LINK_TOKENS = re.compile(r"(/invite/|invite%2F|[?&]request=|request%3D)[A-Za-z0-9_-]+", re.I)
+# `/invite/<token>`, the consent screen's `?request=<id>`, both inside an encoded `next`, and the
+# task feed's `/feeds/<token>/` (ADR-023)
+_LINK_TOKENS = re.compile(
+    r"(/invite/|invite%2F|[?&]request=|request%3D|/feeds/|feeds%2F)[A-Za-z0-9_-]+", re.I
+)
 _REDACTED = r"\1[redacted]"
 
 Endpoint = Callable[[Request], Awaitable[Response]]
@@ -227,6 +244,8 @@ class Console:
         today: TodayPages | None = None,
         memory_map: MapPages | None = None,
         devices: DeviceMarks | None = None,
+        links: LinkPages | None = None,
+        feed: FeedDesk | None = None,
     ) -> None:
         self.settings = settings
         self.renderer = renderer
@@ -242,9 +261,11 @@ class Console:
         self.system = system  # Settings > System — only with a data folder (#89)
         self.connections = connections  # Settings > Connections — with the token stores (issue 124)
         self.capture_desk = capture  # `POST /capture` — only with `[capture] inbox` (ADR-022)
+        self.feed_desk = feed  # `GET /feeds/<token>/tasks.ics` — with the service (ADR-023)
         self.extensions = extensions or ExtensionScreens()  # extension routes and menu (issue 148)
         self.today = today  # Home's Today blocks (SCR-001 · issue 158) — with the service
         self.memory_map = memory_map  # `/map` and `/map/data` (SCR-003 · issue 163) — with it too
+        self.links = links  # `/links` (SCR-078 · issue 221) — with the service too
         self.devices = devices  # the device mark the sign-in limit trusts (issue 199)
         self.forwarding = ForwardingWatch()  # unused proxy headers are logged (issue 199)
         self.ledger = ledger(self.extensions.routes)  # REQ-010: the core's routes and theirs
@@ -259,9 +280,11 @@ class Console:
             for r in self.ledger
             if (activity is not None or r not in ACTIVITY_ROUTES)
             and (memory_map is not None or r not in MAP_ROUTES)
+            and (links is not None or r not in LINKS_ROUTES)
             and (docs is not None or r not in DOCS_ROUTES)
             and (system is not None or r not in SYSTEM_ROUTES)
             and (connections is not None or r not in CONNECTION_ROUTES)
+            and (tasks is not None or r not in TASK_ROUTES)
         ]
         fixed = frozenset(
             r.path
@@ -273,9 +296,10 @@ class Console:
     # -- context ----------------------------------------------------------------------------------
 
     def cookieless(self, request: Request) -> bool:
-        """A client, not a browser: `/mcp` · OAuth, and `/capture` with a Bearer header."""
+        """A client, not a browser: `/mcp` · OAuth · the task feed, and `/capture` with a Bearer
+        header."""
         path = request.url.path
-        if path in self.bearer_paths:
+        if path in self.bearer_paths or path.startswith(FEED_PREFIX):
             return True
         return path in self.capture_paths and "authorization" in request.headers
 
@@ -552,7 +576,7 @@ class Console:
             csrf_token=viewer.csrf or request.state.csrf,
             viewer=viewer,
             theme=viewer.theme,
-            **extra,
+            **{"elsewhere": False, **extra},
         )
 
     async def oauth_consent(self, request: Request) -> Response:
@@ -562,11 +586,25 @@ class Console:
         if request.method == "POST":
             form = await request.form()
             token = _field(form, "request")
-            return self._consent_answer(request, token, _field(form, "decision"), form)
+            waiting = self.oauth.pending(token) is not None  # answered or expired: 410 below
+            if waiting and not _started_here(request, token):
+                return self._consent_page(request, status=FORBIDDEN, pending=None, elsewhere=True)
+            answer = self._consent_answer(request, token, _field(form, "decision"), form)
+            if answer.status_code == SEE_OTHER:
+                answer.delete_cookie(
+                    consent_cookie(token),
+                    path=CONSENT_PATH,
+                    httponly=True,
+                    samesite="lax",
+                    secure=self.settings.https,
+                )
+            return answer
         token = request.query_params.get("request", "")
         pending = self.oauth.pending(token)
         if pending is None:
             return self._consent_page(request, status=GONE, pending=None)
+        if not _started_here(request, token):
+            return self._consent_page(request, status=FORBIDDEN, pending=None, elsewhere=True)
         page = self._consent_page(
             request,
             pending=pending,
@@ -678,6 +716,16 @@ class Console:
         page = self._page_request(request, spec.name, sent, spec.action)
         return self._draw(request, self.connections.set_switch(page))
 
+    async def sensitive_calendars(self, request: Request) -> Response:
+        """An admin sets the sensitive calendars (issue 243) — the service checks the role."""
+        if self.connections is None:
+            return self.error(request, 404)
+        form = await request.form()
+        sent = {k: v for k, v in form.multi_items() if isinstance(v, str)}
+        spec = next(r for r in CONNECTION_ROUTES if r.name == "sensitive_calendars")
+        page = self._page_request(request, spec.name, sent, spec.action)
+        return self._draw(request, self.connections.set_calendars(page))
+
     # -- capture (ADR-022 · REQ-113) --------------------------------------------------------------
 
     async def capture(self, request: Request) -> Response:
@@ -745,6 +793,17 @@ class Console:
             return CaptureAnswer(403, {"error": "csrf"})
         return desk.member(viewer.id, viewer.locale, request.cookies.get(SESSION_COOKIE))
 
+    # -- the task feed (ADR-023) ------------------------------------------------------------------
+
+    async def feed(self, request: Request) -> Response:
+        """The `feed` token's calendar — or the same 404 for anything else, with no
+        `WWW-Authenticate`: the address is the only credential."""
+        request.state.viewer = None
+        desk = self.feed_desk
+        token = str(request.path_params.get("token", ""))
+        answer = desk.answer(token) if desk is not None and token else None
+        return _feed_response(answer or NOT_FOUND_ANSWER)
+
     # -- endpoints --------------------------------------------------------------------------------
 
     async def healthz(self, _request: Request) -> Response:
@@ -768,6 +827,12 @@ class Console:
             return self.error(request, 404)
         answer = self.memory_map.data(request.state.viewer)
         return JSONResponse(answer, headers={"Cache-Control": "no-store"})
+
+    async def links_screen(self, request: Request) -> Response:
+        """SCR-078 Links (issue 221) — every external reference, grouped by host."""
+        if self.links is None:
+            return self.error(request, 404)
+        return self._draw(request, self.links.page(self._page_request(request, "links", {})))
 
     async def nav_collapse(self, request: Request) -> Response:
         """No-JS fallback of the collapse button: flip the cookie, then 303 back (ADR-007 ③)."""
@@ -914,6 +979,7 @@ class Console:
             "home": self.home,
             "map": self.map_screen,
             "map_data": self.map_data,
+            "links": self.links_screen,
             "nav_collapse": self.nav_collapse,
             "nav_theme": self.nav_theme,
             "nav_language": self.nav_language,
@@ -929,6 +995,7 @@ class Console:
             "settings_system": self.settings_system,
             "settings_connections": self.settings_connections,
             "connection_sensitive_read": self.connection_sensitive_read,
+            "sensitive_calendars": self.sensitive_calendars,
         }
         built: list[BaseRoute] = []
         for spec in self.ledger:
@@ -941,6 +1008,9 @@ class Console:
                 continue
             if spec.access is Access.OAUTH:
                 built.append(self._oauth_route(spec))
+                continue
+            if spec.access is Access.FEED:
+                built.append(Route(spec.path, self.feed, methods=["GET"], name=spec.name))
                 continue
             if spec.access is Access.CAPTURE:
                 methods = sorted(spec.methods)
@@ -1070,20 +1140,29 @@ class _BodyTooLarge(Exception):
 
 
 class _BodyLimit:
-    """413 for a body over `MAX_BODY_BYTES`, before it is read (issue #32). A declared length is
-    checked first; an undeclared one is counted as it arrives and stops at the ceiling."""
+    """413 for a body over `MAX_BODY_BYTES` (`MCP_MAX_BODY_BYTES` for `/mcp`), before it is read
+    (issue #32 · audit C7). A declared length is checked first; an undeclared one is counted as it
+    arrives and stops at the ceiling."""
 
-    def __init__(self, app: ASGIApp, console: Console, limit: int = MAX_BODY_BYTES) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        console: Console,
+        limit: int = MAX_BODY_BYTES,
+        mcp_limit: int = MCP_MAX_BODY_BYTES,
+    ) -> None:
         self.app = app
         self.console = console
         self.limit = limit
+        self.mcp_limit = mcp_limit
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or scope["path"] in self.console.mcp_paths:
-            await self.app(scope, receive, send)  # `/mcp`: the SDK transport has its own limit
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
             return
+        limit = self.mcp_limit if scope["path"] in self.console.mcp_paths else self.limit
         declared = Headers(scope=scope).get("content-length", "")
-        if declared.isdigit() and int(declared) > self.limit:
+        if declared.isdigit() and int(declared) > limit:
             await self._refuse(scope, receive, send)
             return
         received, started = 0, False
@@ -1093,7 +1172,7 @@ class _BodyLimit:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.limit:
+                if received > limit:
                     raise _BodyTooLarge
             return message
 
@@ -1154,6 +1233,11 @@ def _back_home(answer: CaptureAnswer) -> Response:
     return RedirectResponse(target, status_code=SEE_OTHER)
 
 
+def _feed_response(answer: FeedAnswer) -> Response:
+    kind = CALENDAR_TYPE if answer.calendar else "text/plain; charset=utf-8"
+    return Response(answer.body, answer.status, dict(answer.headers), media_type=kind)
+
+
 def _capture_response(answer: CaptureAnswer) -> Response:
     headers = {**answer.headers, "Cache-Control": "no-store"}
     return JSONResponse(answer.body, status_code=answer.status, headers=headers)
@@ -1186,6 +1270,12 @@ def _local_path(target: str) -> bool:
     """Only same-site paths — `//host` and `https://…` would make an open redirect."""
     parts = urlsplit(target)
     return target.startswith("/") and not target.startswith("//") and not parts.netloc
+
+
+def _started_here(request: Request, token: str) -> bool:
+    """Whether this browser started the authorization behind `token` — `/authorize` set the
+    request's consent cookie in it (`atrium/app/mcp/server.py` `ConsentBinding`)."""
+    return bool(token) and consent_cookie(token) in request.cookies
 
 
 def _field(form: Any, name: str) -> str:

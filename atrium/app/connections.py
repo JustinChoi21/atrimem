@@ -5,7 +5,7 @@ A connection is one personal access token (`pat-<n>`) or one OAuth grant (`oauth
 `atrium.core.contracts.ConnectionSwitches` the service's `connection.set_sensitive_read` writes
 through, so the stores stay the only code that writes the switch columns
 (tests/test_sensitive_switch_policy.py). Revoked connections are left out; a token past its expiry
-is listed as expired and cannot be switched.
+is listed as expired and cannot be switched, and a `feed` token (ADR-023) has no switch at all.
 """
 
 import re
@@ -17,7 +17,7 @@ from atrium.core.auth.oauth import OAuthGrants
 from atrium.core.auth.personal import PersonalToken, PersonalTokens
 from atrium.core.auth.sensitive_read import SensitiveRead
 from atrium.core.auth.store import stamp
-from atrium.core.contracts.records import ConnectionSwitch, TokenScope
+from atrium.core.contracts.records import ConnectionSwitch, FeedFilter, TokenScope
 
 PAT = "pat"
 OAUTH = "oauth"
@@ -39,6 +39,12 @@ class ConnectionRow:
     expired: bool
     switch: SensitiveRead
     until: str | None  # the end of an hour that is on
+    feed: FeedFilter | None = None  # a `feed` token's filters (ADR-023) — it has no switch
+
+    @property
+    def switchable(self) -> bool:
+        """A live, unexpired connection that is not a feed token (ADR-023 ⑤ — no switch)."""
+        return not self.expired and self.scope is not TokenScope.FEED
 
     def as_switch(self) -> ConnectionSwitch:
         return ConnectionSwitch(self.key, self.name, self.switch.value, self.until)
@@ -72,6 +78,7 @@ class Connections:
             expired,
             token.sensitive_read,
             token.sensitive_read_until,
+            token.feed,
         )
 
     def rows(self, person_id: str | None = None) -> list[ConnectionRow]:
@@ -108,7 +115,7 @@ class Connections:
 
     def switch_of(self, key: str) -> ConnectionSwitch | None:
         found = self.row(key)
-        return None if found is None or found.expired else found.as_switch()
+        return None if found is None or not found.switchable else found.as_switch()
 
     def set_switch(self, key: str, value: str) -> ConnectionSwitch | None:
         parsed = parse_key(key)

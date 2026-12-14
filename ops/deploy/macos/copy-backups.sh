@@ -37,6 +37,13 @@
 # file is handed to the owner of backups/, the container user that reads it), or by hand. A failed
 # local copy does not stop the off-site copy; the run then exits 1. `--under-lock` is internal: the
 # script runs itself with it once the lock is held.
+#
+# backups/ belongs to the app (the container user on a Linux host), so under root nothing in it is
+# trusted (2026-12-12 internal security audit C2): every read from it and every write into it runs
+# as its owner (`setpriv`, util-linux), so a symlink planted there can only reach what the owner
+# could reach anyway; archives that are symlinks or not regular files are skipped; backups/ itself
+# must not be a symlink; and values read back from the previous status file are checked before
+# they are written again.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_common.sh"
 SELF="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
@@ -62,6 +69,9 @@ LOCK_OPEN_EXIT=74 # backups/ could not be opened to lock it
 # change.
 UPLOAD_LATE_HOURS=22
 ISO_PATTERN='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'
+# The names a status file may list as waiting for upload: a slot's archive or sidecar.
+SLOT_NAME_PATTERN='^atrium-[A-Za-z0-9._-]+$'
+KIND_PATTERN='^(rclone|icloud|synced)$'
 
 # Error codes → the fixed text the status file carries (atrium/core/store/offsite.py ERROR_TEXTS matches).
 error_text() {
@@ -102,6 +112,7 @@ done
 RCLONE="${RCLONE:-rclone}"
 SRC="$(abs_path "$DATA")/backups"
 [ -d "$SRC" ] || die "no backups folder: $SRC"
+[ ! -L "$SRC" ] || die "the backups folder is a symlink, refusing it: $SRC"
 if [ -n "$REMOTE" ] && ! [[ "$REMOTE" =~ $REMOTE_PATTERN ]]; then
   die "bad --remote (<remote>:<path>, no spaces): $REMOTE"
 fi
@@ -128,6 +139,42 @@ stamp() {
   date -u '+%Y-%m-%dT%H:%M:%SZ'
 }
 
+# Run a command as the owner of backups/ — directly when this run is that owner or not root, through
+# setpriv when root runs it for another owner (the Linux timer). Never as root inside backups/.
+as_backups_owner() {
+  local owner
+  owner="$(owner_of "$SRC")"
+  if [ "$(id -u)" -ne 0 ] || [ "${owner%%:*}" = 0 ]; then
+    "$@"
+    return
+  fi
+  setpriv --reuid="${owner%%:*}" --regid="${owner#*:}" --clear-groups -- "$@"
+}
+
+# A root run for another owner needs setpriv; check before anything is read or written.
+if [ "$(id -u)" -eq 0 ] && [ "$(owner_of "$SRC" | cut -d: -f1)" != 0 ] && ! command -v setpriv >/dev/null 2>&1; then
+  die "setpriv not found: a root run reads and writes backups/ only as its owner"
+fi
+
+# Is PATH a slot file this run may read — a regular file, not a symlink?
+plain_file() {
+  [ -f "$1" ] && [ ! -L "$1" ]
+}
+
+# Do SOURCE (in backups/, read as its owner) and COPY hold the same bytes?
+same_bytes() {
+  plain_file "$1" && [ -f "$2" ] && as_backups_owner cat -- "$1" 2>/dev/null | cmp -s - "$2"
+}
+
+# Copy SOURCE (in backups/, read as its owner) to TARGET, keeping its modification time.
+copy_slot() {
+  if [ "$DRY_RUN" -eq 1 ]; then
+    run cp -p "$1" "$2"
+    return
+  fi
+  as_backups_owner cat -- "$1" >"$2" && touch -r "$1" "$2"
+}
+
 # ---- the local copy -------------------------------------------------------------------------------
 
 copy_local() {
@@ -144,14 +191,15 @@ copy_local() {
   run mkdir -p "$dest_abs"
   owner_only "$dest_abs"
   for archive in "${archives[@]}"; do
+    plain_file "$archive" || { say "skipping $(basename "$archive"): not a regular file"; continue; }
     target="$dest_abs/$(basename "$archive")"
-    if [ -f "$target" ] && cmp -s "$archive" "$target"; then
+    if same_bytes "$archive" "$target"; then
       continue
     fi
-    run cp -p "$archive" "$target.partial"
+    copy_slot "$archive" "$target.partial"
     run mv -f "$target.partial" "$target"
     if [ "$DRY_RUN" -eq 0 ]; then
-      cmp -s "$archive" "$target" || die "copy differs from the original: $target"
+      same_bytes "$archive" "$target" || die "copy differs from the original: $target"
     fi
     copied=$((copied + 1))
   done
@@ -190,10 +238,24 @@ json_str() {
   fi
 }
 
-# A value of the previous status file (one key per line — this script wrote it), or nothing.
+# The previous status file as its owner reads it, or nothing (not there, or not a regular file).
+previous_status() {
+  plain_file "$STATUS" || return 0
+  as_backups_owner cat -- "$STATUS" 2>/dev/null || true
+}
+
+# A value of the previous status file (one key per line — this script wrote it), or nothing. The
+# file is the app's to write, so a value is passed on only in the shape this script writes.
 previous() {
-  [ -f "$STATUS" ] || return 0
-  sed -n "s/^  \"$1\": \"\\(.*\\)\",\\{0,1\\}\$/\\1/p" "$STATUS" | head -n 1
+  local value pattern
+  case "$1" in
+    kind) pattern="$KIND_PATTERN" ;;
+    remote) pattern="$REMOTE_PATTERN" ;;
+    *) pattern="$ISO_PATTERN" ;;
+  esac
+  value="$(previous_status | sed -n "s/^  \"$1\": \"\\(.*\\)\",\\{0,1\\}\$/\\1/p" | head -n 1)"
+  [[ "$value" =~ $pattern ]] || return 0
+  printf '%s' "$value"
 }
 
 # Was the previous status file written by this same off-site copy? A file from before `kind` was
@@ -206,8 +268,11 @@ same_target() {
 
 # The `waiting_upload` entries of the previous status file as "<name> <since>" lines (iCloud Drive).
 previous_waiting() {
-  [ -f "$STATUS" ] || return 0
-  sed -n 's/^    "\(atrium-[^"]*\)": "\([^"]*\)",\{0,1\}$/\1 \2/p' "$STATUS"
+  local name since
+  while read -r name since; do
+    if ! [[ "$name" =~ $SLOT_NAME_PATTERN ]] || ! [[ "$since" =~ $ISO_PATTERN ]]; then continue; fi
+    printf '%s %s\n' "$name" "$since"
+  done <<<"$(previous_status | sed -n 's/^    "\(atrium-[^"]*\)": "\([^"]*\)",\{0,1\}$/\1 \2/p')"
 }
 
 # When the previous status file first saw NAME waiting for iCloud Drive to upload it, or nothing.
@@ -243,6 +308,13 @@ write_uploads() {
   printf '\n  },\n'
 }
 
+# Replace the status file with standard input in one rename, as the owner of backups/: a new
+# temporary file (mktemp — never an existing name or a symlink), then `mv`.
+replace_status() {
+  # shellcheck disable=SC2016 # $1 is expanded by the inner shell
+  as_backups_owner /bin/sh -c 'umask 077 && part="$(mktemp "$1.XXXXXX")" && cat >"$part" && mv -f "$part" "$1"' sh "$STATUS"
+}
+
 # write_status CHECKED_AT CONFIRMED_BACKUP_AT MATCHES ERROR_CODE — replaces the file in one rename.
 write_status() {
   local text=""
@@ -262,9 +334,7 @@ write_status() {
     printf '  "error_code": %s,\n' "$(json_str "$4")"
     printf '  "error": %s\n' "$(json_str "$text")"
     printf '}\n'
-  } >"$STATUS.partial"
-  [ "$(id -u)" -ne 0 ] || chown "$(owner_of "$SRC")" "$STATUS.partial"
-  mv -f "$STATUS.partial" "$STATUS"
+  } | replace_status
 }
 
 # Where the off-site copy goes, for the log only (the status file never names a path).
@@ -359,10 +429,10 @@ sync_into() {
   owner_only "$dir" || return 1
   while IFS= read -r name; do
     target="$dir/$name"
-    if [ -f "$target" ] && cmp -s "$SRC/$name" "$target"; then
+    if same_bytes "$SRC/$name" "$target"; then
       continue
     fi
-    run cp -p "$SRC/$name" "$target.partial" || return 1
+    copy_slot "$SRC/$name" "$target.partial" || return 1
     run mv -f "$target.partial" "$target" || return 1
     COPIED_NOW+="$name"$'\n'
   done <"$list"
@@ -372,7 +442,7 @@ sync_into() {
 sync_matches() {
   local list="$1" dir="$2" name
   while IFS= read -r name; do
-    cmp -s "$SRC/$name" "$dir/$name" || { echo "differs from the original: $dir/$name" >&2; return 1; }
+    same_bytes "$SRC/$name" "$dir/$name" || { echo "differs from the original: $dir/$name" >&2; return 1; }
   done <"$list"
 }
 

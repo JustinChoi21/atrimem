@@ -124,7 +124,8 @@ class AuthStore:
         )
 
     def revoke_sessions(self, person_id: str, now: datetime) -> None:
-        """End every session of a member — deactivation (I-14) calls this too."""
+        """End every session of a member (deactivation revokes them in its own write —
+        `atrium/core/store/member_access.py`)."""
         self._revoke_sessions(person_id, now)
 
     # -- one-time links ---------------------------------------------------------------------------
@@ -167,6 +168,9 @@ class AuthStore:
 
     def redeem_invite(self, token: str, hashed_password: str, now: datetime) -> str | None:
         """Use a live link once: set the password, end sessions and links. Returns the member id.
+        A reset link also revokes the member's personal tokens and OAuth connections: a reset is
+        for a lost or exposed password, and whoever had it may have made them (ADR-006 Amendment
+        2026-12-13).
 
         The `UPDATE … WHERE used_at IS NULL` is the single use: of two requests racing with the same
         link, only one changes a row.
@@ -174,11 +178,23 @@ class AuthStore:
         with self._transaction():
             row = self.conn.execute(
                 "UPDATE invites SET used_at = ? WHERE token_hash = ? AND used_at IS NULL "
-                "AND revoked_at IS NULL AND expires_at > ? RETURNING person_id",
+                "AND revoked_at IS NULL AND expires_at > ? RETURNING person_id, purpose",
                 (stamp(now), token_hash(token), stamp(now)),
             ).fetchone()
             if row is None:
                 return None
             person_id = str(row[0])
             self._set_password(person_id, hashed_password, now)
+            if Purpose(row[1]) is Purpose.RESET:
+                self._revoke_connections(person_id, now)
         return person_id
+
+    def _revoke_connections(self, person_id: str, now: datetime) -> None:
+        """Revoke every personal token and OAuth connection of a member, and spend their unused
+        OAuth codes (`atrium/core/store/member_access.py` does the same with sessions and links)."""
+        for statement in (
+            "UPDATE personal_tokens SET revoked_at = ? WHERE person_id = ? AND revoked_at IS NULL",
+            "UPDATE oauth_grants SET revoked_at = ? WHERE person_id = ? AND revoked_at IS NULL",
+            "UPDATE oauth_codes SET used_at = ? WHERE person_id = ? AND used_at IS NULL",
+        ):
+            self.conn.execute(statement, (stamp(now), person_id))

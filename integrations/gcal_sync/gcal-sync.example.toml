@@ -1,0 +1,59 @@
+# Google Calendar · Tasks sync bridge (ADR-024 · ADR-025) — copy to
+# <data folder>/config/gcal-sync.toml and fill in.
+# No secrets here: the Atrium token and the Google refresh token go to the keychain (`gcal-sync auth`).
+
+[atrium]
+# The bridge talks to Atrium on the same machine, over MCP.
+url = "http://127.0.0.1:8000/mcp"
+# The team member whose tasks go to Google and who gets tasks made in Google (P-n) —
+# the owner of the Atrium token you give to `gcal-sync auth`.
+member = "P-1"
+
+[google]
+# The Desktop app OAuth client JSON downloaded from Google Cloud, next to this file.
+client_file = "google-oauth-client.json"
+# The dedicated calendar the bridge makes on the first `auth` (other calendars are never read).
+calendar_name = "Atrium tasks"
+# IANA time zone for that calendar; empty = the Google account's.
+time_zone = ""
+# "app_created" (only calendars this app made) or "events" (every calendar's events — then make the
+# calendar yourself in Google Calendar and put its id below; the bridge cannot make one).
+# "none" once the dedicated calendar is retired (`gcal-sync retire-calendar`): the next `auth` asks
+# for Google Tasks only.
+scope = "app_created"
+calendar_id = ""
+
+[google_tasks]
+# Atrium tasks <-> every list of your Google Tasks, both ways (ADR-025 ④). Tasks assigned to
+# `member` go up, and tasks made in Google come in assigned to `member`.
+enabled = false
+# The Google list for a task with no `list`; empty = Google's first list (usually "My Tasks").
+# The bridge never makes lists.
+default_list = ""
+
+[calendar]
+# Every calendar you can see -> read-only Atrium event copies (ADR-025 ③). Needs two more read-only
+# scopes at `auth`. Check the list with `gcal-sync calendars`, then `gcal-sync import calendar
+# --dry-run` before turning this on for the agent (RUNBOOK §6.31).
+enabled = false
+# Calendar names or ids. Empty include = every calendar except subscribed ones (public holidays and
+# the like); a name in include can bring a subscribed one in. Exclude always wins.
+include = []
+exclude = []
+
+[calendar_tasks]
+# The old path: tasks with a due date <-> the dedicated calendar (ADR-024). It is retired once
+# Google Tasks syncs (ADR-025 ⑨); keep it on only until then.
+enabled = false
+
+[sync]
+interval_seconds = 60
+# Stop before writing when one cycle would change more tasks than this (ADR-024 ⑪) — per part.
+limit = 20
+# Who the "[to:<notify_to>] Google Calendar sync stopped" task is addressed to.
+notify_to = "Atrium admin"
+
+[secrets]
+# "auto" (macOS Keychain, or keyring's backend; a 0600 file in <data>/secrets/ without one),
+# "keychain" or "file".
+store = "auto"

@@ -32,9 +32,11 @@ from atrium.core.service.catalog import CatalogEntry
 from atrium.core.service.errors import RejectCode, Rejected
 from atrium.core.store import changelog, entities, relations
 from atrium.core.store.changelog import NewCommit
+from atrium.core.store.member_access import revoke_member_access
 from atrium.core.store.sensitive import sensitive_ids
 
 MEMBER_KIND = "member"
+PERSON = "person"
 # What a `capture` token may run (ADR-022 · REQ-113): `POST /capture` makes a page and nothing else.
 CAPTURE_ACTIONS = frozenset({"page.create"})
 
@@ -74,6 +76,10 @@ class WriteContext:
     # The connections' sensitive read switches (ADR-021 ⑥ · #124) — only
     # `connection.set_sensitive_read` uses them; None when the service runs without the stores.
     connections: ConnectionSwitches | None = None
+    # `[mirror] connection` (ADR-025 ③): the one connection that writes a mirror type's managed
+    # fields — atrium/core/service/mirror.py.
+    mirror_connection: str | None = None
+    agenda_zone: str = "UTC"  # `[company] timezone`: the local days of `agenda.list` (issue 244)
 
     @property
     def events(self) -> tuple[CommitEvent, ...]:
@@ -148,7 +154,8 @@ class WriteContext:
         """Refuse unless path and token allow `grade` and the actor's current role allows `role`.
 
         The token's scope only narrows the role (REQ-007): a `read` token runs read actions only,
-        a `capture` token only `CAPTURE_ACTIONS` (ADR-022).
+        a `capture` token only `CAPTURE_ACTIONS` (ADR-022), a `feed` token nothing (ADR-023 ② — it
+        reads through the feed only).
         """
         scope = self.command.scope
         if self.command.via is Via.MCP and grade is Grade.HUMAN:
@@ -156,6 +163,8 @@ class WriteContext:
         if scope is TokenScope.READ and grade is not Grade.READ:
             raise Rejected(RejectCode.OUT_OF_SCOPE, params={"action": self.entry.id})
         if scope is TokenScope.CAPTURE and self.entry.id not in CAPTURE_ACTIONS:
+            raise Rejected(RejectCode.OUT_OF_SCOPE, params={"action": self.entry.id})
+        if scope is TokenScope.FEED:
             raise Rejected(RejectCode.OUT_OF_SCOPE, params={"action": self.entry.id})
         row = self._actor_row()
         active_member = (
@@ -227,6 +236,14 @@ class WriteContext:
         recorded = CommitEvent(self.seq, len(self._events) + 1, kind, target, ver, before, after)
         changelog.insert_event(self.conn, recorded)
         self._events.append(recorded)
+        if kind.startswith(f"{PERSON}.") and _leaves(after):
+            revoke_member_access(self.conn, target, self.now)
+
+
+def _leaves(after: Mapping[str, JsonValue] | None) -> bool:
+    """Whether a person event's new values make the person inactive — deactivated or retracted.
+    Their credentials end with it."""
+    return after is not None and (after.get("active") is False or after.get("retracted") is True)
 
 
 def summary(event_type: str, **args: JsonValue) -> dict[str, JsonValue]:

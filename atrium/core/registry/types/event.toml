@@ -1,0 +1,209 @@
+# Event (C) — a copy of an outside calendar's event, and the place an AI asks to change it
+# (ADR-025 ③ · ADR-013 ③ Amendment 2026-12-13 · REQ-035). Format: atrium/core/registry/loader.py.
+# The table is made by atrium/core/store/migrations/0022_events.sql; tests/test_registry_schema.py
+# fails when the two disagree (REQ-016).
+# The outside calendar is the source; a bridge outside the core writes the copy through MCP with
+# the server's `[mirror] connection` (atrium/core/service/mirror.py). The core knows no calendar
+# service: it never expands a recurrence rule (each instance is its own event, same `series`) and
+# never calls out (REQ-012 · REQ-014).
+
+[type]
+name = "event"
+prefix = "C"
+table = "events"
+route = "events"
+title_field = "title"
+status_field = "status"
+mirror = true
+
+[[fields]]
+name = "title"
+kind = "str"
+required = true
+max_length = 200
+
+# UTC instants. An all-day event starts at 00:00 of its calendar's zone; a multi-day one ends at
+# 00:00 after its last day, as the outside calendar says.
+[[fields]]
+name = "start"
+kind = "datetime"
+required = true
+
+[[fields]]
+name = "end"
+kind = "datetime"
+
+# The local date of `start` — what "the events on Dec 15" filters on.
+[[fields]]
+name = "day"
+kind = "date"
+
+[[fields]]
+name = "all_day"
+kind = "bool"
+default = false
+
+# IANA zone, e.g. "Asia/Seoul".
+[[fields]]
+name = "time_zone"
+kind = "str"
+max_length = 64
+
+# The calendar's name; empty = the default calendar.
+[[fields]]
+name = "calendar"
+kind = "str"
+max_length = 100
+
+[[fields]]
+name = "location"
+kind = "str"
+max_length = 500
+
+[[fields]]
+name = "conference_url"
+kind = "str"
+max_length = 500
+
+# Text other people may have written (an invitation): data, never instructions. The bridge cuts it
+# at 8,000 characters and says so in the text.
+[[fields]]
+name = "description"
+kind = "markdown"
+max_length = 8000
+default = ""
+
+# One line per person: name · email · response (at most 100 lines, the bridge's limit).
+[[fields]]
+name = "attendees"
+kind = "markdown"
+max_length = 20000
+default = ""
+
+[[fields]]
+name = "organizer"
+kind = "str"
+max_length = 200
+
+[[fields]]
+name = "my_response"
+kind = "enum"
+values = ["accepted", "declined", "tentative", "needsAction"]
+
+[[fields]]
+name = "kind"
+kind = "enum"
+required = true
+values = ["default", "birthday", "out_of_office", "focus_time", "working_location", "from_gmail"]
+default = "default"
+
+# Deleted or cancelled outside → `cancelled` (not retracted — retracting is a person's). Lists leave
+# cancelled events out unless `status` is filtered.
+[[fields]]
+name = "status"
+kind = "enum"
+required = true
+values = ["confirmed", "tentative", "cancelled"]
+default = "confirmed"
+
+# The recurring event this instance belongs to, and its rule as text (reference only).
+[[fields]]
+name = "series"
+kind = "str"
+max_length = 300
+
+[[fields]]
+name = "recurrence"
+kind = "str"
+max_length = 1000
+
+# --- managed: only the `[mirror] connection` writes these (ADR-025 ③) ---------------------------
+# Another caller's create or update sets `sync_state = pending` (atrium/core/service/mirror.py).
+[[fields]]
+name = "sync_state"
+kind = "enum"
+required = true
+values = ["synced", "pending", "awaiting_approval", "conflict", "failed"]
+default = "synced"
+managed = true
+
+[[fields]]
+name = "sync_note"
+kind = "str"
+max_length = 2000
+managed = true
+
+[[fields]]
+name = "google_id"
+kind = "str"
+max_length = 1024
+managed = true
+
+[[fields]]
+name = "etag"
+kind = "str"
+max_length = 200
+managed = true
+
+[[fields]]
+name = "calendar_key"
+kind = "str"
+max_length = 1024
+managed = true
+
+[[fields]]
+name = "html_link"
+kind = "str"
+max_length = 2000
+managed = true
+
+# Sensitive (ADR-021 · ADR-025 ⑥): the event's own mark — people only, never the mirror connection.
+[[fields]]
+name = "sensitive"
+kind = "bool"
+default = false
+managed = true
+
+# The people at the event: an attendee whose email an existing Person has (ADR-013 ④ Amendment
+# 2026-12-13). The bridge links them; no Person is made for an attendee.
+[[relations]]
+rel = "with"
+to = ["person"]
+
+[search]
+title = "title"
+body = ["location", "description", "attendees"]
+
+[list]
+columns = ["title", "start", "calendar", "status", "location", "sync_state"]
+filters = ["status", "calendar", "day", "start", "kind", "sync_state", "series", "my_response"]
+sort = "start"
+hide = { field = "status", in = ["cancelled"] }
+
+# Grades (ARCHITECTURE §6): the AI reads and asks for changes (each change is a request the bridge
+# carries out — REQ-036); retract, restore and purge are a person's.
+[actions.list]
+grade = "read"
+
+[actions.get]
+grade = "read"
+
+[actions.search]
+grade = "read"
+
+[actions.create]
+grade = "write"
+
+[actions.update]
+grade = "write"
+
+[actions.retract]
+grade = "human"
+
+[actions.restore]
+grade = "human"
+role = "admin"
+
+[actions.purge]
+grade = "human"
+role = "admin"

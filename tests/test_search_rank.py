@@ -13,7 +13,8 @@ from service_samples import ALL_TYPES, MEMBER, command, items, make_service
 
 from atrium.core.contracts.records import JsonValue, Via
 from atrium.core.contracts.search import SearchWeights
-from atrium.core.service import Service
+from atrium.core.service import Rejected, Service
+from atrium.core.service.search import MAX_QUERY_WORDS
 
 pytestmark = pytest.mark.integration
 REPEATS = 30  # how often the long page's body says the word
@@ -142,3 +143,14 @@ def test_paging_the_ranked_list_search_neither_repeats_nor_skips(service: Servic
     expected = list(alphabet_against_rank(service))
     pages = [listed(service, query="expense", limit=1, cursor=str(n)) for n in range(3)]
     assert [found for each in pages for found in each] == expected
+
+
+def test_search_and_the_list_search_refuse_a_query_past_the_word_cap(service: Service) -> None:
+    """2026-12-12 internal security audit C6 — every word is one more index scan."""
+    wide = " ".join(f"word{n}" for n in range(MAX_QUERY_WORDS + 1))
+    with pytest.raises(Rejected) as searched:
+        service.search(MEMBER, Via.MCP, wide)
+    with pytest.raises(Rejected) as listed_:
+        service.read(MEMBER, Via.WEB, "page.list", {"query": wide})
+    for refused in (searched.value, listed_.value):
+        assert [(e.field, e.code) for e in refused.errors] == [("query", "too_long")]

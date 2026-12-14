@@ -30,7 +30,14 @@ from atrium.core.auth.oauth import AuthRequest
 from atrium.core.auth.personal import PersonalTokens
 from atrium.core.auth.sensitive_read import SensitiveRead
 from atrium.core.contracts.datafolder import DataFolder
-from atrium.core.contracts.records import Command, TokenScope, Via
+from atrium.core.contracts.records import (
+    Command,
+    FeedAgentMail,
+    FeedAssignee,
+    FeedFilter,
+    TokenScope,
+    Via,
+)
 from atrium.core.i18n import Catalog
 from atrium.core.service import Service
 
@@ -131,6 +138,27 @@ def test_a_member_sees_only_their_own_connections_without_the_switch(
     assert "Member laptop" in html and "Admin laptop" not in html
     assert "switch-form" not in html and "sensitive-read" not in html
     assert "꺼짐" in html  # the state, in the member's language
+
+
+def test_a_feed_token_is_listed_with_its_filters_and_has_no_switch(
+    client: Client, connections: Connections, service: Service
+) -> None:
+    feed = FeedFilter(FeedAssignee.ME, ("p1", "p2"), FeedAgentMail.ONLY, mask_titles=True)
+    key = connections.tokens.create(ADMIN, "Phone calendar", TokenScope.FEED, feed=feed).record.key
+    html = client(DANA).get("/settings/connections").text
+    assert "Phone calendar" in html and "Task feed only" in html
+    for words in (
+        "Assigned to the owner",
+        "Priorities: p1, p2",
+        "Agent mail only",
+        "Titles masked",
+    ):
+        assert words in html
+    assert f'action="/settings/connections/{key}/sensitive-read"' not in html
+    assert "Never — feeds leave sensitive tasks out" in html
+    before = commits(service)
+    assert turn(client(DANA), key, "on").status_code == 404
+    assert commits(service) == before
 
 
 def test_oauth_connections_are_listed_and_revoked_ones_are_not(

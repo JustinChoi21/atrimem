@@ -2,7 +2,15 @@
 
 import unicodedata
 
-from atrium.core.service.search import MAX_LIMIT, like_pattern, prepare, words
+from atrium.core.service.search import (
+    MAX_LIMIT,
+    MAX_QUERY_LENGTH,
+    MAX_QUERY_WORDS,
+    like_pattern,
+    prepare,
+    query_problem,
+    words,
+)
 
 
 def test_query_is_nfc_normalized_and_split_on_whitespace() -> None:
@@ -39,3 +47,23 @@ def test_limit_and_offset_are_kept_in_range() -> None:
     query = prepare("abc", [], limit=10_000, offset=-5)
     assert query is not None
     assert (query.limit, query.offset) == (MAX_LIMIT, 0)
+
+
+# -- cost limits (2026-12-12 internal security audit C6) -----------------------------------------
+
+
+def test_a_repeated_word_counts_once() -> None:
+    assert words("abc ABC abc 회의 회의") == ["abc", "ABC", "회의"]
+    query = prepare(" ".join(["회의록"] * 1_000), [])
+    assert query is not None and query.match == '"회의록"'
+
+
+def test_a_query_past_the_length_or_word_cap_is_a_problem() -> None:
+    assert query_problem("x" * MAX_QUERY_LENGTH) is None
+    too_long = query_problem("x" * (MAX_QUERY_LENGTH + 1))
+    assert too_long is not None and too_long.code == "too_long"
+    widest = " ".join(f"w{n}" for n in range(MAX_QUERY_WORDS))
+    assert query_problem(widest) is None
+    too_wide = query_problem(widest + " one-more")
+    assert too_wide is not None and too_wide.field == "query" and too_wide.code == "too_long"
+    assert query_problem(" ".join(["same"] * (MAX_QUERY_WORDS * 4))) is None

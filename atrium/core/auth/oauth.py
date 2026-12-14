@@ -64,6 +64,17 @@ _GRANT_COLUMNS = (
 _GRANT_FROM = "FROM oauth_grants g JOIN oauth_clients c ON c.client_id = g.client_id"
 
 
+CONSENT_COOKIE_PREFIX = "atrium_consent_"
+CONSENT_COOKIE_ID_LENGTH = 16  # hex characters of the request token's hash
+
+
+def consent_cookie(request_token: str) -> str:
+    """The name of the cookie `/authorize` sets in the browser it sends to the consent screen for
+    `request_token`. The screen answers only in a browser that holds it, so a consent link that
+    someone else started and passed on cannot be allowed (2026-12-12 internal security audit C4)."""
+    return CONSENT_COOKIE_PREFIX + token_hash(request_token)[:CONSENT_COOKIE_ID_LENGTH]
+
+
 def scope_names(scope: TokenScope) -> tuple[str, ...]:
     """The OAuth scope strings of a scope — `write` includes `read`."""
     return _SCOPE_NAMES[scope]

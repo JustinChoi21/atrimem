@@ -81,6 +81,11 @@ title_weight = 4             # each query word adds the weight of every field it
 summary_weight = 2           # highest total first; bm25 with the same weights breaks ties, then the newest.
 body_weight = 1              # Doubling makes a title match beat summary + body, and a summary match beat the body alone
 
+[mirror]
+# connection = "pat-1"       # the AI connection (pat-<n> · oauth-<n>) that copies an outside calendar into
+                             # events (ADR-025 ③): only it writes their managed fields; any other write marks
+                             # the copy `pending`. Unset = no connection does
+
 [[bootstrap.users]]          # read once by `atrimem init`; afterwards members are database data
 name = "Alex Admin"
 email = "alex@example.com"

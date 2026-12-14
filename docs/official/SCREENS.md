@@ -1,6 +1,6 @@
 # SCREENS — 콘솔 · 스킨 · MCP 도구
 
-> **유형**: 정본-스펙 · **정본여부**: 정본 · **갱신**: 2026-12-11
+> **유형**: 정본-스펙 · **정본여부**: 정본 · **갱신**: 2026-12-13
 
 기본 콘솔과 기본 스킨의 화면 구성, 그리고 MCP 도구 목록의 정본이다(ADR-012 · ADR-013). 화면 구현 이슈의 수용 기준은 이 문서의
 해당 절(SCR id)을 인용한다. 화면이 as-built로 바뀌면 이 문서를 같은 PR에서 고친다. UI 문자열은 영어로 적었다 — 실제 문자열은
@@ -53,6 +53,7 @@ as-built(I-04 — `atrium/app/web/`):
 │ ✓ Review   (3) │                                                    │
 │ ☐ Work ▾       │              content                               │
 │   Tasks        │                                                    │
+│   Calendar     │                                                    │
 │   Meetings     │                                                    │
 │   Decisions    │                                                    │
 │ ✎ Knowledge ▾  │                                                    │
@@ -60,6 +61,7 @@ as-built(I-04 — `atrium/app/web/`):
 │   Facts        │                                                    │
 │   Pages        │                                                    │
 │   Systems      │                                                    │
+│   Links        │                                                    │
 │ ≡ Activity     │                                                    │
 │ ⚙ Settings ▾   │                                                    │
 │   Profile · Connections · Users · Company · System · Skins         │
@@ -69,7 +71,7 @@ as-built(I-04 — `atrium/app/web/`):
 └────────────────┴────────────────────────────────────────────────────┘
 ```
 
-- 순서와 그룹은 고정이다: **Home · Map · Review · Work(Tasks · Meetings · Decisions) · Knowledge(People · Facts · Pages · Systems) ·
+- 순서와 그룹은 고정이다: **Home · Map · Review · Work(Tasks · Calendar · Meetings · Decisions) · Knowledge(People · Facts · Pages · Systems · Links) ·
   Activity · Docs · Settings**(REQ-020). Docs는 설정 `[docs] enabled = true`일 때만 보인다(SCR-095 · REQ-087).
 - **확장 항목**(#148): 확장의 메뉴 항목은 코어 그룹(Work · Knowledge · Settings)이면 그 끝에, 새 그룹 · 단독 행이면 Knowledge 뒤 ·
   Activity 앞에(이름이 처음 나온 순서) 붙는다. 회사용 항목(Projects · Business 그룹의 Organizations · Engagements · Business
@@ -87,7 +89,8 @@ as-built(I-04 — `atrium/app/web/`):
 as-built(I-04): 사이드바는 `atrium/app/web/nav.py`의 고정 표(`SIDEBAR`)에서 서버가 계산한다. 항목은 그 화면의 경로가 콘솔 라우트에 있을 때만 보이고,
 타입 화면은 그 타입이 켜져 있을 때 레지스트리의 `route`로 링크한다. 관리자 전용 항목(Users · Company · System · Skins, 확장의
 `admin_only` 항목)은 멤버에게 숨긴다. 확장 항목(`MenuItem`)은 `with_extension_items`가 표에 합치고, 라벨은 확장 번역 키 · 아이콘은
-점이다. 활성 판정은 경로 접두(`/people/P-3/edit` → People)이고 `/`는 자기 자신만이다.
+점이다. 활성 판정은 경로 접두(`/people/P-3/edit` → People)이고 `/`는 자기 자신만이다. 두 항목이 함께 걸리면 경로가 더 긴 쪽만 활성이다
+(`/tasks/calendar` → Calendar, Tasks는 아님 — #220).
 접기 상태는 쿠키 `atrium_nav=rail`(`console.js`가 바로 바꾸고, JS 없이는 `POST /nav/collapse`)이며 1024px 이상에서만 적용된다.
 768~1023px은 항상 레일, 768px 미만은 상단 바 + 서랍(같은 사이드바가 서랍으로 미끄러져 나온다)이다.
 as-built(#165) — 테마: 보는 이의 테마는 자기 선택(`user_prefs` 키 `ui.theme`) → 설치 기본(`[console] theme`) → 라이트 순으로 정하고
@@ -307,7 +310,7 @@ as-built(I-06 — `atrium/app/web/entity_pages.py` · `entity_forms.py` · `enti
   자기 자신과 이미 이은 것 제외). 필드가 거울로 가진 관계(`link`)는 보이기만 하고 추가·제거는 필드로 한다. 본문에서 나온 관계
   (`from_text` — `mentions`, #66)는 들어오는 패널("Mentioned in")만 있고(나가는 쪽은 본문이 보인다) 손으로 잇거나 끊지 않으며, 철회된
   페이지에서 온 행은 보이지 않는다. 외부 참조 패널은 링크(새 탭 ·
-  `noopener`) · 라벨 · 외부 id · (System 타입이 켜져 있으면) System을 보이고 추가·제거한다. 철회는 사유(한 줄 · 500자) + 2단계 확인,
+  `noopener`) · 라벨 · 외부 id · (System 타입이 켜져 있으면) System을 보이고 추가·제거하며, 줄마다 같은 참조를 단 다른 항목을 보인다(역조회 — SCR-078 · #221). 철회는 사유(한 줄 · 500자) + 2단계 확인,
   복원은 철회된 상세에서 권한이 있는 사람에게만 보인다. 편집·관계·참조 버튼은 이 기록에 대한 `update` 권한(승격 포함)이 있을 때만 보인다.
   **민감 표시(ADR-021 · #124)**: 표시할 수 있는 타입(페이지 · 작업)의 민감 항목은 머리에 "Sensitive" 배지와 "marked here"(자기 표시)
   또는 "inherited from {가장 가까운 표시된 위 페이지 링크}"를 단다 — 모든 구성원에게. 관리자에게만 Sensitive 패널(설명 · [Mark
@@ -329,7 +332,7 @@ as-built(I-06 — `atrium/app/web/entity_pages.py` · `entity_forms.py` · `enti
 
 - **목록 열**: ID · 제목(+ via 칩 · 메모 수) · 상태 · 우선순위 · 담당자 · 마감 · 프로젝트 · 약속 상대 · 출처 · 갱신.
 - **필터**: 상태(기본 = Done 제외) · 담당자(Me · Unassigned · 사람별) · 우선순위 · 출처(direct/meeting/ai) · 마감(overdue · this week) ·
-  프로젝트 · 약속 있음(`owed_to` 있음) · 철회 포함.
+  프로젝트 · 약속 있음(`owed_to` 있음) · 할 일 목록(`list` — 쓰이는 이름들) · 철회 포함.
 - **정렬**: 기본 우선순위 → 마감 → 갱신 역순.
 - **보드 보기**: 4열(Backlog · Ready · In progress · Done — Done은 최근 14일만). 카드 = ID·제목·담당자·우선순위. 이동은 카드의 "Move to…" 메뉴(드래그 없음).
 - **일괄 동작**: 행 체크 → Set status · Assign to · Claim(나에게). 일괄은 명령 하나 = 커밋 하나(Undo 한 번에).
@@ -339,6 +342,7 @@ as-built(I-06 — `atrium/app/web/entity_pages.py` · `entity_forms.py` · `enti
 ### SCR-011 작업 상세 (`/tasks/T-42`)
 
 - SCR-101을 확장한다. 머리: ID · 제목(인라인 편집) · 상태 셀렉트 · 우선순위 · 담당자 · 마감 · 프로젝트 · 약속 상대 · 출처(미팅이면 `from M-7`) · via 칩 · "Updated … by …".
+- 필드 줄에 할 일 목록(`list` — 바깥 할 일 목록 이름 · ADR-025 ④)이 한 줄로 보인다. 비면 `—`.
 - 본문: 설명(markdown 렌더 · Edit 토글).
 - **진행 메모 타임라인**(시간순, 오래된 것 위): 작성자 · via · 시각 · 본문. 하단 입력창 [Add note]. 자기 메모의 "Retract"(사유).
 - 연결: 이 작업을 안건으로 가진 미팅 · 관련 결정 · Relations · External refs.
@@ -346,7 +350,31 @@ as-built(I-06 — `atrium/app/web/entity_pages.py` · `entity_forms.py` · `enti
 
 ### SCR-012 새 작업 (`/tasks/new`)
 
-필드: 제목(필수) · 설명 · 상태(기본 backlog) · 우선순위(기본 p2) · 담당자 · 마감 · 프로젝트 · 약속 상대. 저장 → SCR-011.
+필드: 제목(필수) · 설명 · 상태(기본 backlog) · 우선순위(기본 p2) · 담당자 · 마감 · 프로젝트 · 약속 상대 · 할 일 목록(`list` · 100자). 저장 → SCR-011.
+
+### SCR-013 마감일 달력 (`/tasks/calendar` · 주 보기 `/tasks/calendar?view=week`)
+
+- **보기**: 월(기본) · 주. 칸마다 그날 마감인 **미완료** 작업(상태가 `done`이 아니고 철회되지 않음) — 우선순위 배지(p1 강조) · 제목(상세 링크) ·
+  담당자(없으면 "Unassigned") · 출처 표지(`ai` · `meeting`일 때) · 마감 지남 배지. 마감일이 없는 작업은 나오지 않는다.
+- **마감 지남 묶음**: 오늘 전에 마감인 미완료 작업을 격자 위에 따로 모은다(마감이 오랜 것부터 · 수 표시). 보이는 기간과 상관없이 늘 보이고,
+  그 작업은 자기 날짜 칸에도 "Overdue" 배지와 함께 남는다.
+- **이동**: Previous · Today · Next(월은 그 달 1일로, 주는 7일씩) · Month / Week 전환. 머리에 기간(월 "November 2026", 주 "시작 – 끝").
+- **필터**: 작업 목록과 같은 담당자(Me · Unassigned · 사람별) · 상태(미완료 셋만) · 우선순위. 쿼리 문자열로 들고 다니고 모든 링크(이전 ·
+  다음 · 오늘 · 월/주 · List · Board)가 유지한다. 목록(SCR-010)의 보기 전환에 "Calendar"가 있고 목록의 필터 중 달력이 받는 것을 넘긴다.
+- **빈 상태**: 그 달(주)에 마감인 작업이 없으면 "No open tasks are due this month." 한 줄 — 격자는 그대로 그린다.
+
+as-built(#220 — `atrium/app/web/task_calendar.py`(날짜 · 링크 순수 함수) · `TaskPages.calendar` · 템플릿 `task_calendar.html` ·
+화면 명세 `atrium/core/registry/screens.py` `calendar_screen`):
+
+- **읽기**: 새 읽기 동작 없이 보는 이로서의 `task.list`(경로 `web`)다 — 목록과 같은 `_filter_args`(상태 없음 = 미완료 셋)에 `due`
+  범위(`gte` · `lte` = 격자의 첫날 · 끝날)를 더한다. 마감 지남은 `due` `lt` 오늘(+ 같은 필터 · `due` 오름차순)이다. 한 보기는 100건씩
+  최대 500건을 읽고, 넘치면 "Showing n of m tasks" 한 줄을 보인다. 민감 작업은 콘솔의 다른 화면과 같은 규칙이다(세션은 늘 읽음).
+- **쿼리**: `view` = `month`(기본 · 생략) · `week`, `date` = 기간 안의 아무 날(ISO · 생략 = 오늘 · 틀리거나 1000년 전 · 9998년 뒤면 오늘),
+  `assignee` · `status`(미완료 상태가 아니면 버림) · `priority`. 오늘은 서비스 시계의 UTC 날짜(목록의 Overdue와 같음)다.
+- **격자**: 주의 첫날은 회사 `week_starts_on`. 월 보기는 1일이 든 주부터 말일이 든 주까지 온전한 주로 채우고, 이웃 달의 날은 흐리게(`cal-out`)
+  그 날의 작업도 보인다. 오늘 칸은 `aria-current="date"`. 768px 미만은 날짜 목록이 되고(요일 글자가 보임) 월 보기에서는 작업 없는 날 · 이웃 달
+  날을 숨긴다(오늘은 남김). JS 없음(ADR-007).
+- **사이드바**: Work 그룹의 Tasks 아래 "Calendar"(아이콘 달력). Tasks 화면이 조립되지 않으면 보이지 않는다.
 
 as-built(I-10 — `atrium/app/web/task_pages.py` · 템플릿 `task_list.html` · `task_detail.html`):
 
@@ -358,7 +386,8 @@ as-built(I-10 — `atrium/app/web/task_pages.py` · 템플릿 `task_list.html` �
   화면을 입력값과 함께 다시 그린다.
 - **목록**: 열 = 선택 · ID · 제목(+ 메모 수 · 철회 배지 · via 칩) · 상태 · 우선순위 · 담당자 · 마감(+ `err` "Overdue") · 프로젝트(Projects가
   켜졌을 때만) · 약속 상대 · 출처 · 갱신. 필터 쿼리 = `status`(없으면 Done 제외 · `all` = 전부) · `assignee`(`me` · `none` · P-n) · `priority` ·
-  `source` · `due`(`overdue` = 오늘 전이고 미완료 · `this_week` = 회사 `week_starts_on` 기준 이번 주) · `project` · `owed_to`(`any` = 약속 있음 · P-n).
+  `source` · `due`(`overdue` = 오늘 전이고 미완료 · `this_week` = 회사 `week_starts_on` 기준 이번 주) · `project` · `owed_to`(`any` = 약속 있음 · P-n) · `list`(이름 그대로 —
+  선택지는 살아 있는 작업이 쓰는 이름, 앞 100개).
   기본 정렬은 우선순위 → 마감(빈 값 뒤) → 갱신 역순.
 - **보드**: `?view=board`(목록 링크·필터·검색이 유지하는 `sticky` 매개변수). 열마다 최대 100장, 넘치면 "n more — use the list". Done 열은
   `updated_at`이 14일 안인 완료 작업이다(완료로 바꾼 시각이 아니라 마지막 갱신 — 완료 뒤 고치면 다시 14일). "Move to…"는 `<details>` 안의
@@ -427,13 +456,14 @@ People은 공통 화면(§4)을 쓰고, 아래의 상세 구성으로 확장한�
 |---|---|---|---|
 | SCR-071 | People | `/people` · `/people/P-n` | 구분 배지(Member · Contact) · 소속 조직(확장 타입이 켜졌을 때) · 연락처 · **Facts**(선호 먼저) · 참석한 미팅 · 약속한 작업. 팀원이면 역할·상태(편집은 Settings › Users). 연락처의 [Invite as member](관리자 — 초대 링크) |
 
-## §9 지식 — 사실 메모 · 페이지 · 시스템
+## §9 지식 — 사실 메모 · 페이지 · 시스템 · 링크
 
 | SCR | 화면 | 경로 | 구성 |
 |---|---|---|---|
 | SCR-075 | Facts | `/facts` · `/facts/K-n` | 목록 열: 대상 · 문장 · 종류 · 출처 · 유효 기한 · via · 기록 시각. 필터: 대상 타입 · 대상 · 종류 · 만료 포함 · 대체됨 포함. 상세: [Supersede](새 문장 → 한 커밋) · 대체 이력(이전 → 다음). **Facts 패널**(대상 타입의 SCR-101 안): 유효한 Fact만 · 종류별 · [Add fact] · 만료 Fact는 회색 "Expired". 안내(작게): "One sentence. Link the source; do not paste it." (REQ-100) |
 | SCR-076 | Systems | `/systems` · `/systems/S-n` | 종류 배지 · 주소 · 책임자 · 정본 범위 · 접근 안내 · 상태 · **Service tokens**(관리자만 — New token → 이름 · 타입 목록 · 범위 · 만료(필수, ≤1년) → 원문 1회 표시 · 마지막 사용 · Revoke). [Retire]는 2단계 · 토큰 즉시 무효 안내 |
 | SCR-077 | Pages | `/pages` · `/pages/W-n` · `/pages/W-n/edit` · `/pages/W-n/history` | 목록: 종류 배지 · 제목(+ 아래 한 줄 요약) · 관련 대상 · 갱신, 종류 필터 · "최상위만" 필터(`?parent=top`). 상세: 빵부스러기(Pages › 최상위 조상 › … › 부모) · 종류 배지 · 요약 · markdown 렌더(맨 `W-n` · `T-n`은 그 상세로 링크 — 코드 · 펜스 · 이미 링크인 글 · 다른 호스트 URL 안은 그대로 — `base_url`과 같은 호스트의 URL은 사이트 경로처럼 언급 · 링크가 되고 그 링크는 새 창이 아니다, #66 · #67. 이스케이프한 `W\-n`은 `W-n` 글자로만 그린다 — 링크 · 언급이 아니다, #101. 펜스 판정은 언급 · lint와 같은 `atrium/core/domain/sections.py` `fence_blocks` — 인용 안 펜스와 4칸 들여쓴 펜스는 글이다) · Relations(관련 대상 · 상위 페이지 · 하위 페이지 — 제목순, 필드가 정하므로 손으로 잇거나 끊지 않음 · "Mentioned in" — 이 페이지를 본문에서 가리키는 페이지, 철회된 것 제외, #66) · "Revision 4 · 1d ago by Dana". 편집: 종류 · 요약 · 상위 페이지(선택 목록 — 비우면 최상위) · 텍스트영역 · Save = 새 리비전(본문이 바뀔 때). 관리자가 고른 상위 페이지가 이 페이지를 민감 하위 나무 안으로 · 밖으로 옮기면 저장하지 않고 경고와 [Move anyway]로 한 번 더 묻는다(#124 — 팀원의 그런 이동은 서비스가 거절한다). 이력: 리비전 목록 · 선택 판 보기 (#65) |
+| SCR-078 | Links | `/links` | 모든 외부 참조를 호스트별로(`drive.google.com` · `github.com` …). 줄마다 라벨(없으면 링크 · 외부 id) — 새 탭 링크 · 외부 id · 그 참조를 단 항목(제목 링크 · 종류 · 민감이면 "Sensitive" 배지 · 20개 넘으면 "and N more"). 거름: 호스트 · 라벨 일부 · 외부 id 시작(`gdrive:`) — 함께 걸린다. 상세 화면의 외부 참조 줄마다 "Also on n other items: …"(역조회, #221) |
 
 as-built(I-21 — `atrium/app/web/page_pages.py` · `markdown.py` · 템플릿 `page_list.html` · `page_detail.html` · `page_history.html`):
 
@@ -453,6 +483,20 @@ as-built(I-21 — `atrium/app/web/page_pages.py` · `markdown.py` · 템플릿 `
 - **이력**: 리비전 목록(최신 먼저 · Latest 배지 · 시각 · 작성자 · via 칩) · `?rev=n`이면 그 판의 제목·본문 렌더. 없는 리비전은 404. 되돌리기는
   이전 본문을 다시 저장하거나 Activity의 Undo(리비전 하나가 더 쌓인다)다.
 - `[미결]` 편집 미리보기 · 두 리비전 비교(diff)는 없다.
+
+as-built(#221 — `atrium/app/web/link_pages.py` · 템플릿 `links.html` · 읽기 `atrium/core/service/ref_reads.py`):
+
+- **읽기**: 화면은 `external_ref.list`(read · member · MCP 도구 `list_external_refs` — #222) 한 번을 보는 이로서(`via=web`) 읽는다 — 권한 · 민감 표시가 다른
+  화면과 같고, 서버는 링크를 열지 않는다(REQ-012 · REQ-014 그대로). 한 참조 = 같은 System의 같은 `ext_id`인 행들(링크를 달리 적어도 —
+  `atrium/core/domain/external_refs.py`), `ext_id`가 없으면 같은 `url`. 살아 있는 행 · 철회되지 않은 · 켜진 타입의 항목만 센다. 민감
+  읽기가 꺼진 연결이면 민감 항목에 단 행은 질의에서 빠진다(ADR-021 ⑧ — `total` · `hosts`에도 없다). 사람 경로에서는 민감 항목이 보이고
+  "Sensitive" 배지를 단다. 마이그레이션 · 색인 추가는 없다.
+- **목록**: 호스트 이름순(링크 없는 참조는 맨 뒤 "No link"), 그 안은 이름(라벨 → 링크 → 외부 id, 대소문자 무시)순. 한 화면 50개 · 이전/다음.
+  쿼리: `host` · `label` · `prefix`(필터 폼 — GET, 칩의 ×가 하나씩 뺀다) · `ext_id` · `url`(정확히 — 상세 화면의 "See all"이 쓴다) · `page`.
+  호스트 선택지는 다른 거름이 남기는 참조의 호스트와 그 수다. 비면 "No external links yet", 거름 결과가 비면 "No matches — Clear filters".
+- **상세의 역조회**: 외부 참조가 있는 상세 화면은 `external_ref.list(object=<id>)`를 한 번 더 읽어 줄마다 같은 참조를 단 다른 항목을
+  "Also on n other items:" 뒤에 5개까지 링크하고, 넘치면 "See all"(`/links?ext_id=…` 또는 `?url=…`)을 단다. 다른 항목이 없으면 줄이 없다.
+- 사이드바: Knowledge 그룹 끝(서비스와 함께 조립될 때만 — 라우트 대장 `LINKS_ROUTES`, `session`).
 
 ## §10 Activity · Settings · 인증
 
@@ -510,6 +554,14 @@ OAuth 연결(`oauth-<n>`) — 폐기된 것 제외 — 을 이름(클라이언�
 `connection.set_sensitive_read` 커밋(Activity: "Alex Admin let Claude Code (pat-1) read sensitive items until …")과 303
 `?notice=switched#<키>`이고, 팀원의 POST는 403이다. 안내 두 줄: 토큰 하나를 여러 세션이 함께 쓰면 켠 동안 모두 읽는다 · 토큰 발급 ·
 폐기는 아직 `atrimem token`. 좁은 화면에서는 표가 카드로 바뀐다. 연결 안내 · AI 루틴 예시 · New token · Revoke는 I-14.
+
+as-built(ADR-023): 작업 피드 토큰(범위 `feed`)도 같은 목록에 보인다 — 접근 칸은 "Task feed only"이고 그 아래에 토큰 행에 저장된 거름 네
+줄(담당 "Assigned to the owner or nobody" · "Assigned to the owner" · "Anyone's tasks", 우선순위 "Priorities: p1, p2" 또는 "All
+priorities", 에이전트 우편 "Agent mail left out" · "included" · "only", 제목 "Titles shown" · "Titles masked")을 보인다. 피드 토큰에는
+민감 읽기 스위치가 없다 — 관리자에게도 버튼 대신 "Never — feeds leave sensitive tasks out" 배지이고, 스위치 POST는 404(커밋 없음)다.
+마지막 사용 시각은 다른 토큰과 같다(피드가 새었는지 보는 자리). 안내 한 줄이 더해진다: 피드 토큰은 달력 앱이 구독하는 주소이고
+`atrimem token create --scope feed`로 만들며, 거름은 만들 때 정해지므로 다른 거름은 토큰을 하나 더 만든다. 발급 · 폐기는 다른 토큰처럼
+CLI다(주소는 발급 때 한 번만 보인다).
 
 ### SCR-095 Docs — 프로젝트 문서 읽기 (`/docs/index` · `/docs/derived/` · `/docs/official/<이름>.md` · `/docs/decisions/<이름>.md`)
 
@@ -598,6 +650,9 @@ as-built(I-09) — SCR-092:
   connection in Settings › Connections."(새 연결은 늘 끔 — ADR-021 · #124) · [Allow] [Deny].
 - 답은 세션 결합 CSRF를 검사하고 303으로 클라이언트의 리디렉션 주소에 돌아간다(허용 = `code` · 거부 = `error=access_denied`, 둘 다 `state` · `iss`).
   이미 답했거나 만료된 요청은 410 "This request no longer works".
+- 시작한 브라우저 확인: `/authorize`가 302와 함께 요청별 쿠키를 심고, 그 쿠키가 없는 브라우저(다른 사람이 시작한 링크를 받은 경우)는 화면과 답 모두
+  403 "Open this from the app" — "This request was started in another browser…". 요청은 열린 채 남는다(ARCHITECTURE §7). 클라이언트 이름 아래에
+  "\"{클라이언트}\" is the name the app gave itself when it registered. Atrium has not verified it."를 보인다.
 - 대기 중인 이 화면만 CSP `form-action`에 리디렉션 주소의 origin을 더한다 — 그래야 브라우저가 답의 303을 따라간다(issue #37 · ARCHITECTURE §7).
 
 ## §11 MCP 도구 목록 (타입 레지스트리의 투영 — ADR-010 Amendment · ADR-013 ⑤)
@@ -615,7 +670,7 @@ as-built(I-09) — SCR-092:
   커밋은 통째로). 그 연결도 민감 부모 아래 `create`(페이지)와 민감 페이지 `append_page`는 할 수 있고, 답은 `id` · `commit` · `ver` ·
   `url`뿐이다(`base_ver`는 보지 않음). 민감 항목에 대한 다른 쓰기는 없는 id와 같은 답이다(#123).
 - as-built(I-08 — `atrium/app/mcp/tools.py`): `search`의 `type`은 선택이다(없으면 AI가 찾을 수 있는 모든 타입). 목록 도구(`search` · `list` ·
-  `list_activity`)는 `limit` 기본 20 · 최대 100이고 다음 쪽은 `next_cursor`를 `cursor`로 넘긴다. `list_activity`는 `actor` · `via` · `target` · `since` · `until`로
+  `list_activity` · `list_external_refs`)는 `limit` 기본 20 · 최대 100이고 다음 쪽은 `next_cursor`를 `cursor`로 넘긴다. `list_activity`는 `actor` · `via` · `target` · `since` · `until`로
   거른다(요약 · `detail` — 아래 #183). 쓰기 결과는 `id` · `commit` · `ver` · `url` · `replayed` · `undo`(Activity 안내)이고, `idempotency_key`는 토큰 주인별로 구분된다.
   거절은 `isError`와 `{error, message, fields?}`(영어 카탈로그 문장)다. `get`의 긴 글은 8,000자에서 자르고 `truncated`에 필드 이름을 적는다.
   도구 설명은 카탈로그 키 `mcp.tools.<도구>`다. 토큰 범위가 `read`면 쓰기 도구는 `out_of_scope`로 거절된다.
@@ -689,6 +744,11 @@ as-built(I-09) — SCR-092:
   `unknown_field`로 거절한다. `filters: {parent: "W-n", created_at: {gt: "<시각>"}}` + `sort: "created_at"` + `descending: true`가 "수집함의
   하위 페이지 중 그 시각 뒤, 최신순"이다. 같은 값끼리는 id의 숫자 순(첫 정렬 기준과 같은 방향)이라 같은 초에 만든 것도 나중 것이 먼저다
   (`atrium/core/store/entities.py` `list_entities` — 콘솔 목록도 같다).
+- as-built(#222): `list_external_refs`는 `external_ref.list`다 — 인자 `host` · `ext_id_prefix` · `ext_id` · `url` · `label` · `object`(모두 선택,
+  함께 걸림 · 빈 글자는 `not_text`) · `limit` · `cursor`. 답은 `items`(각 `host` · `url` · `ext_id` · `system_id` · `label` · `objects`(`id` ·
+  `type` · `title` · `sensitive`) · `object_count`) · `total` · `next_cursor` · `hosts`(호스트별 참조 수). 참조마다 `objects`는 5개까지
+  (`REF_OBJECTS`), `ext_id`나 `url`로 참조 하나를 고르면 코어의 20개까지다 — `object_count`는 늘 전체 수. 본문은 싣지 않는다. 민감 읽기가
+  꺼진 연결에는 민감 항목에 단 행이 질의에서 빠진다(`total` · `hosts`에도 없음 — ADR-021). 서버는 링크를 열지 않는다.
 
 | 구분 | 도구 | 등급 | 하는 일 | 이슈 |
 |---|---|---|---|---|
@@ -697,7 +757,9 @@ as-built(I-09) — SCR-092:
 | 공통 읽기 | `search` | read | 전문 검색(한국어 부분 일치 · 1~2글자 낱말 포함 — ADR-014) — 타입 필터 | I-08 |
 | | `get` | read | 객체 하나 + 관계 + 외부 참조 + 유효한 Fact(+ 작업이면 진행 메모 · 미팅이면 안건·노트 최신판·결과 · 페이지면 리비전 정보와 상위 경로 `path`) | I-08 · #65 |
 | | `list` | read | 타입별 목록 — 레지스트리의 필터(상태 · 담당자 · 기간 등) · 커서 | I-08 |
-| | `list_activity` | read | 최근 커밋 — 사람·System·경로·대상으로 거름 | I-08 |
+| | `list_activity` | read | 최근 커밋 — 사람·System·경로·대상으로 거름, `exclude_client`로 한 연결(예: 달력 동기화 브리지)의 커밋 빼기 | I-08 · #244 |
+| | `agenda` | read | 며칠 치 일정과 열린 마감 작업 — 현지 시각 순 한 줄씩(시각 · 제목 · 달력 · 장소 · 사람 5명 · 동기화 상태), `from` · `to`(현지 날짜, 최대 31일) · `calendars` · `include_tasks`, 최대 200항목 | #244 |
+| | `list_external_refs` | read | 외부 참조(드라이브 폴더 · 저장소 · 문서)와 그것을 단 객체 — 호스트 · `ext_id` 앞부분 · 정확한 `ext_id`/`url` · 라벨 · 객체로 거름 | #222 |
 | 공통 쓰기 | `create` | write | 객체 생성. Decision은 `proposed`만 · 미팅은 지난 일시 · `held` · 첫 노트를 함께 받음 · 팀원은 거절(human) | I-08 |
 | | `update` | write | 필드 수정(`base_ver`). Decision은 `proposed`일 때만 | I-08 |
 | | `link` · `unlink` | write | 허용된 관계 추가·제거 | I-08 |
@@ -717,7 +779,7 @@ as-built(I-09) — SCR-092:
 | | `edit_page` | write | 본문 일부 고치기(절 하나 또는 한 번 나오는 글 — `base_ver` 필수 · 새 리비전) | #54 |
 | | `append_page` | write | 본문 끝에 덧붙이기(빈 줄 하나 뒤 · `base_ver` 선택 · 새 리비전) | #54 |
 
-총 27개(read 7 · write 20). 공통 도구가 타입별 읽기·만들기·고치기를 맡으므로 타입이 늘어도 도구 수는 늘지 않는다.
+총 28개(read 8 · write 20). 공통 도구가 타입별 읽기·만들기·고치기를 맡으므로 타입이 늘어도 도구 수는 늘지 않는다.
 
 **없는 도구**(의도적 — 등급 `human`): 결정 확정·철회·대체 · 팀원 만들기·역할·비활성화 · 철회·복원 ·
 영구 삭제 · Undo · 사용자·설정·토큰·서비스 토큰·세션·스킨 관리 · 자유 질의. Settings는 투영하지 않는다.
@@ -733,12 +795,14 @@ as-built(I-09) — SCR-092:
 | SCR-005 | Review | `/review` | I-07 · I-12 |
 | SCR-100 · 101 · 102 | 공통 목록 · 상세 · 편집 | `/<타입 경로>` · `/<타입 경로>/<id>` · `/<타입 경로>/new` | I-06 |
 | SCR-010 · 011 · 012 | Tasks 목록·보드 · 상세 · 새 작업 | `/tasks` · `/tasks/T-n` · `/tasks/new` | I-10 |
+| SCR-013 | Tasks 마감일 달력(월 · 주) | `/tasks/calendar` | #220 |
 | SCR-020 · 021 · 022 | Meetings 목록 · 상세 · 새 미팅 | `/meetings` · `/meetings/M-n` · `/meetings/new` | I-13 |
 | SCR-030 · 031 · 032 | Decisions 목록 · 상세 · 새 결정 | `/decisions` · `/decisions/D-n` · `/decisions/new` | I-12 |
 | SCR-071 | People | `/people` | I-16 |
 | SCR-075 | Facts | `/facts` | I-19 |
 | SCR-076 | Systems · 서비스 토큰 | `/systems` | I-20 |
 | SCR-077 | Pages | `/pages` | I-21 |
+| SCR-078 | Links — 외부 참조 모아 보기 | `/links` | #221 |
 | SCR-050 · 051 | Activity · 커밋 상세 | `/activity` · `/activity/<seq>` | I-07 |
 | SCR-060~064 | Settings 5종 | `/settings/*` | I-14 · I-09(OAuth 연결 목록) |
 | SCR-065 | Settings › Skins | `/settings/skins` | I-22 |

@@ -1,5 +1,5 @@
 """Tasks' work-flow screens (SCREENS §5) — SCR-010 list and board · SCR-011 detail with progress
-notes · quick add · bulk Set status / Assign / Claim.
+notes · SCR-013 due-date calendar · quick add · bulk Set status / Assign / Claim.
 
 Tasks keep the common screens' routes and new/edit form (SCR-012 is SCR-102 with the registry's
 defaults — backlog, p2) and draw their own list and detail over them (`EntityPages.add_flow`). The
@@ -7,7 +7,7 @@ work-flow posts (`atrium/app/web/routes.py` `TASK_ROUTES`) each run the one cata
 route declares: a bulk change is one command and one commit, so one Undo reverses it (REQ-032).
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import Any
@@ -26,12 +26,22 @@ from atrium.app.web.entity_pages import (
     status_of,
 )
 from atrium.app.web.listing import Column, Filter, FilterOption, ListQuery, ListView
+from atrium.app.web.task_calendar import (
+    MONTH,
+    MONTH_KEYS,
+    WEEK,
+    CalendarQuery,
+    calendar_days,
+    shifted,
+    visible_days,
+    weekday_keys,
+)
 from atrium.app.web.viewer import Viewer
 from atrium.core.contracts.records import Command, JsonValue, Via
 from atrium.core.domain.task import DONE, STATUSES
 from atrium.core.registry.keys import type_label, value_label
 from atrium.core.registry.model import FieldKind, TypeDef
-from atrium.core.registry.screens import PAGE_SIZE
+from atrium.core.registry.screens import PAGE_SIZE, calendar_screen
 from atrium.core.service import Rejected, Service
 from atrium.core.service.search import MAX_LIMIT
 
@@ -40,11 +50,14 @@ VIEW, BOARD = "view", "board"
 OPEN_STATUSES = tuple(s for s in STATUSES if s != DONE)
 BOARD_DONE_DAYS = 14  # the board's Done column shows tasks finished in the last 14 days
 BOARD_LIMIT = MAX_LIMIT  # cards per board column
+CALENDAR_MAX = 5 * MAX_LIMIT  # tasks one calendar view reads at most; past it the screen says so
+DUE = "due"
 MEMBER_CHOICES = 100
 ALL, ME, NOBODY, ANY = "all", "me", "none", "any"
 OVERDUE, THIS_WEEK = "overdue", "this_week"
 WEEKDAYS = {"monday": 0, "sunday": 6}
-FILTERS = ("status", "assignee", "priority", "source", "due", "project", "owed_to")
+FILTERS = ("status", "assignee", "priority", "source", "due", "project", "owed_to", "list")
+TODO_LIST = "list"  # the outside to-do list a task belongs to (ADR-025 ④)
 NOTICES = (
     "created",
     "saved",
@@ -121,9 +134,11 @@ class TaskPages:
         self.entities = entities
         self.typedef: TypeDef = service.active.get("task")
         self.spec = entities.specs["task"]
+        self.calendar_spec = calendar_screen(service.active, "task", DUE)
         self.week_start = WEEKDAYS.get(week_starts_on, 0)
         entities.add_flow("task", self)
-        self._posts = {
+        self._posts = {  # the routes of `TASK_ROUTES` — posts, and the calendar screen
+            "task_calendar": self.calendar,
             "task_quick": self._quick,
             "task_status": self._status,
             "task_assign": self._assign,
@@ -214,6 +229,9 @@ class TaskPages:
         promised = FilterOption(ANY, "tasks.filter.any_promise")
         owed = (promised, *self._ref_options(viewer, "owed_to"))
         found.append(Filter("owed_to", "types.task.fields.owed_to", owed))
+        names = self.service.filter_values(viewer.id, Via.WEB, "task", TODO_LIST, MEMBER_CHOICES)
+        lists = tuple(FilterOption(str(n), "", text=str(n)) for n in names)
+        found.append(Filter(TODO_LIST, f"types.task.fields.{TODO_LIST}", lists))
         return tuple(found)
 
     def _has_targets(self, name: str) -> bool:
@@ -246,6 +264,8 @@ class TaskPages:
         owed = chosen.get("owed_to")
         if owed is not None:
             found["owed_to"] = {"present": True} if owed == ANY else owed
+        if chosen.get(TODO_LIST):
+            found[TODO_LIST] = chosen[TODO_LIST]
         return found
 
     # -- SCR-010 list · board ---------------------------------------------------------------------
@@ -287,15 +307,18 @@ class TaskPages:
             args |= {"sort": query.sort, "descending": query.descending}
         return args
 
-    def _card(self, viewer: Viewer, item: Mapping[str, Any]) -> dict[str, Any]:
-        row = self.entities.row(viewer, self.typedef, item)
-        values = item["fields"]
-        row["status"] = values.get("status")
-        row["priority"] = values.get("priority")
-        row["overdue"] = self.overdue(values)
-        row["notes"] = int(item.get("note_count", 0))
-        row["updated"] = relative_time(str(item["updated_at"]), self.service.now())
-        return row
+    def _cards(self, viewer: Viewer, items: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+        """A list's or board column's rows: titles and last changes read once (issue 218)."""
+        rows = self.entities.rows(viewer, self.typedef, items)
+        now = self.service.now()
+        for row, item in zip(rows, items, strict=True):
+            values = item["fields"]
+            row["status"] = values.get("status")
+            row["priority"] = values.get("priority")
+            row["overdue"] = self.overdue(values)
+            row["notes"] = int(item.get("note_count", 0))
+            row["updated"] = relative_time(str(item["updated_at"]), now)
+        return rows
 
     def _board(self, viewer: Viewer, query: ListQuery) -> tuple[BoardColumn, ...]:
         base = self._filter_args(viewer, replace(query, filters={**query.filters, "status": ALL}))
@@ -310,7 +333,7 @@ class TaskPages:
             if query.search:
                 args["query"] = query.search
             found = self.entities.read(viewer, "task.list", args)
-            cards = tuple(self._card(viewer, item) for item in found["items"])
+            cards = tuple(self._cards(viewer, found["items"]))
             label = value_label("task", "status", status)
             columns.append(BoardColumn(status, label, cards, int(found["total"])))
         return tuple(columns)
@@ -329,7 +352,7 @@ class TaskPages:
         else:
             found = self.entities.read(viewer, "task.list", self._list_args(viewer, query))
             columns, total = (), int(found["total"])
-            rows = [self._card(viewer, item) for item in found["items"]]
+            rows = self._cards(viewer, found["items"])
         view = ListView(TASKS, query, self.columns(), filters, total, sticky=(VIEW,))
         notice = request.query.get("notice")
         context = {
@@ -347,11 +370,109 @@ class TaskPages:
                 TASKS, filters={k: v for k, v in query.filters.items() if k != VIEW}
             ),
             "board_url": query.url(TASKS, filters={**query.filters, VIEW: BOARD}, page=1),
+            "calendar_url": self._calendar_from_list(query),
             "notice": notice if notice in NOTICES else None,
             "problem": problem,
             "cmd": uuid4().hex,
         }
         return Render("task_list.html", context, status)
+
+    # -- SCR-013 due-date calendar ----------------------------------------------------------------
+
+    def _calendar_from_list(self, query: ListQuery) -> str:
+        """The list's "Calendar" link: the filters the calendar takes (an open status only)."""
+        kept = {k: v for k, v in query.filters.items() if k != "status" or v in OPEN_STATUSES}
+        return CalendarQuery.parse(kept).url(self.calendar_spec.path)
+
+    def _calendar_query(self, request: Request) -> CalendarQuery:
+        """The calendar shows open tasks only: a status filter must name an open status."""
+        query = CalendarQuery.parse(request.query)
+        if query.filters.get("status") in (None, *OPEN_STATUSES):
+            return query
+        return replace(query, filters={k: v for k, v in query.filters.items() if k != "status"})
+
+    def calendar_filters(self, viewer: Viewer) -> tuple[Filter, ...]:
+        """The task list's filters the calendar takes; Status offers the open statuses only."""
+        people = [FilterOption(i, "", text=n) for i, n in self._members(viewer)]
+        who = (FilterOption(ME, "tasks.filter.me"), FilterOption(NOBODY, "tasks.filter.nobody"))
+        status = self._enum_filter("status")
+        found = {
+            "assignee": Filter("assignee", "types.task.fields.assignee", (*who, *people)),
+            "status": replace(
+                status, options=tuple(o for o in status.options if o.value in OPEN_STATUSES)
+            ),
+            "priority": self._enum_filter("priority"),
+        }
+        return tuple(found[f.name] for f in self.calendar_spec.filters)
+
+    def _due_rows(
+        self, viewer: Viewer, filters: dict[str, JsonValue], sort: str | None = None
+    ) -> tuple[list[dict[str, Any]], int]:
+        """Every task the filters match, up to `CALENDAR_MAX`, with its due date and source."""
+        rows: list[dict[str, Any]] = []
+        total = 0
+        while len(rows) < CALENDAR_MAX:
+            args: dict[str, JsonValue] = {"limit": MAX_LIMIT, "filters": filters}
+            if rows:
+                args["cursor"] = str(len(rows))
+            if sort:
+                args |= {"sort": sort, "descending": False}
+            found = self.entities.read(viewer, "task.list", args)
+            items, total = found["items"], int(found["total"])
+            for row, item in zip(self._cards(viewer, items), items, strict=True):
+                row |= {"due": item["fields"].get(DUE), "source": item["fields"].get("source")}
+                rows.append(row)
+            if not items or len(rows) >= total:
+                break
+        return rows, total
+
+    def calendar(self, request: Request) -> Render:
+        """SCR-013: a month (default) or week of open tasks by due date, overdue ones above."""
+        viewer, query = request.viewer, self._calendar_query(request)
+        today = self.today()
+        anchor = query.day(today)
+        span = visible_days(query.span, anchor, self.week_start)
+        base = self._filter_args(viewer, ListQuery(filters=query.filters))
+        window: dict[str, JsonValue] = {"gte": span[0].isoformat(), "lte": span[-1].isoformat()}
+        rows, total = self._due_rows(viewer, {**base, DUE: window})
+        late: dict[str, JsonValue] = {**base, DUE: {"lt": today.isoformat()}}
+        overdue, overdue_total = self._due_rows(viewer, late, sort=DUE)
+        path = self.calendar_spec.path
+        days = calendar_days(query.span, anchor, self.week_start, today, rows)
+        context = {
+            "spec": self.spec,
+            "screen": self.calendar_spec,
+            "query": query,
+            "days": days,
+            "empty": not any(d.tasks for d in days if d.in_period),
+            "weekdays": weekday_keys(self.week_start),
+            "month_key": MONTH_KEYS[anchor.month - 1],
+            "anchor": anchor,
+            "first": span[0],
+            "last": span[-1],
+            "total": total,
+            "shown": len(rows),
+            "overdue": overdue,
+            "overdue_total": overdue_total,
+            "filters": self.calendar_filters(viewer),
+            "links": self._calendar_links(query, anchor, path),
+        }
+        return Render("task_calendar.html", context)
+
+    def _calendar_links(self, query: CalendarQuery, anchor: date, path: str) -> dict[str, str]:
+        """Every link keeps the filters; the period links keep the view, the view links the day."""
+        kept = dict(query.filters)
+        return {
+            "previous": query.url(path, anchor=shifted(query.span, anchor, -1)),
+            "next": query.url(path, anchor=shifted(query.span, anchor, 1)),
+            "today": query.url(path, anchor=None),
+            "month": query.url(path, span=MONTH),
+            "week": query.url(path, span=WEEK),
+            "clear": query.url(path, filters={}),
+            "list": ListQuery(filters=kept).url(TASKS),
+            "board": ListQuery(filters={**kept, VIEW: BOARD}).url(TASKS),
+            "overdue": ListQuery(filters={**kept, DUE: OVERDUE}).url(TASKS),
+        }
 
     # -- SCR-011 detail ---------------------------------------------------------------------------
 

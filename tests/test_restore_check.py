@@ -1,11 +1,12 @@
 """`atrium restore-check` — the restore rehearsal on a synthetic workspace (REQ-084 · ADR-016 ④)."""
 
+import sqlite3
 from pathlib import Path
 
 import pytest
 
 import atrium.cli.main as cli
-from atrium.cli.restore_check import differences
+from atrium.cli.restore_check import database_digest, differences
 from atrium.core.config.loader import load_config
 from atrium.core.contracts import DataFolder
 from atrium.core.contracts.records import Command, Via
@@ -80,3 +81,23 @@ def test_differences_name_a_table_whose_rows_changed(tmp_path: Path) -> None:
     conn.commit()
     conn.close()
     assert any(item.startswith("table id_counters:") for item in differences(source, restored))
+
+
+def test_the_digest_ignores_the_order_the_schema_lists_indexes_and_triggers(tmp_path: Path) -> None:
+    """A backup (`VACUUM INTO`) may list an index before a trigger made earlier (#218): the same
+    tables, rows, indexes and triggers in another `sqlite_master` order are the same database."""
+    table = "CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)"
+    trigger = "CREATE TRIGGER t_set AFTER INSERT ON t BEGIN UPDATE t SET v = v WHERE 0; END"
+    index = "CREATE INDEX t_v ON t (v)"
+    digests = []
+    for name, order in (("a.sqlite", (trigger, index)), ("b.sqlite", (index, trigger))):
+        conn = sqlite3.connect(tmp_path / name)
+        conn.executescript(";\n".join((table, *order, "INSERT INTO t (v) VALUES ('x')")) + ";")
+        conn.close()
+        digests.append(database_digest(tmp_path / name))
+    assert digests[0] == digests[1]
+    other = sqlite3.connect(tmp_path / "b.sqlite")
+    other.execute("INSERT INTO t (v) VALUES ('y')")
+    other.commit()
+    other.close()
+    assert database_digest(tmp_path / "b.sqlite").dump_sha256 != digests[0].dump_sha256

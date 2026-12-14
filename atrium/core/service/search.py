@@ -11,6 +11,9 @@
   the same weights when any `MATCH` word exists, then most recently updated first
   (`atrium/core/store/search_index.py`).
 - Each hit carries an `excerpt` of its indexed body around the first matching word (#53).
+- Cost limits (2026-12-12 internal security audit C6): repeated words count once, and a query
+  longer than `MAX_QUERY_LENGTH` characters or with more than `MAX_QUERY_WORDS` distinct words is
+  refused (`query_problem`) — each word is one more scan of the index.
 - A query that is one object id and nothing else (`W-97`, ` w-97 `) names that object: `search` and
   a list's `query` put it first, ahead of the text matches (#115 — `named_id`).
 """
@@ -21,11 +24,14 @@ from collections.abc import Sequence
 
 from atrium.core.contracts.ids import EntityId, InvalidIdError, parse_entity_id
 from atrium.core.contracts.search import SearchWeights
+from atrium.core.registry.validate import FieldError
 from atrium.core.store.search_index import LIKE_ESCAPE, SearchQuery
 
 TRIGRAM_LENGTH = 3  # shortest word the trigram index can match
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 100
+MAX_QUERY_LENGTH = 500  # characters — far past any real search, short of a pasted document
+MAX_QUERY_WORDS = 16  # distinct words; every word is one more FTS phrase or LIKE scan
 
 
 def normalize(text: str) -> str:
@@ -33,7 +39,17 @@ def normalize(text: str) -> str:
 
 
 def words(query: str) -> list[str]:
-    return normalize(query).split()
+    """The query's distinct words in order — a repeated word adds nothing to an AND."""
+    return list(dict.fromkeys(normalize(query).split()))
+
+
+def query_problem(query: str) -> FieldError | None:
+    """`too_long` past `MAX_QUERY_LENGTH` characters or `MAX_QUERY_WORDS` distinct words."""
+    if len(query) > MAX_QUERY_LENGTH:
+        return FieldError("query", "too_long", {"max": MAX_QUERY_LENGTH})
+    if len(words(query)) > MAX_QUERY_WORDS:
+        return FieldError("query", "too_long", {"max_words": MAX_QUERY_WORDS})
+    return None
 
 
 def named_id(query: str) -> EntityId | None:

@@ -414,3 +414,44 @@ def test_the_kind_flag_is_filled_on_a_schema_17_copy_and_kept_for_new_events(
         copy.close()
     assert schema_version(conn) == COMMIT_EVENT_SETS_KIND - 1
     assert "sets_kind" not in {r[1] for r in conn.execute("PRAGMA table_info(commit_events)")}
+
+
+LIST_INDEXES = 19  # 0019_list_indexes.sql (#218)
+# What the console's lists ask on every screen, and the index each must now be answered from.
+LIST_QUERIES = {
+    "pages_recent": "SELECT * FROM pages WHERE retracted = 0 "
+    "ORDER BY updated_at DESC NULLS LAST, CAST(substr(id, instr(id, '-') + 1) AS INTEGER) DESC, id "
+    "LIMIT 50",
+    "commits_undone": "SELECT seq, (SELECT u.seq FROM commits AS u WHERE u.undo_of = commits.seq "
+    "ORDER BY u.seq LIMIT 1) FROM commits WHERE seq IN (1, 2)",
+    "commits_ts": "SELECT count(*) FROM commits WHERE via = 'mcp' AND ts >= '2026-12-10T00:00:00Z'",
+}
+
+
+def _plan(conn: sqlite3.Connection, sql: str) -> str:
+    return " | ".join(str(row[3]) for row in conn.execute(f"EXPLAIN QUERY PLAN {sql}"))
+
+
+def test_the_list_indexes_are_added_on_a_schema_18_copy_and_nothing_else_moves(
+    conn: sqlite3.Connection, tmp_path: Path
+) -> None:
+    """The rehearsal: a copy at 0018 migrates; only the three indexes appear, the lists' queries
+    read through them instead of scanning, and the live database stays at 18."""
+    migrate(conn, tmp_path / "backups", _migrations(tmp_path / "upto-0018", lambda n: n < 19))
+    old_schema = _schema(conn)
+    assert "SCAN pages" in _plan(conn, LIST_QUERIES["pages_recent"])  # every row, every body
+    copy = open_db(snapshot(conn, tmp_path / "restored" / "atrium.sqlite"))
+    try:
+        upto = _migrations(tmp_path / "upto-0019", lambda n: n <= LIST_INDEXES)
+        result = migrate(copy, tmp_path / "restored-backups", upto)
+        assert (result.from_version, result.to_version) == (LIST_INDEXES - 1, LIST_INDEXES)
+        new_schema = _schema(copy)
+        assert set(new_schema) - set(old_schema) == set(LIST_QUERIES)
+        assert all(old_schema[name] == new_schema[name] for name in old_schema)
+        for index, sql in LIST_QUERIES.items():
+            plan = _plan(copy, sql)
+            assert index in plan, plan
+            assert "SCAN pages" not in plan and "SCAN commits" not in plan, plan
+    finally:
+        copy.close()
+    assert schema_version(conn) == LIST_INDEXES - 1

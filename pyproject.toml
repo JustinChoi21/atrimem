@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "atrimem"
-version = "0.1.0"  # 앱 버전의 정본 — 실행 중에는 패키지 메타데이터로 읽는다. 올리는 것은 릴리스 절차(사람)다
+version = "0.1.1"  # 앱 버전의 정본 — 실행 중에는 패키지 메타데이터로 읽는다. 올리는 것은 릴리스 절차(사람)다
 description = "AtriMem — a self-hosted wiki and task memory that you and your AI apps share over MCP."
 # SPDX expression (PEP 639, issue 197). hatchling's default license-files globs pick up LICENSE and
 # NOTICE when they are present and do not fail without them — the image build's context has neither.
@@ -32,6 +32,23 @@ dependencies = [
     # ASGI 서버(프로세스 1개 · worker 1개). 대안 = hypercorn(쓰는 곳이 적다). import는 atrium/app/web/server.py에만.
     # 들어오는 연결만 받는다 — 바깥 요청·발송 능력 없음.
     "uvicorn>=0.54.0",
+]
+
+# 선택 설치 — 코어 밖 구글 캘린더 브리지(`integrations/gcal_sync/` · ADR-024 ①)만 쓴다. 기본 `uv sync`에는 깔리지 않는다
+# (`uv sync --extra gcal`). 이 묶음은 바깥으로 요청을 보낸다 — 구글 OAuth 토큰 갱신과 Calendar API 호출이 목적이고,
+# 그래서 서버(`atrium/`)가 아니라 브리지에만 있다(REQ-012 그대로).
+[project.optional-dependencies]
+gcal = [
+    # 저장된 갱신 토큰으로 접근 토큰을 갱신하는 세션(AuthorizedSession — requests 위). 대안 = OAuth 토큰 갱신 직접 구현
+    # (만료 · 재시도 · 오류 응답 처리를 우리가 진다). Calendar API 자체는 REST로 직접 부른다(google-api-python-client 없음).
+    # import는 integrations/gcal_sync/google_session.py에만.
+    "google-auth[requests]>=2.40",
+    # `gcal-sync auth`의 설치형 앱 OAuth 흐름(브라우저 + 루프백 포트로 갱신 토큰 받기). 대안 = 흐름 직접 구현(PKCE · 로컬
+    # 수신 서버 · state 검사를 우리가 진다). import는 integrations/gcal_sync/google_oauth.py에만.
+    "google-auth-oauthlib>=1.2",
+    # 갱신 토큰 · Atrium 토큰을 OS 키체인(macOS Keychain 등)에 둔다(ADR-024 ⑩). 대안 = 파일 보관(키체인이 없는 리눅스는 0600
+    # 파일로 대신한다). 네트워크 · 발송 능력 없음. import는 integrations/gcal_sync/secret_store.py에만.
+    "keyring>=25",
 ]
 
 [project.scripts]
@@ -88,6 +105,11 @@ no_implicit_optional = true
 warn_redundant_casts = true
 warn_unused_ignores = true
 check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+# 선택 설치 `gcal`의 구글 라이브러리 — 기본 설치(CI)에는 없다(ADR-024 ①)
+module = ["google.*", "google_auth_oauthlib.*", "keyring.*"]
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = "atrium.core.*"           # 공용 엔진은 full strict — 계약 드리프트를 타입 에러로 잡는다

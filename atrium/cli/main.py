@@ -20,7 +20,7 @@ written to disk, the environment or a log.
 (ADR-006 ① — Atrium sends no mail); see `atrium/cli/users.py`.
 
 `token create` / `list` / `revoke` manage personal access tokens for MCP clients (ADR-006 ④) and
-capture devices (`--scope capture` — ADR-022);
+capture devices (`--scope capture` — ADR-022) and calendar subscriptions (`--scope feed` — ADR-023);
 `list` and `revoke` also cover OAuth connections (`oauth-<n>` — ADR-006 ⑤); see
 `atrium/cli/tokens.py`.
 
@@ -203,11 +203,31 @@ def read_identity(wanted: bool) -> str | None:
     return check_identity(text)
 
 
+def seals_backups(folder: DataFolder, platform: Platform) -> bool:
+    """Whether the data folder's config lists `[backup] recipients` — its backups are sealed, so a
+    plaintext archive is not one of its own (ADR-020 Amendment 2026-12-13). No config: False."""
+    if not folder.config_file.exists():
+        return False
+    return bool(read_config(folder.config_file, platform).backup.recipients)
+
+
 def cmd_restore(
-    folder: DataFolder, archive: Path, force: bool, identity: str | None, platform: Platform
+    folder: DataFolder,
+    archive: Path,
+    force: bool,
+    identity: str | None,
+    platform: Platform,
+    allow_plaintext: bool = False,
 ) -> None:
+    sealed_only = not allow_plaintext and seals_backups(folder, platform)
     result = restore_archive(
-        archive, folder, _now(), force=force, identity=identity, namespaces=platform.namespaces
+        archive,
+        folder,
+        _now(),
+        force=force,
+        identity=identity,
+        namespaces=platform.namespaces,
+        require_sealed=sealed_only,
     )
     prepare_data_folder(folder)  # recreate missing folders and re-tighten secret permissions
     if result.pre_restore_snapshot is not None:
@@ -288,7 +308,10 @@ def cmd_token(folder: DataFolder, args: argparse.Namespace, platform: Platform) 
     try:
         if args.token_command == "create":
             days = None if args.no_expiry else args.expires_in_days
-            issued = tokens.create(assembled, args.member, args.name, args.scope, days)
+            feed = tokens.feed_filter(
+                args.scope, args.assignee, args.priority, args.agent_mail, args.mask_titles
+            )
+            issued = tokens.create(assembled, args.member, args.name, args.scope, days, feed)
             lines = tokens.created_lines(issued, assembled.console.settings.base_url)
         elif args.token_command == "revoke":
             tokens.revoke(assembled, args.id)
@@ -421,6 +444,12 @@ def _token_parser(commands: Commands) -> None:
     expiry.add_argument("--expires-in-days", type=int, default=tokens.DEFAULT_EXPIRY_DAYS)
     # retired in issue #199: still parsed, so the command can say what to give instead
     expiry.add_argument("--no-expiry", action="store_true", help=argparse.SUPPRESS)
+    # A task feed token's filters (ADR-023 ⑥ ⑦) — kept on the token; refused with another scope.
+    feed = create.add_argument_group("task feed (--scope feed)")
+    feed.add_argument("--assignee", choices=tokens.ASSIGNEES, help="default me_or_none")
+    feed.add_argument("--priority", help="comma-separated, e.g. p1,p2 (default all)")
+    feed.add_argument("--agent-mail", choices=tokens.AGENT_MAIL, help="default exclude")
+    feed.add_argument("--mask-titles", action="store_true", help="events say only the task id")
     listing = actions.add_parser("list", help="tokens and OAuth connections, without secrets")
     listing.add_argument("member", nargs="?", help="only this member's (email or P-<n>)")
     revoke = actions.add_parser("revoke", help="stop a token or an OAuth connection at once")
@@ -470,6 +499,11 @@ def _core_parser() -> tuple[argparse.ArgumentParser, Commands]:
     restore = commands.add_parser("restore", help="restore a backup archive into the data folder")
     restore.add_argument("archive", type=Path)
     restore.add_argument("--force", action="store_true", help="replace an existing database")
+    restore.add_argument(
+        "--allow-plaintext",
+        action="store_true",
+        help="restore an unencrypted archive although this install seals its backups",
+    )
     _identity_flag(restore)
     check = commands.add_parser(
         "restore-check", help="restore a backup into a scratch folder and compare (rehearsal)"
@@ -579,7 +613,7 @@ def _dispatch(folder: DataFolder, args: argparse.Namespace, platform: Platform) 
             return EXIT_FAILED
     else:
         identity = read_identity(args.identity_stdin)
-        cmd_restore(folder, args.archive, args.force, identity, platform)
+        cmd_restore(folder, args.archive, args.force, identity, platform, args.allow_plaintext)
     return EXIT_OK
 
 

@@ -11,6 +11,7 @@ from auth_samples import DANA_EMAIL, SAM_EMAIL, AuthWorkspace, auth_workspace, s
 
 from atrium.app.wiring import build_accounts
 from atrium.core.auth import PasswordError, Purpose, SignInOutcome
+from atrium.core.auth.accounts import MAX_EMAIL_LENGTH, MAX_PARALLEL_PASSWORD_CHECKS
 from atrium.core.auth.passwords import verify_password
 from atrium.core.auth.store import stamp
 from atrium.core.auth.tokens import token_hash
@@ -219,6 +220,63 @@ def test_the_async_sign_in_checks_the_password_off_the_event_loop(
     outcome, loop_thread = asyncio.run(run())
     assert outcome is SignInOutcome.OK
     assert threads and all(t != loop_thread for t in threads)
+
+
+def test_an_email_past_254_characters_is_refused_without_a_check_or_a_limiter_key(
+    ws: AuthWorkspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """2026-12-12 internal security audit C9: no scrypt check and no rate-limit key for it."""
+    checks: list[str] = []
+    keys: list[str] = []
+    real_keys = ws.accounts.limiter.keys
+
+    def checking(password: str, stored: str) -> bool:
+        checks.append(password)
+        return False
+
+    def keying(email: str, ip: str | None) -> list[str]:
+        keys.append(email)
+        return real_keys(email, ip)
+
+    monkeypatch.setattr("atrium.core.auth.accounts.verify_password", checking)
+    monkeypatch.setattr(ws.accounts.limiter, "keys", keying)
+    long_email = "a" * (MAX_EMAIL_LENGTH - len("@example.com") + 1) + "@example.com"
+    assert len(long_email) == MAX_EMAIL_LENGTH + 1
+    assert ws.accounts.sign_in(long_email, "x", IP).outcome is SignInOutcome.WRONG
+    outcome = asyncio.run(ws.accounts.sign_in_async(long_email, "x", IP)).outcome
+    assert outcome is SignInOutcome.WRONG
+    assert checks == [] and keys == []
+
+
+def test_parallel_sign_ins_run_at_most_the_cap_of_password_checks_at_once(
+    ws: AuthWorkspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ws.set_password(ws.sam, synthetic_password())
+    running = 0
+    most = 0
+    guard = threading.Lock()
+
+    def slow(password: str, stored: str) -> bool:
+        nonlocal running, most
+        with guard:
+            running += 1
+            most = max(most, running)
+        threading.Event().wait(0.05)
+        with guard:
+            running -= 1
+        return False
+
+    monkeypatch.setattr("atrium.core.auth.accounts.verify_password", slow)
+
+    async def run() -> None:
+        tries = [
+            ws.accounts.sign_in_async(f"user{n}@example.com", "wrong", f"203.0.113.{n}")
+            for n in range(MAX_PARALLEL_PASSWORD_CHECKS * 4)
+        ]
+        await asyncio.gather(*tries)
+
+    asyncio.run(run())
+    assert most == MAX_PARALLEL_PASSWORD_CHECKS
 
 
 def test_five_failures_from_one_ip_lock_that_ip_for_every_email(ws: AuthWorkspace) -> None:

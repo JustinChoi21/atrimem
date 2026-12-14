@@ -11,7 +11,7 @@ No Starlette here: `server.py` hands in the path, query and form as plain mappin
 `Outcome` (a page to draw or a 303 target) into a response.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 from urllib.parse import urlencode
@@ -20,9 +20,11 @@ from uuid import uuid4
 from atrium.app.web.entity_display import Shown, field_value, relative_time
 from atrium.app.web.entity_forms import Choice, form_inputs, parse_submission, submitted_text
 from atrium.app.web.listing import Column, Filter, FilterOption, ListQuery, ListView
+from atrium.app.web.routes import LINKS_PATH
 from atrium.app.web.viewer import Viewer
 from atrium.core.contracts.ids import InvalidIdError, Prefix, parse_entity_id
 from atrium.core.contracts.records import Command, JsonValue, Via
+from atrium.core.domain.external_refs import RefKey, ref_key
 from atrium.core.domain.page import PAGE, SENSITIVE, ancestors
 from atrium.core.registry import Registry
 from atrium.core.registry.keys import type_label
@@ -39,6 +41,9 @@ from atrium.core.service import RejectCode, Rejected, Service
 
 REF_CHOICES = 100  # reference selects and filters offer this many objects per type
 CANDIDATES = 10  # "Add relation" shows this many matches
+ALSO_SHOWN = 5  # other objects named on an external ref's "also on" line (issue 221)
+REF_LIST = "external_ref.list"
+REF_LIST_LIMIT = 100  # the references of one object the reverse lookup reads at once
 MAX_CMD_LENGTH = 200
 NOTICES = (
     "created",
@@ -145,6 +150,11 @@ class RefRow:
     url: str | None
     ext_id: str | None
     system: Shown | None
+    # The reverse lookup (issue 221): the other objects that carry the same reference — the first
+    # `ALSO_SHOWN`, how many in all, and the Links screen narrowed to it when not all are shown.
+    others: tuple[Shown, ...] = ()
+    other_count: int = 0
+    all_url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,23 +298,41 @@ class EntityPages:
 
     def title(self, viewer: Viewer, object_id: str) -> Shown:
         """An object's title linked to its detail screen; the id on hover (SCREENS §1 객체 링크)."""
-        typedef = self.type_of(object_id)
-        found = self._get(viewer, object_id) if typedef is not None else None
-        if typedef is None or found is None:
-            return Shown(text=object_id)
-        title = found["fields"].get(typedef.title_field) or object_id
-        return Shown(text=str(title), href=self.detail_path(object_id), title=object_id)
+        return self.titles(viewer, [object_id])[object_id]
+
+    def titles(self, viewer: Viewer, ids: Iterable[str]) -> dict[str, Shown]:
+        """`title` for many objects — one query per type, reading only the title (issue 218). An
+        object the viewer cannot get (missing, of a type that is off) is its id, unlinked."""
+        wanted = list(dict.fromkeys(ids))
+        found = self.service.titles(viewer.id, Via.WEB, wanted)
+        shown: dict[str, Shown] = {}
+        for object_id in wanted:
+            if object_id not in found:
+                shown[object_id] = Shown(text=object_id)
+                continue
+            text = str(found[object_id] or object_id)
+            shown[object_id] = Shown(text=text, href=self.detail_path(object_id), title=object_id)
+        return shown
 
     def last_change(self, viewer: Viewer, object_id: str) -> Change | None:
         return self._last_change(viewer, object_id)
 
     def _last_change(self, viewer: Viewer, object_id: str) -> Change | None:
-        page = self._read(viewer, "activity.list", {"target": object_id, "limit": 1})
-        if not page["items"]:
-            return None
-        commit = page["items"][0]
+        return self.last_changes(viewer, [object_id]).get(object_id)
+
+    def last_changes(self, viewer: Viewer, ids: Iterable[str]) -> dict[str, Change]:
+        """The last commit that touched each object (none: not in the answer) — for a whole list
+        in a few queries, whatever its length (issue 218)."""
+        commits: dict[str, Any] = self.service.last_changes(viewer.id, Via.WEB, ids)
+        names = self.titles(viewer, (str(c["actor"]) for c in commits.values()))
+        return {
+            object_id: self._change(commit, names[str(commit["actor"])])
+            for object_id, commit in commits.items()
+        }
+
+    def _change(self, commit: Mapping[str, Any], shown: Shown) -> Change:
         actor = str(commit["actor"])
-        name = self.title(viewer, actor).text or actor
+        name = shown.text or actor
         is_system = actor.startswith(f"{Prefix.SYSTEM.value}-")
         via = name if is_system else (commit["client"] if commit["via"] == Via.MCP.value else None)
         if commit["via"] == Via.MCP.value and via is None:
@@ -348,26 +376,30 @@ class EntityPages:
             args |= {"sort": query.sort, "descending": query.descending}
         return args
 
-    def row(self, viewer: Viewer, typedef: TypeDef, item: Mapping[str, Any]) -> dict[str, Any]:
-        """One list row: id · detail link · display cells of the list columns · last change."""
-        return self._row(viewer, typedef, item)
-
-    def _row(self, viewer: Viewer, typedef: TypeDef, item: Mapping[str, Any]) -> dict[str, Any]:
+    def rows(
+        self, viewer: Viewer, typedef: TypeDef, items: Sequence[Mapping[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """List rows: id · detail link · display cells of the list columns · last change. The
+        titles the cells name and the last changes are read once for all the rows (issue 218)."""
         spec = self.specs[typedef.name].list
-        values = item["fields"]
-        refs = self._ref_titles(viewer, typedef, [values])
+        refs = self._ref_titles(viewer, typedef, [item["fields"] for item in items])
+        changes = self.last_changes(viewer, [str(item["id"]) for item in items])
         now = self.service.now()
-        cells = {
-            c.name: field_value(typedef, typedef.field(c.name), values.get(c.name), refs, now)
-            for c in spec.columns
-        }
-        return {
-            "id": item["id"],
-            "href": f"{spec.path}/{item['id']}",
-            "cells": cells,
-            "retracted": item["retracted"],
-            "change": self._last_change(viewer, str(item["id"])),
-        }
+        return [
+            {
+                "id": item["id"],
+                "href": f"{spec.path}/{item['id']}",
+                "cells": {
+                    c.name: field_value(
+                        typedef, typedef.field(c.name), item["fields"].get(c.name), refs, now
+                    )
+                    for c in spec.columns
+                },
+                "retracted": item["retracted"],
+                "change": changes.get(str(item["id"])),
+            }
+            for item in items
+        ]
 
     def _list(self, typedef: TypeDef, request: Request) -> Outcome:
         spec, viewer = self.specs[typedef.name].list, request.viewer
@@ -386,7 +418,7 @@ class EntityPages:
             ),
             total=int(found["total"]),
         )
-        rows = [self._row(viewer, typedef, item) for item in found["items"]]
+        rows = self.rows(viewer, typedef, found["items"])
         return Render(
             "entity_list.html",
             {
@@ -423,16 +455,17 @@ class EntityPages:
     def _ref_titles(
         self, viewer: Viewer, typedef: TypeDef, records: list[Mapping[str, Any]]
     ) -> dict[str, tuple[str, str | None]]:
-        titles: dict[str, tuple[str, str | None]] = {}
-        for spec in typedef.fields:
-            if spec.kind is not FieldKind.REF:
-                continue
-            for record in records:
-                value = record.get(spec.name)
-                if isinstance(value, str) and value not in titles:
-                    shown = self.title(viewer, value)
-                    titles[value] = (shown.text or value, shown.href)
-        return titles
+        wanted = [
+            value
+            for spec in typedef.fields
+            if spec.kind is FieldKind.REF
+            for record in records
+            if isinstance(value := record.get(spec.name), str)
+        ]
+        return {
+            value: (shown.text or value, shown.href)
+            for value, shown in self.titles(viewer, wanted).items()
+        }
 
     # -- SCR-101 detail ---------------------------------------------------------------------------
 
@@ -503,7 +536,35 @@ class EntityPages:
             blocks.append(RelationBlock(panel, rows, addable, is_open, text, candidates))
         return tuple(blocks)
 
-    def _ref_rows(self, viewer: Viewer, refs: list[Any]) -> tuple[RefRow, ...]:
+    def _shared(self, viewer: Viewer, object_id: str) -> dict[RefKey, Mapping[str, Any]]:
+        """The references `object_id` carries, each with the objects that carry it — one
+        `external_ref.list` read (issue 221)."""
+        if REF_LIST not in self.service.catalog:
+            return {}
+        args: dict[str, JsonValue] = {"object": object_id, "limit": REF_LIST_LIMIT}
+        found = self._read(viewer, REF_LIST, args)
+        return {ref_key(i["system_id"], i["ext_id"], i["url"]): i for i in found["items"]}
+
+    def _also(self, object_id: str, item: Mapping[str, Any] | None) -> dict[str, Any]:
+        """The "also on" part of one ref row: the other objects that carry it."""
+        if item is None:
+            return {}
+        others = [o for o in item["objects"] if o["id"] != object_id]
+        count = int(item["object_count"]) - 1
+        shown = tuple(
+            Shown(text=str(o["title"] or o["id"]), href=self.detail_path(o["id"]), title=o["id"])
+            for o in others[:ALSO_SHOWN]
+        )
+        exact = {"ext_id": item["ext_id"]} if item["ext_id"] else {"url": item["url"]}
+        cut = count > len(shown)
+        return {
+            "others": shown,
+            "other_count": count,
+            "all_url": f"{LINKS_PATH}?{urlencode(exact)}" if cut else None,
+        }
+
+    def _ref_rows(self, viewer: Viewer, refs: list[Any], object_id: str) -> tuple[RefRow, ...]:
+        shared = self._shared(viewer, object_id) if refs else {}
         return tuple(
             RefRow(
                 ref=int(r["ref"]),
@@ -511,6 +572,7 @@ class EntityPages:
                 url=r["url"],
                 ext_id=r["ext_id"],
                 system=None if r["system_id"] is None else self.title(viewer, r["system_id"]),
+                **self._also(object_id, shared.get(ref_key(r["system_id"], r["ext_id"], r["url"]))),
             )
             for r in refs
         )
@@ -571,7 +633,7 @@ class EntityPages:
             "change": self._last_change(viewer, str(found["id"])),
             "fields": self._fields(viewer, typedef, values),
             "relations": self._relation_blocks(viewer, typedef, found, request.query),
-            "refs": self._ref_rows(viewer, found["external_refs"]),
+            "refs": self._ref_rows(viewer, found["external_refs"], str(found["id"])),
             "systems": self._systems(viewer),
             "sensitivity": self.sensitivity(viewer, typedef, found),
             "can_edit": not found["retracted"] and self._allowed(viewer, typedef, "update", values),

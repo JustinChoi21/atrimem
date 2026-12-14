@@ -26,11 +26,44 @@ class TokenScope(StrEnum):
     """The most a token lets its holder's AI do (ADR-006 ④ · REQ-007) — never beyond the role.
 
     `capture` is a personal token's only (ADR-022 · REQ-113): it saves a note through `POST
-    /capture` and nothing else — no read, no MCP. OAuth grants are `read` or `write`."""
+    /capture` and nothing else — no read, no MCP. `feed` is a personal token's only too (ADR-023):
+    it opens the read-only task feed `GET /feeds/<token>/tasks.ics` and nothing else — no MCP, no
+    capture, no write. OAuth grants are `read` or `write`."""
 
     READ = "read"
     WRITE = "write"
     CAPTURE = "capture"
+    FEED = "feed"
+
+
+class FeedAssignee(StrEnum):
+    """Whose tasks a feed shows (ADR-023 ⑥): the token owner's or nobody's (the default), the
+    owner's only, or anyone's the owner can see."""
+
+    ME_OR_NONE = "me_or_none"
+    ME = "me"
+    ANYONE = "anyone"
+
+
+class FeedAgentMail(StrEnum):
+    """Tasks whose title starts with `[to:` — messages between agents (ADR-023 ⑥): left out (the
+    default), shown with the rest, or the only ones shown."""
+
+    EXCLUDE = "exclude"
+    INCLUDE = "include"
+    ONLY = "only"
+
+
+@dataclass(frozen=True, slots=True)
+class FeedFilter:
+    """A `feed` token's filters, stored on its row when it is issued — the address cannot change
+    them (ADR-023 ⑥ ⑦). `priorities` empty = every priority; `mask_titles` shows each event as
+    "Atrium task T-<n>" only."""
+
+    assignee: FeedAssignee = FeedAssignee.ME_OR_NONE
+    priorities: tuple[str, ...] = ()
+    agent_mail: FeedAgentMail = FeedAgentMail.EXCLUDE
+    mask_titles: bool = False
 
 
 @dataclass(frozen=True, slots=True)

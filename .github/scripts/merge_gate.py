@@ -24,13 +24,15 @@ from dataclasses import dataclass
 DEV_BRANCH = "dev"
 PROMOTION_BASE = "main"
 MERGE_METHOD = "--merge"
-# 사람이 봐야 하는 경로 — 바꾸면 ADR이 따라와야 한다 (ADR-001 ⑥).
+# 사람이 봐야 하는 경로 — 바꾸면 ADR이 따라와야 한다 (ADR-001 ⑥ · ADR-018 Amendment 2026-12-13).
+# `ops/`는 배포 · 내보내기 · root로 도는 스크립트, `.github/`는 CI와 이 게이트 자신이다.
 DECISION_PATHS = (
     "docs/decisions/",
     "docs/official/REQUIREMENTS.md",
     "tests/test_import_rules.py",
     "tests/test_policy_scan.py",
-    ".github/workflows/ci.yml",
+    "ops/",
+    ".github/",
 )
 PREAPPROVED_LABEL = "decision-preapproved"
 GREEN_STATES = frozenset({"SUCCESS", "SKIPPED", "NEUTRAL"})
@@ -57,6 +59,7 @@ _UNCHECKED = re.compile(r"^\s*- \[ \]", re.M)
 PR_VIEW_FIELDS = (
     "number",
     "baseRefName",
+    "headRefOid",
     "isDraft",
     "mergeable",
     "statusCheckRollup",
@@ -83,6 +86,7 @@ query($owner: String!, $name: String!, $number: Int!, $first: Int!, $cursor: Str
 class PrFacts:
     number: int
     base: str
+    head_sha: str
     draft: bool
     mergeable: str
     checks: list[str]
@@ -147,6 +151,7 @@ def collect(pr: int) -> PrFacts:
     return PrFacts(
         number=raw["number"],
         base=raw["baseRefName"],
+        head_sha=str(raw.get("headRefOid") or ""),
         draft=bool(raw["isDraft"]),
         mergeable=str(raw.get("mergeable") or ""),
         checks=checks,
@@ -196,7 +201,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         print(f"merge_gate: #{facts.number} 통과 (dry-run — 머지하지 않음)")
         return 0
-    _gh(["pr", "merge", str(facts.number), MERGE_METHOD])
+    if not facts.head_sha:
+        raise SystemExit(f"merge_gate: #{facts.number} head 커밋을 모른다 — 거부")
+    # 판정한 head만 머지한다 — 그 사이에 푸시가 있으면 GitHub가 머지를 거절한다
+    _gh(["pr", "merge", str(facts.number), MERGE_METHOD, "--match-head-commit", facts.head_sha])
     print(f"merge_gate: #{facts.number} 머지 완료")
     return 0
 

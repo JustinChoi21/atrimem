@@ -2,12 +2,12 @@
 
 `/mcp` serves the SDK's Streamable HTTP transport, stateless with JSON responses, in the console's
 process. The SDK's bearer middleware asks `TokenCheck` for every request: a missing, unknown,
-revoked or expired token, one whose member is no longer active, or a `capture` token (it only saves
-notes at `/capture` — ADR-022), gets 401 with `WWW-Authenticate: Bearer` (ADR-010 ②). The tool
-handler reads the token's member from the request and runs the call through `McpTools` (the
-catalog projection). On connect the server sends the
-workspace's `[mcp] instructions` (ADR-017 ⑤) and one generic sentence that some items may not be
-visible on a connection — the same for every connection (ADR-021 ⑧ · #122).
+revoked or expired token, one whose member is no longer active, a `capture` token (it only saves
+notes at `/capture` — ADR-022) or a `feed` token (it only opens the task feed — ADR-023), gets
+401 with `WWW-Authenticate: Bearer` (ADR-010 ②). The tool handler reads the token's member from
+the request and runs the call through `McpTools` (the catalog projection). On connect the server
+sends the workspace's `[mcp] instructions` (ADR-017 ⑤) and one generic sentence that some items
+may not be visible on a connection — the same for every connection (ADR-021 ⑧ · #122).
 
 With `[mcp] oauth = true` (ADR-006 ⑤ · I-09) the SDK's authorization server serves the OAuth
 endpoints (metadata, dynamic registration, authorize, token, revoke) and the protected resource
@@ -33,7 +33,7 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 import mcp_types as types
 from mcp.server.auth.middleware.auth_context import AuthContextMiddleware
@@ -66,7 +66,7 @@ from mcp.shared.auth import InvalidRedirectUriError, OAuthClientInformationFull,
 from starlette.middleware.authentication import AuthenticationMiddleware
 from starlette.responses import JSONResponse
 from starlette.routing import Route
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from atrium.app.mcp.tools import (
     Caller,
@@ -80,12 +80,14 @@ from atrium.core.auth.oauth import (
     ACCESS_PREFIX,
     CLIENT_METADATA_MAX_BYTES,
     OAUTH_SCOPES,
+    REQUEST_TTL,
     UNUSED_CLIENT_CAP,
     AuthRequest,
     IssuedTokens,
     LiveToken,
     OAuthGrants,
     client_name,
+    consent_cookie,
     request_problem,
     scope_names,
     scope_of,
@@ -109,6 +111,7 @@ OAUTH_SCOPE_NAMES = [
 CLIENT_GRANT_TYPES = frozenset({"authorization_code", "refresh_token"})
 PUBLIC_CLIENT = "none"  # token_endpoint_auth_method of a client without a secret (RFC 7591 §2)
 REGISTER_PATH = "/register"
+AUTHORIZE_PATH = "/authorize"  # the SDK's authorization endpoint
 REGISTRATIONS_PER_ADDRESS = 10  # dynamic registrations one address may make per window
 REGISTRATION_WINDOW = timedelta(hours=1)
 OAUTH_SWEEP_INTERVAL = timedelta(minutes=5)
@@ -174,8 +177,8 @@ class TokenCheck:
             live = self.grants.verify_access(token)
             return None if live is None else oauth_access(token_hash(token), live)
         found = self.tokens.verify(token)
-        if found is None or found.scope is TokenScope.CAPTURE:
-            return None  # a capture token only saves notes at `/capture` (ADR-022)
+        if found is None or found.scope in (TokenScope.CAPTURE, TokenScope.FEED):
+            return None  # each door its own tokens: `/capture` (ADR-022) · the feed (ADR-023)
         return AccessToken(
             token=token_hash(token),
             client_id=found.name,
@@ -299,6 +302,46 @@ class RegistrationGate:
             return
         self.recent.add(address)
         await self.app(scope, receive, send)
+
+
+class ConsentBinding:
+    """Behind the SDK's `/authorize`: the redirect to the consent screen also sets the request's
+    consent cookie (`consent_cookie`) in this browser — only for that path, `HttpOnly`,
+    `SameSite=Lax`, `Secure` on https, for as long as the request lives (`REQUEST_TTL`)."""
+
+    def __init__(self, app: ASGIApp, consent_url: str, https: bool) -> None:
+        self.app = app
+        self.consent_path = urlsplit(consent_url).path
+        self.https = https
+
+    def cookie(self, location: str) -> bytes | None:
+        """The `Set-Cookie` value for a redirect to the consent screen, None for any other."""
+        parts = urlsplit(location)
+        token = parse_qs(parts.query).get("request", [""])[0]
+        if parts.path != self.consent_path or not token:
+            return None
+        attributes = [
+            f"{consent_cookie(token)}=1",
+            f"Max-Age={int(REQUEST_TTL.total_seconds())}",
+            f"Path={self.consent_path}",
+            "HttpOnly",
+            "SameSite=Lax",
+        ]
+        if self.https:
+            attributes.append("Secure")
+        return "; ".join(attributes).encode("latin-1")
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        async def bind(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                location = next((v for k, v in headers if k.lower() == b"location"), None)
+                cookie = None if location is None else self.cookie(location.decode("latin-1"))
+                if cookie is not None:
+                    message = {**message, "headers": [*headers, (b"set-cookie", cookie)]}
+            await send(message)
+
+        await self.app(scope, receive, bind)
 
 
 def oauth_token(issued: IssuedTokens) -> OAuthToken:
@@ -474,6 +517,8 @@ def oauth_routes(grants: OAuthGrants, base_url: str) -> dict[str, ASGIApp]:
     ]
     served: dict[str, ASGIApp] = {r.path: r.app for r in routes if isinstance(r, Route)}
     served[REGISTER_PATH] = RegistrationGate(served[REGISTER_PATH], grants, sweep)
+    https = base_url.startswith("https://")
+    served[AUTHORIZE_PATH] = ConsentBinding(served[AUTHORIZE_PATH], provider.consent_url, https)
     return served
 
 

@@ -12,6 +12,7 @@ from atrium.core.contracts.records import JsonValue, Via
 from atrium.core.domain.rules import Change, check_rules, managed_values
 from atrium.core.registry.model import FieldKind, Grade, Role, TypeDef
 from atrium.core.registry.validate import FieldError, Validated, build_validator
+from atrium.core.service import mirror
 from atrium.core.service.context import MEMBER_KIND, WriteContext, higher, mirror_links, summary
 from atrium.core.service.errors import RejectCode, Rejected
 from atrium.core.service.page_writes import PAGE, first_revision
@@ -54,15 +55,6 @@ def _ref_errors(
     return errors
 
 
-def _refuse_managed(typedef: TypeDef, args: Mapping[str, JsonValue]) -> None:
-    """Managed fields (Task `source`) are the write function's to set — never a client's."""
-    errors = tuple(
-        FieldError(s.name, "locked") for s in typedef.fields if s.managed and s.name in args
-    )
-    if errors:
-        raise Rejected(RejectCode.INVALID, errors)
-
-
 def _checked(
     ctx: WriteContext, typedef: TypeDef, validated: Validated, change: Change
 ) -> dict[str, JsonValue]:
@@ -94,8 +86,12 @@ def checked_create(
 ) -> dict[str, JsonValue]:
     """The values a new object of `typedef` gets from `args` — validated, ruled and checked at the
     boundary; nothing is written. Permission is the caller's (`create` · `page.import`)."""
-    _refuse_managed(typedef, args)
-    filled = {**args, **managed_values(typedef.name, ctx.command.via)}
+    mirror.refuse_managed(ctx, typedef, args)
+    filled = {
+        **args,
+        **managed_values(typedef.name, ctx.command.via),
+        **mirror.request_marks(ctx, typedef),
+    }
     validated = build_validator(typedef).create(filled)
     values = _checked(ctx, typedef, validated, Change(typedef.name, None, None, validated.values))
     ctx.check_boundary(text_values(typedef, values))
@@ -151,7 +147,7 @@ def update(ctx: WriteContext) -> None:
         raise Rejected(RejectCode.RETRACTED)
     current = fields_of(typedef, row)
     ctx.authorize(*_rule(ctx, "update", current, {**current, **ctx.command.args}))
-    _refuse_managed(typedef, ctx.command.args)
+    mirror.refuse_managed(ctx, typedef, ctx.command.args)
     validated = build_validator(typedef).update(current, ctx.command.args)
     merged = {**current, **validated.values}
     values = _checked(
@@ -160,6 +156,9 @@ def update(ctx: WriteContext) -> None:
     changes = {k: v for k, v in values.items() if current.get(k) != v}
     if not changes:
         raise Rejected(RejectCode.NO_CHANGE)
+    marks = mirror.request_marks(ctx, typedef)
+    changes |= {k: v for k, v in marks.items() if current.get(k) != v}
+    merged |= marks
     ctx.check_boundary(text_values(typedef, changes))
     ctx.check_version(int(row["ver"]))
     entity_id, ver = str(row["id"]), int(row["ver"]) + 1

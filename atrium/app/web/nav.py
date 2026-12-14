@@ -2,7 +2,8 @@
 
 An item shows only when its screen is built (its path is a console route) and, for a type's screen,
 the type is switched on. A group is not a link: it shows when any child shows and is open only when
-it holds the active item. Admin-only items are hidden from members.
+it holds the active item. Admin-only items are hidden from members. When two items hold the page,
+the one with the longer path is active (`/tasks/calendar` is Calendar, not Tasks).
 
 Extensions add entries (`MenuItem` — issue 148, `with_extension_items`): into a core group at its
 end, or as new groups and rows after the core's content groups (before Activity). The same rules
@@ -10,7 +11,7 @@ apply.
 """
 
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from atrium.app.web.viewer import Viewer
 from atrium.core.contracts.extension import MenuItem
@@ -44,6 +45,7 @@ SIDEBAR: tuple[NavEntry | NavGroup, ...] = (
         "work",
         (
             NavEntry("tasks", type_name="task"),
+            NavEntry("calendar", "/tasks/calendar"),  # SCR-013 — Tasks' due-date calendar
             NavEntry("meetings", type_name="meeting"),
             NavEntry("decisions", type_name="decision"),
         ),
@@ -55,6 +57,7 @@ SIDEBAR: tuple[NavEntry | NavGroup, ...] = (
             NavEntry("facts", type_name="fact"),
             NavEntry("pages", type_name="page"),
             NavEntry("systems", type_name="system"),
+            NavEntry("links", "/links"),
         ),
     ),
     NavEntry("activity", "/activity"),
@@ -175,6 +178,20 @@ def _items(
     return tuple(items)
 
 
+def _most_specific(sections: list[NavSection]) -> list[NavSection]:
+    """When two items hold the page (Tasks and Calendar on `/tasks/calendar`), only the one with
+    the longest path stays active."""
+    active = [i.path for s in sections for i in s.items if i.active]
+    if len(active) < 2:
+        return sections
+    best = max(active, key=len)
+    kept: list[NavSection] = []
+    for section in sections:
+        items = tuple(replace(i, active=i.active and i.path == best) for i in section.items)
+        kept.append(replace(section, items=items))
+    return kept
+
+
 def build_sidebar(ctx: NavContext, viewer: Viewer, current: str) -> tuple[NavSection, ...]:
     """The rows the sidebar draws for `viewer` on the page at path `current`."""
     sections: list[NavSection] = []
@@ -187,7 +204,7 @@ def build_sidebar(ctx: NavContext, viewer: Viewer, current: str) -> tuple[NavSec
         items = _items(node.children, ctx, viewer, current)
         if items:
             sections.append(NavSection(node.key, items, open=any(i.active for i in items)))
-    return tuple(sections)
+    return tuple(_most_specific(sections))
 
 
 def page_title_key(sections: tuple[NavSection, ...]) -> str | None:

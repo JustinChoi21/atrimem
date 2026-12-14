@@ -120,7 +120,7 @@ def test_the_sample_is_found_through_the_real_entry_point_path(installed: Path) 
 def test_without_extensions_nothing_is_found_and_the_platform_is_the_core() -> None:
     assert discover_extensions(lambda group: ()) == ()
     platform = prepare()
-    assert platform.registry.names() == ("page", "person", "task")
+    assert platform.registry.names() == ("event", "page", "person", "task")
     assert (platform.extensions, platform.sections, platform.commands) == ((), (), ())
     assert platform.catalog is None  # the core's own, loaded at assembly
 
@@ -162,7 +162,7 @@ def test_an_entry_point_may_give_a_factory_and_an_unnamed_extension_takes_its_na
 def test_the_sample_adds_its_type_section_and_command(tmp_path: Path) -> None:
     platform = prepare([SAMPLE], cli.core_commands(), version=VERSION)
     assert "organization" in platform.registry.names()
-    assert platform.types.switchable == {"page", "organization"}
+    assert platform.types.switchable == {"event", "page", "organization"}
     assert [s.name for s in platform.sections] == ["sample"]
     assert [c.name for c in platform.commands] == ["sample-hello"]
     folder = _workspace(tmp_path / "data", '\n[sample]\ngreeting = "Howdy"\n')
@@ -292,7 +292,7 @@ def test_an_unreserved_type_name_is_refused(tmp_path: Path) -> None:
     client = ORGANIZATION_TOML.replace('name = "organization"', 'name = "client"', 1)
     problems = _refusal(Extension(name="crm", types_dir=_types_dir(tmp_path, "crm", client=client)))
     assert problems == [
-        "extension 'crm': client.toml: type.name: 'client' is not one of the twelve types "
+        "extension 'crm': client.toml: type.name: 'client' is not one of the thirteen types "
         "(ADR-013 ③)"
     ]
 

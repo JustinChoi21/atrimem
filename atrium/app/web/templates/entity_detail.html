@@ -131,6 +131,9 @@
         <button class="btn-link" type="submit">{{ t('entity.remove') }}</button>
       </form>
       {% endif %}
+      {% if r.other_count %}
+      <span class="ref-also">{{ t('links.also_on', count=r.other_count) }} {% for o in r.others %}{{ ent.show(o) }}{% if not loop.last %} · {% endif %}{% endfor %}{% if r.all_url %} · <a href="{{ r.all_url }}">{{ t('links.see_all') }}</a>{% endif %}</span>
+      {% endif %}
     </li>
     {% endfor %}
   </ul>

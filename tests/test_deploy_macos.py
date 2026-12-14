@@ -259,6 +259,54 @@ def test_index_plist_writes_the_area_index_pages_every_monday_before_the_report(
     assert plist["StandardOutPath"] == "/srv/example/logs/index.log"
 
 
+def test_gcal_sync_plist_runs_the_bridge_and_stays_down_after_a_deliberate_stop() -> None:
+    plist = _fill(DEPLOY / "gcal-sync.plist.template")
+    assert plist["Label"] == "com.example.atrium.gcal-sync"
+    args = plist["ProgramArguments"]
+    assert isinstance(args, list)
+    assert args[1:5] == ["run", "--frozen", "--extra", "gcal"]
+    assert args[args.index("-m") + 1] == "integrations.gcal_sync"
+    assert args[args.index("--data") + 1] == SAMPLE_VALUES["DATA"]
+    assert args[-1] == "run"
+    assert plist["RunAtLoad"] is True
+    assert plist["KeepAlive"] == {"SuccessfulExit": False}
+    assert plist["StandardErrorPath"] == "/srv/example/logs/gcal-sync.err.log"
+
+
+@MACOS_WITH_UV
+def test_install_dry_run_adds_the_gcal_sync_agent_only_when_asked(tmp_path: Path) -> None:
+    data = _data_folder(tmp_path / "data")
+    agents = tmp_path / "agents"
+    base = ("--data", str(data), "--repo", str(REPO), "--log-dir", str(tmp_path / "logs"))
+    refused = _bash("install.sh", *base, "--agents-dir", str(agents), "--gcal-sync", "--dry-run")
+    assert refused.returncode != 0 and "gcal-sync.toml" in refused.stderr
+    (data / "config").mkdir()
+    (data / "config" / "gcal-sync.toml").write_text("# synthetic\n", encoding="utf-8")
+    done = _bash("install.sh", *base, "--agents-dir", str(agents), "--gcal-sync", "--dry-run")
+    assert done.returncode == 0, done.stderr
+    assert sorted(p.name for p in agents.iterdir()) == [
+        "com.atrium.server.gcal-sync.plist",
+        "com.atrium.server.plist",
+    ]
+    plist = plistlib.loads((agents / "com.atrium.server.gcal-sync.plist").read_bytes())
+    assert plist["ProgramArguments"][-3:] == ["--data", str(data.resolve()), "run"]
+    assert "google calendar sync: every 60 s" in done.stdout
+
+
+@MACOS_WITH_UV
+def test_uninstall_can_stop_just_the_gcal_sync_agent(tmp_path: Path) -> None:
+    agents = tmp_path / "agents"
+    agents.mkdir()
+    for name in ("com.atrium.server", "com.atrium.server.gcal-sync"):
+        (agents / f"{name}.plist").write_text("synthetic", encoding="utf-8")
+    alone = _bash("uninstall.sh", "--agents-dir", str(agents), "--gcal-sync-only", "--dry-run")
+    assert alone.returncode == 0, alone.stderr
+    assert alone.stdout.count("launchctl bootout") == 1
+    assert "/com.atrium.server.gcal-sync.plist" in alone.stdout
+    everything = _bash("uninstall.sh", "--agents-dir", str(agents), "--dry-run")
+    assert "/com.atrium.server.gcal-sync.plist" in everything.stdout
+
+
 @MACOS_WITH_UV
 def test_install_dry_run_adds_the_weekly_index_job_only_when_an_admin_is_given(
     tmp_path: Path,

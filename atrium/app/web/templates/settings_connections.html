@@ -2,7 +2,9 @@
    connections (`oauth-<n>`) with their access, age, last use and sensitive read switch (ADR-021).
    A member sees their own, read only; an admin sees everyone's and turns each switch: off · on for
    one hour (its end shown) · on. Every switch change is a commit in Activity. Making and revoking
-   tokens stays in the CLI for now (`atrium token`). On a narrow screen the table becomes cards. #}
+   tokens stays in the CLI for now (`atrium token`). A task feed token (`feed` — ADR-023) shows its
+   stored filters under its access and has no switch: the feed never carries sensitive tasks. On a
+   narrow screen the table becomes cards. #}
 {% extends "base.html" %}
 {% import "_macros.html" as ui with context %}
 {% import "_entity.html" as ent with context %}
@@ -33,7 +35,16 @@
         {% if c.expired %}{{ ui.badge('connections.expired', 'warn') }}{% endif %}
       </td>
       {% if is_admin %}<td data-label="{{ t('connections.col.owner') }}">{{ ent.show(c.owner) }}</td>{% endif %}
-      <td data-label="{{ t('connections.col.access') }}">{{ t('connections.scope.' ~ c.scope) }}</td>
+      <td data-label="{{ t('connections.col.access') }}">{{ t('connections.scope.' ~ c.scope) }}
+        {% if c.feed %}
+        <ul class="feed-filters muted">
+          <li>{{ t('connections.feed.assignee.' ~ c.feed.assignee) }}</li>
+          <li>{{ t('connections.feed.priorities', priorities=c.feed.priorities) if c.feed.priorities else t('connections.feed.all_priorities') }}</li>
+          <li>{{ t('connections.feed.agent_mail.' ~ c.feed.agent_mail) }}</li>
+          <li>{{ t('connections.feed.titles.' ~ c.feed.titles) }}</li>
+        </ul>
+        {% endif %}
+      </td>
       <td data-label="{{ t('connections.col.created') }}">{{ ent.show(c.created) }}</td>
       <td data-label="{{ t('connections.col.last_used') }}">{% if c.last_used %}{{ ent.show(c.last_used) }}{% else %}<span class="muted">{{ t('connections.never_used') }}</span>{% endif %}</td>
       <td data-label="{{ t('connections.col.sensitive_read') }}">
@@ -49,7 +60,8 @@
         {% endif %}
         {% if not c.can_switch or c.switch == 'hour' %}
         <p class="switch-state">
-          {% if not c.can_switch %}{{ ui.badge('connections.state.' ~ c.switch, 'neutral' if c.switch == 'off' else 'warn') }}{% endif %}
+          {% if c.feed %}{{ ui.badge('connections.state.never', 'neutral') }}
+          {% elif not c.can_switch %}{{ ui.badge('connections.state.' ~ c.switch, 'neutral' if c.switch == 'off' else 'warn') }}{% endif %}
           {% if c.switch == 'hour' %}<span>{{ t('connections.until', time=c.until) }}</span>{% endif %}
         </p>
         {% endif %}
@@ -61,6 +73,25 @@
 {% else %}
 {{ ui.empty_state('connections.empty_title', 'connections.empty_body') }}
 {% endif %}
+{% if calendars is not none %}
+<section class="sensitive-calendars" id="sensitive-calendars" aria-labelledby="sensitive-calendars-title">
+  <h2 id="sensitive-calendars-title">{{ t('connections.calendars.title') }}</h2>
+  <p class="hint">{{ t('connections.calendars.lead') }}</p>
+  {% if is_admin %}
+  <form method="post" action="/settings/connections/sensitive-calendars">
+    {{ ent.post_fields(csrf_field, csrf_token, new_cmd ~ '-calendars') }}
+    <label for="sensitive-calendars-names">{{ t('connections.calendars.label') }}</label>
+    <textarea id="sensitive-calendars-names" name="calendars" rows="4">{{ calendars | join('\n') }}</textarea>
+    <button class="btn btn-primary" type="submit">{{ t('entity.save') }}</button>
+  </form>
+  {% elif calendars %}
+  <ul>{% for name in calendars %}<li>{{ name }}</li>{% endfor %}</ul>
+  {% else %}
+  <p class="muted">{{ t('connections.calendars.none') }}</p>
+  {% endif %}
+</section>
+{% endif %}
 <p class="hint">{{ t('connections.shared_hint') }}</p>
 <p class="hint">{{ t('connections.cli_hint') }}</p>
+<p class="hint">{{ t('connections.feed_hint') }}</p>
 {% endblock %}

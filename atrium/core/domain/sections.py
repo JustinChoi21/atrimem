@@ -11,7 +11,10 @@ end of the text — so it holds its sub-headings. Positions are character offset
 import re
 from dataclasses import dataclass
 
-_HEADING = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$")
+# Only the `#` prefix is a pattern: the rest of the line is cut by `_heading_words`, so a long line
+# of spaces costs linear time (2026-12-12 audit C1 — the one-pattern form was cubic).
+_HEADING = re.compile(r" {0,3}(#{1,6})(?=[ \t]|$)")
+_BLANKS = " \t"
 _FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 # A line ends at `\n`, `\r\n` or `\r` only — not at the other breaks `str.splitlines` knows
 # (`\x0c` · `\x85` · U+2028 …), so a heading is never found in the middle of a line.
@@ -23,6 +26,16 @@ class Heading:
     level: int  # 1 for `#` … 6 for `######`
     text: str  # the heading's words, surrounding whitespace removed
     start: int  # offset of the heading line's first character
+
+
+def _heading_words(rest: str) -> str:
+    """A heading's words from what follows its `#` run: blanks around them and an optional closing
+    run of `#` (after a blank) removed — `## Plan ##` reads `Plan`, `# C#` keeps its `#`."""
+    words = rest.strip(_BLANKS)
+    closing = words.rstrip("#")
+    if closing != words and closing and closing[-1] in _BLANKS:
+        return closing.rstrip(_BLANKS)
+    return words
 
 
 def _line_text(line: str) -> str:
@@ -86,7 +99,7 @@ def headings(text: str) -> list[Heading]:
         elif (opened := _FENCE.match(line)) is not None:
             fence = opened.group(1)
         elif (heading := _HEADING.match(line)) is not None:
-            words = (heading.group(2) or "").strip()
+            words = _heading_words(line[heading.end() :]).strip()
             found.append(Heading(len(heading.group(1)), words, position))
         position += len(raw)
     return found

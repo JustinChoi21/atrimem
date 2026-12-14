@@ -11,7 +11,8 @@ from enum import StrEnum
 
 
 class Prefix(StrEnum):
-    """The twelve entity types, by their id prefix (ADR-013 ③)."""
+    """The thirteen entity types, by their id prefix (ADR-013 ③ — Event `C` from the Amendment of
+    2026-12-13)."""
 
     PERSON = "P"
     ORGANIZATION = "O"
@@ -25,6 +26,7 @@ class Prefix(StrEnum):
     FINANCE = "F"
     SYSTEM = "S"
     PAGE = "W"
+    EVENT = "C"  # a copy of an outside calendar event (ADR-025 ③ · REQ-035)
 
 
 class ChildKind(StrEnum):

@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from atrium.core.contracts.ids import Prefix
+from atrium.core.contracts.ids import InvalidIdError, Prefix, parse_entity_id
 from atrium.core.contracts.records import (
     AiConnection,
     Command,
@@ -24,8 +24,8 @@ from atrium.core.contracts.records import (
 from atrium.core.contracts.search import SearchWeights
 from atrium.core.domain.references import site_origin
 from atrium.core.registry.model import Role
-from atrium.core.registry.registry import Registry
-from atrium.core.service import graph_reads, reads
+from atrium.core.registry.registry import Registry, UnknownTypeError
+from atrium.core.service import agenda, graph_reads, reads, ref_reads
 from atrium.core.service.catalog import CatalogEntry, build_catalog
 from atrium.core.service.connection_writes import CONNECTION_HANDLERS
 from atrium.core.service.context import WriteContext
@@ -42,6 +42,7 @@ from atrium.core.service.undo import UNDO_HANDLERS
 from atrium.core.service.undo import Viewer as UndoViewer
 from atrium.core.service.undo import blocker as undo_blocker
 from atrium.core.store import changelog, entities, prefs
+from atrium.core.store.entities import FILTER_CHOICES
 from atrium.core.store.sensitive import sensitive_ids
 
 Clock = Callable[[], datetime]
@@ -99,6 +100,8 @@ class Service:
         clock: Clock = utc_now,
         base_url: str | None = None,
         search_weights: SearchWeights | None = None,
+        mirror_connection: str | None = None,
+        agenda_zone: str = "UTC",
     ) -> None:
         """`base_url` (the server's) makes Atrium's own absolute URLs count as references (#67).
         `search_weights` (the config's `[search]`, the defaults when None) rank every search —
@@ -106,6 +109,8 @@ class Service:
         self.conn = conn
         self.search_weights = SearchWeights() if search_weights is None else search_weights
         self.home = site_origin(base_url)
+        self.mirror_connection = mirror_connection  # `[mirror] connection` (ADR-025 ③)
+        self.agenda_zone = agenda_zone  # `[company] timezone` — `agenda`'s local days (issue 244)
         self.registry = registry
         self.active = registry.active(enabled)
         self.catalog: Mapping[str, CatalogEntry] = build_catalog(self.active)
@@ -153,6 +158,8 @@ class Service:
             "activity.get": reads.commit,
             "page.history": reads.page_history,
             "graph.overview": graph_reads.overview,
+            "external_ref.list": ref_reads.list_refs,
+            "agenda.list": agenda.agenda,
         }.get(entry.id)
 
     def handles(self, action: str) -> bool:
@@ -266,6 +273,64 @@ class Service:
         ctx.authorize(entry.grade, entry.role)
         return reads.search(ctx, chosen)
 
+    # -- the console's lists, many rows at once (#218) ---------------------------------------------
+
+    def _screen(
+        self, actor: str, via: Via, action: str, args: Mapping[str, JsonValue] | None = None
+    ) -> WriteContext:
+        """A read context for `action`, authorized as `read` authorizes it: the helpers below
+        answer what that action answers, for many objects in one query. A person's path only."""
+        entry = self._entry(action)
+        command = Command(cmd="", action=action, actor=actor, via=via, args=args or {})
+        ctx = self._context(command, entry)
+        ctx.authorize(entry.grade, entry.role)
+        return ctx
+
+    def _by_type(self, ids: Iterable[str]) -> dict[str, list[str]]:
+        """The ids of switched-on types, by type name; any other id is left out."""
+        found: dict[str, list[str]] = {}
+        for object_id in dict.fromkeys(ids):
+            try:
+                typedef = self.active.type_of(parse_entity_id(object_id))
+            except (InvalidIdError, UnknownTypeError):
+                continue
+            found.setdefault(typedef.name, []).append(object_id)
+        return found
+
+    def titles(self, actor: str, via: Via, ids: Iterable[str]) -> dict[str, JsonValue]:
+        """Each object's title field as `<type>.get` shows it; an id `get` would not find (missing,
+        hidden, of a type that is off) is not in the answer. One query per type."""
+        found: dict[str, JsonValue] = {}
+        for name, chosen in self._by_type(ids).items():
+            found |= reads.titles(self._screen(actor, via, f"{name}.get"), chosen)
+        return found
+
+    def filter_values(
+        self, actor: str, via: Via, type_name: str, name: str, limit: int = FILTER_CHOICES
+    ) -> list[JsonValue]:
+        """The distinct values a list filter field holds on the objects `<type>.list` shows, for a
+        filter's choices (a task's `list` — #237). One query."""
+        return reads.filter_values(self._screen(actor, via, f"{type_name}.list"), name, limit)
+
+    def outgoing(self, actor: str, via: Via, ids: Iterable[str], rel: str) -> dict[str, list[str]]:
+        """Each object's live `rel` links from it, as `<type>.get`'s `links` list them (their `to`
+        ends, in order). One query per type."""
+        found: dict[str, list[str]] = {}
+        for name, chosen in self._by_type(ids).items():
+            found |= reads.outgoing(self._screen(actor, via, f"{name}.get"), chosen, rel)
+        return found
+
+    def last_changes(self, actor: str, via: Via, targets: Iterable[str]) -> dict[str, JsonValue]:
+        """The newest commit touching each target, as `activity.list` with that `target` and
+        `limit` 1 gives it, without events — for a list's "Updated … by …" in two queries."""
+        ctx = self._screen(actor, via, "activity.list")
+        return reads.last_changes(ctx, list(dict.fromkeys(targets)))
+
+    def activity_brief(self, actor: str, via: Via, args: Mapping[str, JsonValue]) -> JsonValue:
+        """`activity.list` whose events carry no `before` · `after` (each is None): what a screen
+        needs to count commits and the objects they touched, without reading page bodies."""
+        return reads.activity(self._screen(actor, via, "activity.list", args), values=False)
+
     # -- undo · per-member state ------------------------------------------------------------------
 
     def undo_blockers(self, actor: str, seqs: Iterable[int]) -> dict[int, Rejected | None]:
@@ -308,6 +373,8 @@ class Service:
             home=self.home,
             search_weights=self.search_weights,
             connections=self.connections,
+            mirror_connection=self.mirror_connection,
+            agenda_zone=self.agenda_zone,
         )
 
     def next_id(self, type_name: str) -> str:

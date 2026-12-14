@@ -4,13 +4,16 @@
 #   install.sh --data DIR --repo DIR [--host 127.0.0.1] [--port 8000] [--label LABEL]
 #              [--log-dir DIR] [--backup-dest DIR] [--offsite REMOTE:PATH] [--copy-at HH:MM]
 #              [--agents-dir DIR] [--dry-run] [--lint-page W-n --lint-by P-n] [--index-by P-n]
+#              [--gcal-sync]
 #
 # The data folder must already exist (`atrium init`) and must not be the development folder inside
 # the repo. With --dry-run the plists are rendered and linted into a scratch folder (or --agents-dir)
 # and the launchctl commands are printed, not run. With --lint-page the weekly report job is installed
 # too: every Monday 05:00 `atrium lint --write <page> --by <admin>` (#55). With --index-by the weekly
 # area index job is installed: every Monday 04:50 `atrium index --write --by <admin>` (#94 — the
-# areas come from `[index] areas` in the config). With --backup-dest and/or
+# areas come from `[index] areas` in the config). With --gcal-sync the Google Calendar sync bridge
+# runs as its own agent (`gcal-sync run` — ADR-024; set it up first with `gcal-sync auth`, RUNBOOK
+# §6.27). With --backup-dest and/or
 # --offsite (an rclone remote set up with `rclone config` — #89) the daily backup-copy job is
 # installed; --offsite needs rclone on PATH and sealed backups. A --backup-dest inside iCloud Drive or
 # another synced folder (Library/CloudStorage) is the off-site copy itself (#120): it cannot be combined
@@ -28,6 +31,7 @@ usage() {
 
 DATA="" REPO="" HOST="127.0.0.1" PORT="8000" LABEL="$DEFAULT_LABEL" LOG_DIR="$DEFAULT_LOG_DIR"
 BACKUP_DEST="" SYNCED="" OFFSITE="" COPY_AT="05:00" AGENTS_DIR="" LINT_PAGE="" LINT_BY="" INDEX_BY=""
+GCAL_SYNC=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --data) DATA="$2"; shift 2 ;;
@@ -43,6 +47,7 @@ while [ $# -gt 0 ]; do
     --lint-page) LINT_PAGE="$2"; shift 2 ;;
     --lint-by) LINT_BY="$2"; shift 2 ;;
     --index-by) INDEX_BY="$2"; shift 2 ;;
+    --gcal-sync) GCAL_SYNC=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h | --help) usage ;;
     *) echo "unknown option: $1" >&2; usage ;;
@@ -70,6 +75,9 @@ case "$DATA/" in
   "$REPO"/*) die "the operating data folder must live outside the checkout (ADR-016 ①): $DATA" ;;
 esac
 [ -f "$DATA/atrium.sqlite" ] || die "no database in $DATA — run 'uv run python -m atrium.cli --data $DATA init' first"
+if [ "$GCAL_SYNC" -eq 1 ]; then
+  [ -f "$DATA/config/gcal-sync.toml" ] || die "--gcal-sync needs $DATA/config/gcal-sync.toml — set the bridge up first (RUNBOOK §6.27)"
+fi
 if [ -n "$BACKUP_DEST" ]; then
   BACKUP_DEST="$(abs_path "$BACKUP_DEST")"
   case "$BACKUP_DEST/" in
@@ -158,6 +166,14 @@ if [ -n "$INDEX_BY" ]; then
   PLISTS+=("$INDEX_PLIST")
 fi
 
+if [ "$GCAL_SYNC" -eq 1 ]; then
+  GCAL_PLIST="$AGENTS_DIR/$LABEL.gcal-sync.plist"
+  render "$SCRIPT_DIR/gcal-sync.plist.template" "$GCAL_PLIST" \
+    "LABEL=$LABEL" "UV=$UV" "REPO=$REPO" "DATA=$DATA" "LOG_DIR=$LOG_DIR" "PATH=$AGENT_PATH"
+  plutil -lint "$GCAL_PLIST"
+  PLISTS+=("$GCAL_PLIST")
+fi
+
 # Every agent is tried even when one fails; the server (PLISTS[0]) is reported first.
 DOMAIN="$(gui_domain)"
 FAILED=()
@@ -187,6 +203,9 @@ if [ -n "$OFFSITE" ]; then
 fi
 if [ -n "$LINT_PAGE" ]; then
   say "weekly report: $LINT_PAGE every Monday 05:00 as $LINT_BY · log $LOG_DIR/lint.log"
+fi
+if [ "$GCAL_SYNC" -eq 1 ]; then
+  say "google calendar sync: every 60 s · log $LOG_DIR/gcal-sync.err.log · status: uv run --extra gcal python -m integrations.gcal_sync --data $DATA status"
 fi
 if [ -n "$INDEX_BY" ]; then
   say "weekly area index: every Monday 04:50 as $INDEX_BY · log $LOG_DIR/index.log"

@@ -7,6 +7,7 @@ scripts do on a real host is the VM rehearsal in RUNBOOK §4.2.
 """
 
 import base64
+import json
 import os
 import re
 import shutil
@@ -462,6 +463,8 @@ def test_the_copy_timer_runs_the_shared_copy_script_daily(tmp_path: Path) -> Non
         "--rclone /usr/bin/rclone\n"
     ) in out
     assert "Environment=HOME=/root" in out
+    for wall in ("ProtectSystem=full", "PrivateTmp=true", "NoNewPrivileges=true"):
+        assert f"\n{wall}\n" in out
     assert "OnCalendar=*-*-* 05:30:00 America/Chicago\nPersistent=true" in out
     assert "systemctl enable --now atrium-backup-copy.timer" in out
     assert not (tmp_path / "units").exists()  # a dry run writes nothing
@@ -530,9 +533,9 @@ def test_the_copy_timer_can_be_removed(tmp_path: Path) -> None:
     assert "left as they are" in done.stdout
 
 
-@NEEDS_BASH
-def test_run_as_root_the_status_file_goes_back_to_the_owner_of_backups(tmp_path: Path) -> None:
-    """The Linux timer runs copy-backups.sh as root; the app (the volume's owner) reads the file."""
+def _root_rig(tmp_path: Path) -> tuple[Path, Path, Path, dict[str, str]]:
+    """A sealing data folder and a `PATH` on which `id` says root, `setpriv` logs its call and runs
+    the command as is (the test cannot change users), and `rclone` logs and succeeds."""
     data = tmp_path / "data"
     backups = data / "backups"
     backups.mkdir(parents=True)
@@ -548,21 +551,101 @@ def test_run_as_root_the_status_file_goes_back_to_the_owner_of_backups(tmp_path:
     for name, body in {
         "id": "echo 0\n",
         "chown": 'echo "chown $*" >>"$CALLS"\n',
+        "setpriv": 'echo "setpriv $*" >>"$CALLS"\n'
+        'while [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n',
         "rclone": 'echo "rclone $1" >>"$CALLS"\n',
     }.items():
         (bin_dir / name).write_text("#!/bin/bash\n" + body, encoding="utf-8")
         (bin_dir / name).chmod(0o755)
-    done = subprocess.run(
-        ["bash", str(COPY), "--data", str(data), "--remote", "offsite:sealed"],
+    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "CALLS": str(log)}
+    return data, backups, log, env
+
+
+def _copy_as_root(data: Path, env: dict[str, str], *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["bash", str(COPY), "--data", str(data), *args],
         capture_output=True,
         text=True,
-        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "CALLS": str(log)},
+        env=env,
         check=False,
     )
+
+
+@NEEDS_BASH
+def test_run_as_root_the_status_file_is_written_as_the_owner_of_backups(tmp_path: Path) -> None:
+    """The Linux timer runs copy-backups.sh as root; the app (the volume's owner) reads the file.
+    Root never writes into backups/ itself — setpriv runs the write as the owner, no chown."""
+    data, backups, log, env = _root_rig(tmp_path)
+    done = _copy_as_root(data, env, "--remote", "offsite:sealed")
     assert done.returncode == 0, done.stderr
-    owner = f"{backups.stat().st_uid}:{backups.stat().st_gid}"
-    assert f"chown {owner} {backups}/offsite-status.json.partial" in log.read_text("utf-8")
+    owner = backups.stat()
+    calls = log.read_text("utf-8")
+    assert (
+        f"setpriv --reuid={owner.st_uid} --regid={owner.st_gid} --clear-groups -- /bin/sh" in calls
+    )
+    assert "chown" not in calls
     assert (backups / "offsite-status.json").exists()
+    assert sorted(p.name for p in backups.iterdir() if p.name.startswith("offsite")) == [
+        "offsite-status.json"
+    ]
+
+
+@NEEDS_BASH
+def test_a_root_run_follows_no_symlink_planted_in_backups(tmp_path: Path) -> None:
+    """The app can plant symlinks in backups/: at the old temporary status name and at a slot name.
+    Neither target is written, read into a copy or sent."""
+    data, backups, _, env = _root_rig(tmp_path)
+    victim = tmp_path / "host-file"
+    victim.write_text("host secret", encoding="utf-8")
+    (backups / "offsite-status.json.partial").symlink_to(victim)
+    (backups / "atrium-tue.tar.gz.age").symlink_to(victim)
+    (backups / "atrium-tue.json").symlink_to(victim)
+    dest = tmp_path / "second-copy"
+    done = _copy_as_root(data, env, "--remote", "offsite:sealed", "--dest", str(dest))
+    assert done.returncode == 0, done.stderr
+    assert victim.read_text("utf-8") == "host secret"
+    assert sorted(p.name for p in dest.iterdir()) == ["atrium-mon.json", "atrium-mon.tar.gz.age"]
+    assert "not a regular file" in done.stdout
+
+
+@NEEDS_BASH
+def test_a_root_run_without_setpriv_stops_before_touching_backups(tmp_path: Path) -> None:
+    data, backups, _, env = _root_rig(tmp_path)
+    (Path(env["PATH"].split(":")[0]) / "setpriv").unlink()
+    tools = tmp_path / "tools"  # only what the script needs before the check — no setpriv
+    tools.mkdir()
+    for tool in ("dirname", "basename", "stat", "grep", "cut", "sed", "date", "cat", "head"):
+        found = shutil.which(tool)
+        assert found is not None
+        (tools / tool).symlink_to(found)
+    env["PATH"] = f"{env['PATH'].split(':')[0]}:{tools}"
+    done = subprocess.run(
+        [shutil.which("bash") or "bash", str(COPY), "--data", str(data), "--remote", "o:s"],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=False,
+    )
+    assert done.returncode == 1
+    assert "setpriv not found" in done.stderr
+    assert not (backups / "offsite-status.json").exists()
+
+
+@NEEDS_BASH
+def test_malformed_values_in_the_previous_status_are_not_carried_over(tmp_path: Path) -> None:
+    data, backups, _, env = _root_rig(tmp_path)
+    (backups / "offsite-status.json").write_text(
+        '{\n  "kind": "rclone",\n  "remote": "offsite:sealed",\n'
+        '  "last_checked_at": "2026-01-01T00:00:00Z\\", \\"injected\\": \\"1",\n'
+        '  "confirmed_backup_at": "not a time",\n  "remote_matches": true\n}\n',
+        encoding="utf-8",
+    )
+    (Path(env["PATH"].split(":")[0]) / "rclone").write_text("#!/bin/bash\nexit 1\n", "utf-8")
+    done = _copy_as_root(data, env, "--remote", "offsite:sealed")
+    assert done.returncode == 1
+    status = json.loads((backups / "offsite-status.json").read_text("utf-8"))
+    assert status["last_checked_at"] is None and status["confirmed_backup_at"] is None
+    assert status["error_code"] == "copy_failed" and "injected" not in status
 
 
 @pytest.mark.skipif(shutil.which("shellcheck") is None, reason="shellcheck")

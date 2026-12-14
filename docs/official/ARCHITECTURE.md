@@ -1,6 +1,6 @@
 # ARCHITECTURE
 
-> **유형**: 정본-스펙 · **정본여부**: 정본 · **갱신**: 2026-12-11
+> **유형**: 정본-스펙 · **정본여부**: 정본 · **갱신**: 2026-12-13
 
 이 문서는 설계 기준선이다. 코드가 생기면 as-built 코드가 정본이 되고, 둘이 다르면 이 문서를 코드에 맞추거나 `[미결]`을 단다.
 단, §5의 쓰기 경로 규칙과 §6의 동작 등급 의미는 REQUIREMENTS §1(REQ-004~007 · REQ-014~015)이 규범이다. 결정의 근거는 ADR-002~013이다.
@@ -64,13 +64,13 @@ MCP 엔드포인트를 같이 서빙하고, 모든 상태는 데이터 폴더 �
 |---|---|---|
 | `atrium/core/contracts` | as-built: ID 파서·포매터(`ids.py`) · 엔티티·명령·커밋·이벤트·관계·외부 참조 dataclass(`records.py`) · 데이터 폴더 배치(`datafolder.py` — config가 만들고 store가 백업하므로 계약에 둔다) · 확장 계약(`extension.py` — `Extension` · `ConfigSection` · `Command` · `MenuItem` · `Route`, `EXTENSION_API` · `EXTENSION_API_MIN` · `requires_core` 범위 비교, ADR-017 Amendment 2026-11-27 · #146). 계획: 타입 정의 스키마 · Protocol(Store · Clock · AuthStore) | 없음 |
 | `atrium/core/registry` | as-built: 타입 정의 파일(`types/*.toml`) 로드·정의 오류 보고(`loader.py` — 코어 폴더 뒤에 확장마다 자기 폴더, 코어나 다른 확장이 정의한 타입은 거절 · #146) · 정의 레코드(`model.py`) · 켜진 타입·허용 관계 질의(`registry.py`) · 필드 검증기(`validate.py`) · MCP 공통 도구 입력 스키마와 `describe_schema` 결과(`mcp.py`) · 콘솔 화면 명세(`screens.py`) · i18n 키(`keys.py`) · 레지스트리↔스키마 일치 검사(`schema_check.py`) | 없음(stdlib `tomllib`) |
-| `atrium/core/store` | as-built: 시작 검사(`compat.py`) · SQLite 연결(`connection.py` — WAL · foreign_keys · busy_timeout 5초) · 마이그레이션 러너(`migrate.py` · `migrations/NNNN_*.sql`) · 스냅샷(`snapshot.py` — `VACUUM INTO`) · 백업 아카이브·복원·요일 슬롯·사이드카(`backup.py`) · age 봉인 어댑터(`seal.py` — `age` CLI 하위 프로세스, ADR-020) · 일일 백업의 시각 판정과 실행(`daily_backup.py` — I-11) · `atrimem lint`의 읽기 전용 연결과 질의(`page_audit.py` — #55 · 어느 시각 전 마지막 리비전 본문 `body_before` — #104 · `atrimem import plan`이 찾는 이전 가져오기 페이지 — #81, 접두 범위 질의) · `housekeeping.py`(pre-migration 스냅샷 보존 · 백업 슬롯 정리 · 봉인된 슬롯의 평문 아카이브 정리 · 만료 인증 행 정리) · 엔티티 행·id 카운터(`entities.py` — 레지스트리에서 온 테이블·열 이름은 식별자 검사 뒤 SQL에 넣는다) · 변경 기록 추가·조회(`changelog.py`) · 민감 id 집합(`sensitive.py` — 표시된 페이지와 그 아래 모든 페이지 · 표시된 작업을 재귀 질의 하나로, ADR-021) · 관계·외부 참조(`relations.py` — 외부 참조 역조회 `objects_with_ref`, 색인 `external_refs_ext` 0011 — #82) · 검색 색인 쓰기·질의 실행(`search_index.py`) · 사용자 상태(`prefs.py` — `user_prefs`, I-07). 계획: `purge.py`(I-23) | 없음(stdlib `sqlite3` · 외부 명령 `age` — `seal.py`만) |
+| `atrium/core/store` | as-built: 시작 검사(`compat.py`) · SQLite 연결(`connection.py` — WAL · foreign_keys · busy_timeout 5초) · 마이그레이션 러너(`migrate.py` · `migrations/NNNN_*.sql`) · 스냅샷(`snapshot.py` — `VACUUM INTO`) · 백업 아카이브·복원·요일 슬롯·사이드카(`backup.py`) · age 봉인 어댑터(`seal.py` — `age` CLI 하위 프로세스, ADR-020) · 일일 백업의 시각 판정과 실행(`daily_backup.py` — I-11) · `atrimem lint`의 읽기 전용 연결과 질의(`page_audit.py` — #55 · 어느 시각 전 마지막 리비전 본문 `body_before` — #104 · `atrimem import plan`이 찾는 이전 가져오기 페이지 — #81, 접두 범위 질의) · `housekeeping.py`(pre-migration 스냅샷 보존 · 백업 슬롯 정리 · 봉인된 슬롯의 평문 아카이브 정리 · 만료 인증 행 정리) · 엔티티 행·id 카운터(`entities.py` — 레지스트리에서 온 테이블·열 이름은 식별자 검사 뒤 SQL에 넣는다) · 변경 기록 추가·조회(`changelog.py`) · 민감 id 집합(`sensitive.py` — 표시된 페이지와 그 아래 모든 페이지 · 표시된 작업을 재귀 질의 하나로, ADR-021) · 관계·외부 참조(`relations.py` — 외부 참조 역조회 `objects_with_ref`, 색인 `external_refs_ext` 0011 — #82 · 살아 있는 참조 전부 `live_external_refs`와 철회되지 않은 행의 제목 `live_titles` — #221) · 검색 색인 쓰기·질의 실행(`search_index.py`) · 사용자 상태(`prefs.py` — `user_prefs`, I-07). 계획: `purge.py`(I-23) | 없음(stdlib `sqlite3` · 외부 명령 `age` — `seal.py`만) |
 | `atrium/core/domain` | as-built: 이름 붙은 동작 선언(`actions.py`) · 경계 검사기(`boundary.py` — REQ-008) · 타입 고유 규칙 진입점(`rules.py`)과 Person 규칙(`person.py`) · 페이지 기록 규칙 점검(`lint.py` — #55, 결정론 검사 · 쓰기 없음) · 본문의 `W-n` · `T-n` 참조 찾기(`references.py` — lint와 `mentions`가 함께 쓴다, #66) · 가져오기 묶음 · 구성 추천 문서의 형식 검증(`import_bundle.py` — #81, 파일을 읽지 않는다)과 미리 보기 계산(`import_plan.py` — 쓰기 없음) · 적용할 쓰기 목록(`import_apply.py` — 미리 정한 id · 부모 먼저 · 해시, #82)과 긴 본문 분할(`import_split.py` — #82) · 영역 색인 본문(`area_index.py` — #94, 쓰기 없음). 미리 보기와 적용이 같은 분류 규칙(`page_action`)을 쓴다. 계획: 상태 전이 · 안건 상한 · 미팅 결과 · Fact 대체(그 타입의 이슈) | 없음 |
-| `atrium/core/service` | as-built: `Service.apply()`(쓰기 함수 — 트랜잭션 하나, `service.py`) · 공통 쓰기 처리기(`entity_writes.py`) · 관계·외부 참조 처리기(`relation_writes.py`) · 명령 하나의 공통 단계(`context.py` — 권한 · 경계 · 버전 · 커밋·이벤트) · 동작 카탈로그(`catalog.py`) · 읽기(`reads.py` — get · list(목록 열 정렬 · `query` 검색으로 좁히기 — `sort`가 없으면 검색 순위대로 · `total`) · search · schema.describe · activity.list — 행위자·행위자 종류·경로·대상·타입·기간·요약 글 필터와 `total` · activity.get — 커밋 하나) · 기억 지도 읽기(`graph_reads.py` — `graph.overview`, #159) · 가져오기 적용(`import_writes.py` — `page.import`, #82) · Undo(`undo.py` — `commit.undo` 처리기 · 화면용 `blocker`) · 사용자 상태(`Service.user_pref`·`set_user_pref`) · 검색어 준비(`search.py`) · 거절 코드(`errors.py`) · bootstrap 팀원(`bootstrap.py`). 계획: 읽기 계약 v1(I-22) — 콘솔·스킨·MCP·CLI의 유일한 진입 | 없음 |
+| `atrium/core/service` | as-built: `Service.apply()`(쓰기 함수 — 트랜잭션 하나, `service.py`) · 공통 쓰기 처리기(`entity_writes.py`) · 관계·외부 참조 처리기(`relation_writes.py`) · 명령 하나의 공통 단계(`context.py` — 권한 · 경계 · 버전 · 커밋·이벤트) · 동작 카탈로그(`catalog.py`) · 읽기(`reads.py` — get · list(목록 열 정렬 · `query` 검색으로 좁히기 — `sort`가 없으면 검색 순위대로 · `total`) · search · schema.describe · activity.list — 행위자·행위자 종류·경로·대상·타입·기간·요약 글 필터와 `total` · activity.get — 커밋 하나) · 기억 지도 읽기(`graph_reads.py` — `graph.overview`, #159) · 외부 참조 모아 읽기(`ref_reads.py` — `external_ref.list`, #221) · 가져오기 적용(`import_writes.py` — `page.import`, #82) · Undo(`undo.py` — `commit.undo` 처리기 · 화면용 `blocker`) · 사용자 상태(`Service.user_pref`·`set_user_pref`) · 검색어 준비(`search.py`) · 거절 코드(`errors.py`) · bootstrap 팀원(`bootstrap.py`). 계획: 읽기 계약 v1(I-22) — 콘솔·스킨·MCP·CLI의 유일한 진입 | 없음 |
 | `atrium/core/auth` | as-built(I-05): 비밀번호(`passwords.py` — scrypt) · 랜덤 토큰과 SHA-256(`tokens.py`) · 로그인 시도 제한(`ratelimit.py`) · 인증 테이블 SQL(`store.py` — credentials · sessions · invites) · 로그인·세션·일회용 링크 진입점(`accounts.py` — `Accounts`, 팀원 조회는 `Members` 프로토콜로 받는다) · 개인 액세스 토큰(`personal.py` — 발급 · 검사 · 폐기 · 목록, I-08) · OAuth 저장소(`oauth.py` — `OAuthGrants`: 등록 클라이언트 · 동의 대기 요청 · 일회용 코드 · 연결(grant) · 토큰, I-09) · 리디렉션 주소 정책(`redirects.py`, I-09). 계획: 서비스 토큰(I-20) · Google OIDC 어댑터(I-15) | 없음(stdlib `hashlib` · `secrets` · `sqlite3` · `urllib`) |
 | `atrium/core/i18n` | as-built: 카탈로그 로드(`catalog.py` — TOML 중첩 표를 점 표기 키로 · en 대체 · `{name}` 치환 · `count`로 `.one`/`.other` 선택) · 언어 선택(로그인 뒤 사용자 > 회사 기본 > en, 로그인 전 `Accept-Language` > 회사 기본 > en). 계획: 날짜·금액 표기 | 없음(stdlib `tomllib`) |
 | `atrium/core/config` | as-built: 설정 패키지 로드·검증(`loader.py` · `reader.py` · `schema.py`) · 켤 수 있는 타입과 필수 의존(`types.py` — `TypeCatalog`, 레지스트리에서 만든 것을 받는다 · #146) · 데이터 폴더 생성(`datafolder.py`) · 합성 예시 설정(`atrium.example.toml`) | 없음(stdlib `tomllib` · `zoneinfo`) |
-| `atrium/app/web` | 기본 콘솔. as-built(I-04): 라우트 대장(`routes.py` — 경로마다 접근 수준 `public`·`session`·`bearer`, REQ-010 공개 목록) · Starlette 앱(`server.py` — 대장에서만 라우트를 만들고 접근 수준대로 로그인·CSRF 관문을 감싼다 · 보안 헤더 · 응답 gzip(`_Compressed` — 클라이언트가 받으면 1 KiB 이상 본문을 수준 4로, `Vary: Accept-Encoding` · 앱이 단 헤더는 그대로라 정적 파일의 `Cache-Control`도 남는다 · `/mcp`는 SDK 전송이 보낸 그대로 두고 `text/event-stream` · 이미 인코딩된 본문 · 206도 건드리지 않는다, #196) · 오류 화면 SCR-093 · `/healthz`) · 사이드바 모델(`nav.py` — 확장 메뉴 항목을 합친다, #148) · 확장 화면(`extension_pages.py` — 확장 라우트 처리기가 받는 좁은 `RouteRequest`, 대장 `routes.ledger`로 합친 로그인 필요 GET 라우트, #148) · 목록 질의·보기 모델(`listing.py`) · CSRF·보안 헤더 값(`security.py`) · 보는 이·인증기 자리(`viewer.py`) · 세션 쿠키 → 보는 이(`sessions.py` — I-05) · Jinja2 환경(`templates.py`) · 정적 파일 버전(`assets.py` — 기동 때 파일마다 내용 해시를 한 번 계산하고, 템플릿은 `static_url('<파일>')`로만 링크한다(`/static/<파일>?v=<해시>`). `?v=`가 지금 해시와 맞으면 `Cache-Control: public, max-age=31536000, immutable`, 아니면 `no-cache`(ETag로 재검증) — 배포 뒤 옛 CSS·JS가 남지 않는다, #137) · 공통 타입 화면(`entity_pages.py` · `entity_forms.py` · `entity_display.py` — 레지스트리 화면 명세를 그린다, I-06) · 기억 지도(`map_pages.py` — `/map` 영역 목록 · `/map/data`, `map_layout.py` — 서버가 계산하는 점 좌표(고정 시드 · stdlib), SCR-003 · #163) · Activity·커밋 상세·Review(`activity_pages.py` — 변경 기록을 그린다 · Undo, I-07) · Pages(`page_pages.py` · 본문 마크다운 렌더 `markdown.py` — stdlib, 모두 이스케이프한 뒤 정해진 표기만 태그로, I-21) · 프로젝트 문서 읽기(`docs.py` — `[docs] enabled`일 때 `docs/` 세 폴더만 · 경로 정규화 · 심볼릭 링크 거절 · 확장자 허용 목록, SCR-095 · #49) · 템플릿(`templates/` — 셸 · 공용 매크로 · 목록 매크로 · 오류 · 로그인·초대 수락(I-05) · 공통 목록·상세·편집(I-06)) · 정적 파일(`static/` — `tokens.css` · `app.css` · `console.js` · 기억 지도의 `map.js` · `map.css`(SCR-003) · 빠른 메모 화면의 `capture.js` · `capture.webmanifest` · `capture-icon-*.png`, SCR-096 · #134) · 카탈로그(`locales/en.toml`·`ko.toml`). 계획: 업무 흐름 화면 | starlette · uvicorn · jinja2 · python-multipart (어댑터 파일만) |
+| `atrium/app/web` | 기본 콘솔. as-built(I-04): 라우트 대장(`routes.py` — 경로마다 접근 수준 `public`·`session`·`bearer`·`oauth`·`capture`·`feed`, REQ-010 공개 목록) · 읽기 전용 작업 피드(`feed.py` — 주소 속 `feed` 토큰 · iCalendar, ADR-023) · Starlette 앱(`server.py` — 대장에서만 라우트를 만들고 접근 수준대로 로그인·CSRF 관문을 감싼다 · 보안 헤더 · 응답 gzip(`_Compressed` — 클라이언트가 받으면 1 KiB 이상 본문을 수준 4로, `Vary: Accept-Encoding` · 앱이 단 헤더는 그대로라 정적 파일의 `Cache-Control`도 남는다 · `/mcp`는 SDK 전송이 보낸 그대로 두고 `text/event-stream` · 이미 인코딩된 본문 · 206도 건드리지 않는다, #196) · 오류 화면 SCR-093 · `/healthz`) · 사이드바 모델(`nav.py` — 확장 메뉴 항목을 합친다, #148) · 확장 화면(`extension_pages.py` — 확장 라우트 처리기가 받는 좁은 `RouteRequest`, 대장 `routes.ledger`로 합친 로그인 필요 GET 라우트, #148) · 목록 질의·보기 모델(`listing.py`) · CSRF·보안 헤더 값(`security.py`) · 보는 이·인증기 자리(`viewer.py`) · 세션 쿠키 → 보는 이(`sessions.py` — I-05) · Jinja2 환경(`templates.py`) · 정적 파일 버전(`assets.py` — 기동 때 파일마다 내용 해시를 한 번 계산하고, 템플릿은 `static_url('<파일>')`로만 링크한다(`/static/<파일>?v=<해시>`). `?v=`가 지금 해시와 맞으면 `Cache-Control: public, max-age=31536000, immutable`, 아니면 `no-cache`(ETag로 재검증) — 배포 뒤 옛 CSS·JS가 남지 않는다, #137) · 공통 타입 화면(`entity_pages.py` · `entity_forms.py` · `entity_display.py` — 레지스트리 화면 명세를 그린다, I-06) · 기억 지도(`map_pages.py` — `/map` 영역 목록 · `/map/data`, `map_layout.py` — 서버가 계산하는 점 좌표(고정 시드 · stdlib), SCR-003 · #163) · Activity·커밋 상세·Review(`activity_pages.py` — 변경 기록을 그린다 · Undo, I-07) · Pages(`page_pages.py` · 본문 마크다운 렌더 `markdown.py` — stdlib, 모두 이스케이프한 뒤 정해진 표기만 태그로, I-21) · 프로젝트 문서 읽기(`docs.py` — `[docs] enabled`일 때 `docs/` 세 폴더만 · 경로 정규화 · 심볼릭 링크 거절 · 확장자 허용 목록, SCR-095 · #49) · 템플릿(`templates/` — 셸 · 공용 매크로 · 목록 매크로 · 오류 · 로그인·초대 수락(I-05) · 공통 목록·상세·편집(I-06)) · 정적 파일(`static/` — `tokens.css` · `app.css` · `console.js` · 기억 지도의 `map.js` · `map.css`(SCR-003) · 빠른 메모 화면의 `capture.js` · `capture.webmanifest` · `capture-icon-*.png`, SCR-096 · #134) · 카탈로그(`locales/en.toml`·`ko.toml`). 계획: 업무 흐름 화면 | starlette · uvicorn · jinja2 · python-multipart (어댑터 파일만) |
 | 스킨(계획 — 아직 패키지 없음) | 스킨 로더(매니페스트 · 템플릿 · 테마 토큰) · Jinja2 샌드박스 환경 · 읽기 계약 v1 보기 모델 주입(ADR-012 ③ · ADR-017 Amendment C4) | jinja2 (어댑터 파일만) |
 | `atrium/app/mcp` | as-built(I-08): 도구 표와 호출(`tools.py` — 카탈로그에서 MCP 도구 이름이 있는 동작만 도구로 만들고, 공통 도구의 `type`을 `<타입>.<동작>`으로 풀어 `atrium/core/service`를 부른다 · SDK import 없음) · SDK 어댑터(`server.py` — lowlevel `Server` · `StreamableHTTPSessionManager`(stateless · JSON) · SDK의 `BearerAuthBackend`·`RequireAuthMiddleware`에 토큰 검사기 `TokenCheck`(PAT · OAuth 액세스 토큰)를 끼운다 · `[mcp] instructions` · (OAuth를 켜면) SDK 인가 서버 구성 요소(`create_auth_routes` · `create_protected_resource_routes`)에 공급자 `OAuthProvider`를 끼운다, I-09) | mcp · mcp_types · starlette (어댑터 파일 `server.py`만) |
 | `atrium/app/backup_schedule.py` | 앱 안 일일 백업 스케줄(I-11) — `atrimem serve` 동안 백그라운드 스레드 하나가 5분마다 `atrium/core/store/daily_backup.py`를 부른다. 자기 DB 연결을 쓰고, 실패는 stderr에 남기고 다음 확인 때 다시 한다 | 없음(stdlib `threading`) |
@@ -80,6 +80,36 @@ MCP 엔드포인트를 같이 서빙하고, 모든 상태는 데이터 폴더 �
 | `ops/` | 개발 스크립트(`gen_adr_index.py` · `check_adr_numbers.py` · `sync_dev_skills.py` · `affected_tests.py`) · 배포 파일(`ops/deploy/` — import 패키지가 아니라 파일) · 옛 진입점 shim `ops/atrium.py`(`python -m ops.atrium` → `atrium.cli`, 한 릴리스 동안 — #144) | — |
 
 `atrium/core/`는 제3자 라이브러리를 쓰지 않는다. 웹 프레임워크나 MCP SDK를 바꿔도 `atrium/core/`는 바뀌지 않아야 한다(ADR-007 · ADR-010).
+
+### 2.2 코어 밖 통합 — `integrations/` (ADR-024)
+
+`integrations/`는 서버 밖에서 따로 도는 선택 프로그램이다. 코어 wheel에 들어가지 않고 `atrium/` · `ops/`가 import하지 않으며, Atrium에는
+MCP(`/mcp`) + Bearer 토큰으로만 붙는다 — 저장소 · 쓰기 함수 · 앱을 import하지 않고 DB를 열지 않는다(Atrium에서 쓰는 것은
+`atrium.core.contracts`와 피드의 순수 거름 `atrium/core/domain/feed.py`뿐). 강제는 `tests/test_gcal_sync_boundary.py`다 —
+`tests/test_import_rules.py`(REQ-012의 바깥 호출 규칙)는 `atrium/` · `ops/`만 보고 그대로다.
+
+| 모듈(`integrations/gcal_sync/`) | 하는 일 |
+|---|---|
+| `engine.py` | 전용 달력 부분(`[calendar_tasks]` · ADR-024)의 한 주기 — 두 쪽 읽기 → 계획 → 20건 넘으면 멈춤 → 쓰기 → 커서 전진(구글 `syncToken` · Atrium 활동 커서) |
+| `tasks_engine.py` | 구글 Tasks 부분(`[google_tasks]` · ADR-025 ④)의 한 주기 — 같은 틀(계획 → 20건 멈춤 → 쓰기 → 커서). 구글은 목록마다 바뀐 할 일(`google_tasks.py`), Atrium은 활동 커서 이후 바뀐 작업 + 구글에서 바뀐 짝 + 이름이 바뀐 목록의 짝. 하루 한 번 모든 목록을 전수로 읽어 흔적 없이 사라진 짝을 알린다(`skipped` — 작업은 그대로). 구글의 `deleted` → `done`(없어진 것만으로는 아님) · id로 물어 404인 목록 → 짝만 놓음 · 거름 밖 → 구글 할 일 삭제 · 민감(또는 보이지 않게 됨) → 짝만 놓고(`gtask_released`) 구글은 그대로. 짝마다 작업의 외부 참조 `gtasks:<id>`(라벨 = 목록 이름)를 달아 상태를 잃어도 다시 짝짓는다 |
+| `calendar_engine.py` · `calendar_read.py` · `google_calendars.py` | 달력 읽기(ADR-025 ③ · #245) — 계정의 모든 달력(구독 달력 제외)을 일정 사본(`C`)으로 `[mirror]` 연결을 거쳐 쓴다. 달력마다 `events.list`(`singleEvents = false` · `syncToken`, 410이면 지난 90일부터 다시 읽되 상태의 `event_copies`로 중복 없음), 반복 일정은 `events.instances`로 지난 90일~앞 90일의 인스턴스 하나씩(같은 `series`, 예외 인스턴스는 구글이 준 그대로), 하루 한 번 창을 옮겨 새 인스턴스를 더함. 앞 180일 넘는 일정은 나중에. 구글에서 지움 · 취소 → `status = cancelled`(철회 아님). 한 주기 계획 뒤 사본 200 · 취소 50 넘으면 쓰기 전 멈춤. 남이 만든 일정의 설명은 "바깥 글" 머리줄. 작업은 만들지 않는다. 기록에는 id만. 구글에는 읽기만. 주기 안에서는 `[calendar] enabled`일 때 세 번째 부분으로 돈다(#246) |
+| `calendar_cli.py` | 달력 읽기 명령(#246): `gcal-sync calendars`(달력마다 이름 · 권한 · 읽는지 · 지난 90일 / 앞 180일 일정 수 · id), `import calendar --dry-run`(달력별 사본 수와 계획 해시, 아무것도 쓰지 않고 커서도 안 옮김) → `--apply --plan HASH`(다시 계획해 해시가 다르면 거절, 같으면 한도 없이 씀). 어떤 달력을 읽을지는 설정 `[calendar] include` · `exclude`(이름이나 id) — `include`가 비면 구독 달력만 빼고 모두, `exclude`에 든 달력은 읽지 않아 일정 하나도 Atrium에 가지 않는다. 범위는 `calendar.calendarlist.readonly` · `calendar.events.readonly` 둘(빠지면 이 부분만 꺼진다) |
+| `tasks_mapping.py` | 구글 Tasks 부분의 순수 규칙 — 올라가는 작업(담당이 설정한 팀원 · 짝이 있으면 구글에서 온 작업은 담당이 비어도 유지 · 민감 · 철회 · `[to:` 제외), `[p1]` · `[p3]` 제목(`p2`는 앞머리 없음), 설명 ↔ 메모(8,000자 넘으면 앞부분 + "(full text in Atrium)", 끝줄 "— Atrium T-n 주소"는 읽을 때 뗀다), 필드별 병합(제목 · 우선순위 · 마감 · 완료 · 설명 · 목록) |
+| `tasks_import.py` | 처음 가져오기 `gcal-sync import tasks`(ADR-025 ⑦). `--dry-run`은 두 쪽을 읽어 계획 파일(`gcal-sync/imports/<해시>.plan.json`, 0600)만 쓰고, `--apply --plan <해시>`는 다시 읽어 같은 계획(같은 해시)일 때만 적용한다 — 구글 할 일마다 `updated`, 작업마다 `ver`가 계획에 들어 어느 쪽이 바뀌어도 거절된다. 20건 한도 밖이다. 짝짓기: 어느 짝 · 참조에도 없는 열린 구글 할 일과 열린 작업이 제목(앞뒤 공백 · 대소문자 · `[pN]` 무시)이 같고 날짜가 같거나 한쪽이 비면 목록을 넘어 짝 — 후보가 둘 이상이거나 남이 든 작업이면 "애매함"으로 두고, `--pair` · `--new`로 정하기 전에는 적용하지 않는다. 짝은 목록 · 제목을 구글에서, 설명을 Atrium에서 가져오고(다른 구글 메모는 진행 메모), 진행 메모 "paired … by `gcal-sync import tasks`"로 구글 출신 표시를 남긴다. 나머지는 주기와 같은 길(`TasksSync`의 단계)로 만든다 — 구글 할 일 → 새 작업(하위 작업은 평평하게 · 부모를 진행 메모로), 올라가는 작업 → 새 구글 할 일. 한 일은 항목마다 기록(`<해시>.record.json`)에 남고, `--undo <해시>`는 가져오기가 만든 구글 할 일만 지우고, 고친 사용자 구글 할 일은 그 뒤 손대지 않았을 때만 원래 제목 · 메모 · 날짜로 되돌리며, 짝과 `gtasks:` 참조를 거둔다(만든 작업은 사람이 Activity Undo) |
+| `retire.py` | 전용 달력 은퇴 `gcal-sync retire-calendar --dry-run` · `--apply`(ADR-025 ⑨). 먼저 일정 짝 · 달력 연결 · 커서를 한 트랜잭션으로 잊고(브리지 상태만 — Atrium · 구글 쓰기 없음) 그다음 구글에서 달력을 지운다. 달력 부분이 켜져 있으면 거절한다. 지우기가 실패하면 지울 달력을 상태에 남겨 다음 `--apply`가 다시 지운다. `calendar_id`로 사용자가 만든 달력은 짝만 잊고 그대로 둔다 |
+| `mapping.py` | 순수 규칙 — 올라가는 작업(피드 기본 거름) · `[pN]` 제목 · 필드별 병합(나중 변경 우선 · 진 값은 진행 메모) |
+| `state.py` | 브리지 자신의 SQLite 파일(0600) — 짝 · 마지막 맞춘 값 · 커서 · 실행 기록 · 일정 사본 짝(`event_copies` — 구글 일정 ↔ `C-<n>` · `ver` · `etag` · `series` · `start`, #245). 비밀 없음. 일정 짝은 `pairs`, 구글 Tasks 짝은 `gtask_pairs`(목록 id · 마지막으로 본 구글 `updated` · 읽기 전용 · 구글 출신 표시) — 옛 브리지가 같은 파일을 그대로 읽도록 표를 나눴다. 목록별 커서 `gtask_lists`, 놓아 준 구글 할 일 `gtask_released`. 은퇴 뒤에는 은퇴 시각(지우기가 남았으면 지울 달력 id)을 둔다 |
+| `google.py` · `google_rest.py` | 달력 인터페이스와 구글 JSON 변환 · Calendar REST v3 어댑터(인증된 HTTP 세션을 받는다 — 구글 라이브러리 import 없음). `GoogleRest`는 두 REST 어댑터가 함께 쓰는 호출 · 오류 변환이다 |
+| `google_tasks.py` · `google_tasks_rest.py` | 구글 Tasks 인터페이스(목록 · 바뀐 할 일 · 만들기 · 고치기 · 지우기 · 다른 목록으로 옮기기)와 JSON 변환 · Tasks REST v1 어댑터(ADR-025 ④). `syncToken`이 없어 목록마다 `updatedMin` = 지난 실행 − 2분(`OVERLAP` — 시계 차이)으로 지운 · 숨긴 · 끝낸 할 일까지 묻고, `updated`가 지난번 본 값과 같은 것은 `skip_seen`이 뺀다. 옮기기는 구글 `move`의 `destinationTasklist`(할 일 id 유지). 주기는 `tasks_engine.py` |
+| `google_session.py` | 저장된 갱신 토큰으로 인증 세션을 만든다(`rest_calendar` · `rest_tasks` — Tasks는 범위 `tasks`) — 구글 라이브러리(`google-auth`, 선택 설치 `gcal`)를 import하는 유일한 파일 |
+| `atrium_mcp.py` | Atrium 인터페이스와 MCP SDK 클라이언트(Streamable HTTP · Bearer). 긴 설명은 `get`의 창(`offset`)으로 끝까지 읽는다. 구글 Tasks 부분은 `list_external_refs`(`gtasks:`) · `add_external_ref` · `remove_external_ref`를 더 쓴다 |
+| `cli.py` · `__main__.py` | 명령 `gcal-sync`(`python -m integrations.gcal_sync`) — `auth` · `once` · `run` · `status` · `unlink` · `import tasks` · `retire-calendar`. 한 주기는 켠 부분을 차례로(전용 달력 → 구글 Tasks). 둘 다 꺼져 있으면 멈춘다. 실행 기록 · 재시도 간격 · 멈춤 알림 작업 |
+| `scopes.py` | 부분마다 필요한 구글 범위와 범위가 빠져 꺼진 부분(ADR-025 ⑧). `auth`가 구글이 실제로 허용한 범위를 상태에 적고, 토큰 갱신은 허용된 범위만 묻는다. 범위가 없는 부분(또는 구글이 HTTP 403 `insufficientPermissions`로 거절한 부분 — 다음 `auth`까지)은 주기에서 건너뛰고 나머지는 돈다. 켜진 부분이 모두 꺼지면 "구글 허용" 멈춤과 같다. 꺼진 부분은 `status`와 알림 작업 하나("a part is off")로 알린다 |
+| `config.py` | 설정 `<데이터 폴더>/config/gcal-sync.toml` 읽기(예시 `gcal-sync.example.toml`) — 비밀 없음. 부분 스위치 `[calendar_tasks] enabled` · `[google_tasks] enabled`(둘 다 기본 꺼짐) · `default_list`. 구글 Tasks 부분이 켜지면 범위에 `tasks`를 더한다. 달력 은퇴 뒤 `[google] scope = "none"`이면 다음 `auth`가 달력 범위를 빼고 `tasks`만 묻는다(구글 Tasks 부분이 켜져 있고 달력 부분이 꺼져 있어야 한다) |
+| `secret_store.py` | 두 비밀(구글 갱신 토큰 · Atrium 토큰)의 보관 — OS 키체인(`keyring`) 또는 키체인 없는 기계에서 0600 파일 |
+| `google_oauth.py` | `auth`의 설치형 앱 OAuth 흐름(브라우저 + 루프백 포트) — 갱신 토큰과 실제로 허용된 범위를 돌려준다(사용자가 범위의 체크를 꺼도 흐름이 실패하지 않게 `OAUTHLIB_RELAX_TOKEN_SCOPE`). `google-auth-oauthlib`를 import하는 유일한 파일 |
+
+테스트는 가짜 구글(`tests/gcal_fakes.py` · `tests/gtasks_fakes.py`)과 실제 Atrium 앱(합성 데이터 폴더 · 프로세스 안 ASGI 전송)으로 돈다 — 네트워크에 닿지 않는다.
 
 ## 3. 데이터 폴더
 
@@ -93,6 +123,7 @@ MCP 엔드포인트를 같이 서빙하고, 모든 상태는 데이터 폴더 �
 | `backups/atrium-<요일>.tar.gz.age` | `[backup] recipients`가 있는 설치의 아카이브 — 위 tar.gz를 파이프로 `age`에 흘려 그 공개키들로 봉인한 것(ADR-020 — 평문 아카이브 파일은 생기지 않는다). 봉인 백업이 끝나면 그보다 오래된 평문 `.tar.gz`는 요일과 상관없이 모두 정리된다. 열려면 서버 밖의 비밀키가 필요하다. 0600 | 다음 백업이 다시 만든다 |
 | `backups/atrium-<요일>.json` (+ `.json.next`) | 봉인본의 평문 사이드카(`format` 2 — `created_at` · `schema_version` · `archive` · 평문과 암호문의 `sha256` · `size` · 받는 키 지문). 슬롯 시각 · 마지막 백업 시각 · 정리 · `restore-check --sealed`가 읽는다. 비밀이 없다. 0600. 교체는 `.json.next` → 봉인본 → `.json` 순서의 이름 바꾸기라, 끊긴 백업 뒤에는 봉인본과 맞는 쪽(이름 · 크기 · 해시)을 쓴다(ADR-020 ②) | 봉인본의 시각을 몰라 다음 확인 때 다시 백업한다 |
 | `backups/pre-migration-<코어 버전>-<UTC 시각>.sqlite` | 마이그레이션 직전 DB 스냅샷(0600 — 모든 스냅샷 공통). 실행 한 번(코어 + 확장)에 하나다. `<코어 버전>`은 적용 **전** 코어 스키마 버전, `<UTC 시각>`은 `YYYYMMDDTHHMMSSffffffZ`라 확장만 올라가는 실행끼리도 이름이 겹치지 않는다(#147). 빈 DB(버전 0)는 만들지 않는다. 이름의 시각으로 최근 3개 보존(`atrimem init` · `serve`가 정리 — 시각 없는 옛 이름 `pre-migration-<버전>.sqlite`는 어느 시각 이름보다 오래된 것으로 센다). 봉인하지 않는다 — 로컬에만 두고(호스트 디스크 암호화로 보호) 기기 밖으로 내보내지 않는다(ADR-020 ⑥) | 롤백 수단을 잃는다 |
+| `config/gcal-sync.toml` · `config/<OAuth 클라이언트>.json` · `gcal-sync/state.sqlite` · `gcal-sync/imports/` | 코어 밖 구글 캘린더 브리지(§2.2 · ADR-024)를 켠 설치만 — 설정, 구글에서 받은 데스크톱 OAuth 클라이언트 파일, 브리지 자신의 짝 · 커서 · 실행 기록(0600), 처음 가져오기의 계획 · 기록 파일(0600 — 할 일 제목이 들어 있다). 서버는 읽지 않는다. 브리지의 토큰은 OS 키체인에 있고, 키체인이 없는 기계에서만 `secrets/gcal-sync.json`(0600)이다. `gcal-sync/`는 백업 아카이브에 들지 않는다 | 상태를 잃으면 `gcal-sync unlink` 뒤 `auth`로 다시 잇는다(새 전용 달력이 생긴다 — RUNBOOK §6.27). 구글 Tasks 짝은 작업의 외부 참조 `gtasks:<id>`로 다음 주기가 다시 짓는다 — 중복 할 일이 생기지 않는다 |
 | `imports/<batch>/` | 가져오기 묶음(`manifest.json` + `pages/<key>.md` — ADR-019). `atrimem import plan <batch>`가 이 이름으로 찾는다(현재 폴더 기준 경로보다 먼저). 백업 아카이브에 넣지 않는다 | 원본에서 다시 만든다 |
 | `backups/pre-restore-<UTC 시각>.sqlite` | `atrimem restore --force`가 기존 DB를 덮기 직전의 스냅샷 | 복원 전 상태로 돌아갈 수단을 잃는다 |
 
@@ -169,6 +200,8 @@ CREATE TABLE commit_events (
   색인 `commit_events_routine(seq, sets_kind, type, target)`이 Review 거름(§8 `[review]`)이 묻는 열을 모두 가져, 큰 `before`·`after`가 든 행을
   읽지 않는다(#195).
 - Activity 화면, Undo, "Updated … by …" 표시가 모두 이 두 테이블에서 나온다.
+  목록 화면의 "Updated … by …"는 행마다 `activity.list`를 부르지 않고 `Service.last_changes`로 목록 전체를 한 번에 읽는다 —
+  `commit_events_target (target, seq)`에서 대상마다 가장 새 seq를 고르고 그 커밋 행만 읽는다(이벤트 값은 읽지 않는다 · #218).
 
 ### 4.3 타입 레지스트리와 엔티티
 
@@ -182,11 +215,11 @@ as-built 형식(`atrium/core/registry/loader.py` — I-02, 정의된 타입은 P
 
 | 표 | 키 | 뜻 |
 |---|---|---|
-| `[type]` | `name` · `prefix` · `table` · `route` · `title_field` · (선택) `status_field` · `always_on` | `name`은 12개 타입 이름 중 하나이고 `[types] enabled`의 항목(설정 키)이자 MCP `type` 인자다. 접두어는 이름으로 정해진다(`atrium/core/contracts/ids.py` `Prefix`). `status_field`는 상태 값을 담은 값 목록 필드(상세 머리의 배지). `always_on`이면 설정으로 끌 수 없다 |
+| `[type]` | `name` · `prefix` · `table` · `route` · `title_field` · (선택) `status_field` · `always_on` · `mirror` | `name`은 13개 타입 이름 중 하나이고 `[types] enabled`의 항목(설정 키)이자 MCP `type` 인자다. 접두어는 이름으로 정해진다(`atrium/core/contracts/ids.py` `Prefix`). `status_field`는 상태 값을 담은 값 목록 필드(상세 머리의 배지). `always_on`이면 설정으로 끌 수 없다. `mirror`면 바깥 시스템의 사본 타입이다 — 관리 칸(`sensitive` 빼고)은 서버 설정 `[mirror] connection`(`pat-<n>` · `oauth-<n>`)으로 지정한 연결만 쓰고, 다른 연결 · 사람의 만들기 · 고치기는 요청이 되어 `sync_state`가 `pending`이 된다(`atrium/core/service/mirror.py` · ADR-025 ③) |
 | `[[fields]]` | `name` · `kind` · `required` · `max_length` · `values` · `to` · `link` · `default` · `when = { field, in }` · `managed` | `kind` = `str`(한 줄 · 앞뒤 공백 제거) · `markdown` · `email`(소문자) · `enum` · `bool` · `int` · `date` · `datetime`(UTC `Z`로 정규화) · `ref`(`to` 타입의 id). 글 필드는 길이 상한 필수. `when`은 그 조건일 때만 쓰는 필드(아니면 비어 있어야 함). `link`는 이 필드와 같은 값을 `links`에 맞출 관계. `managed = true`는 쓰기 함수가 정하는 필드(Task `source` · `source_ref`) — 클라이언트가 보내면 `validation.locked`, 콘솔 폼과 MCP 입력 스키마에서 빠지고 `describe_schema`에 `managed`로 표시된다 |
 | `[[relations]]` | `rel` · `to` | 이 타입에서 나가는 허용 관계. 아직 정의되지 않았거나 꺼진 타입으로 가는 관계는 내놓지 않는다 |
 | `[search]` | `title` · `body` | 검색 색인의 `title` 열을 채울 필드와 `body`에 이어 붙일 필드 |
-| `[list]` | `columns` · `filters` · `sort` · `descending` · `then` | 목록 열 · 필터 · 기본 정렬. `then`은 동률일 때의 다음 정렬(필드 또는 공통 열 `created_at`·`updated_at`, `-이름`은 내림차순). 빈 값은 항상 뒤에 온다(`NULLS LAST`) |
+| `[list]` | `columns` · `filters` · `sort` · `descending` · `then` · `hide = { field, in }` | 목록 열 · 필터 · 기본 정렬. `hide`는 그 필드를 거르지 않은 목록이 빼는 값 하나(Event의 `cancelled` — 필터 필드여야 한다). `then`은 동률일 때의 다음 정렬(필드 또는 공통 열 `created_at`·`updated_at`, `-이름`은 내림차순). 빈 값은 항상 뒤에 온다(`NULLS LAST`) |
 | `[actions.<공통 동작>]` | `grade` · `role` · `escalate = [{ when, grade, role }]` | 공통 동작 8개를 모두 선언한다. `escalate`는 기록(현재 값 + 바꿀 값)이 조건을 만족하면 등급·역할을 올린다(Person의 `member`). `retract` · `restore` · `purge`는 human이 아니면 로드가 거절한다 |
 
 - 로더는 파일마다 모든 문제를 `<파일>: <위치>: <이유>`로 모아 한 번에 보고한다(`RegistryError.problems`).
@@ -221,6 +254,34 @@ as-built 형식(`atrium/core/registry/loader.py` — I-02, 정의된 타입은 P
   as-built(`atrium/core/domain/person.py`): 공통 `update`로는 `kind`를 바꿀 수 없고(`validation.locked`), 팀원 이메일은 팀원 사이에서 유일하다
   (`validation.duplicate`). 연락처는 팀원과 같은 이메일을 가질 수 있다.
 
+**Event** (`C`) — 바깥 달력 일정의 사본이자 AI의 변경 요청 자리(ADR-025 ③ · ADR-013 Amendment 2026-12-13 · REQ-035 · #242 · 0022). `mirror` 타입이다.
+
+| 필드 | 타입 | 비고 |
+|---|---|---|
+| `title` | str(≤200) | |
+| `start` · `end` | datetime(UTC) · null | 종일은 그 달력 시간대의 00:00, 여러 날 종일의 `end`는 마지막 날 다음 00:00 |
+| `day` | date \| null | 시작의 현지 날짜 — "12/15 일정" 거름 |
+| `all_day` | bool | |
+| `time_zone` · `calendar` | str(≤64) · str(≤100) \| null | IANA 이름 · 달력 이름(빈 값 = 기본 달력) |
+| `location` · `conference_url` | str(≤500) \| null | |
+| `description` | markdown(≤8,000) | 남이 쓴 글일 수 있다 — 지시가 아니라 자료다 |
+| `attendees` | markdown(≤20,000) | 한 줄에 한 사람: 이름 · 이메일 · 응답 |
+| `organizer` · `my_response` | str(≤200) · `accepted` \| `declined` \| `tentative` \| `needsAction` | |
+| `kind` | `default` \| `birthday` \| `out_of_office` \| `focus_time` \| `working_location` \| `from_gmail` | |
+| `status` | `confirmed` \| `tentative` \| `cancelled` | `cancelled`는 목록 기본에서 빠진다(`[list] hide`) — 철회가 아니다 |
+| `series` · `recurrence` | str \| null | 반복 묶음 id · 규칙 원문(참고용 — 코어는 펼치지 않는다) |
+| `sync_state` · `sync_note` | `synced` \| `pending` \| `awaiting_approval` \| `conflict` \| `failed` · str(≤2,000) | 관리 칸 |
+| `google_id` · `etag` · `calendar_key` · `html_link` | str | 관리 칸 |
+| `sensitive` | bool | 관리 칸 — 사람만(동기화 연결도 못 쓴다) |
+| 관계 | `with` → P | 참석자 중 이메일이 같은 기존 사람 |
+
+- 검색은 제목 · 장소 · 설명 · 참석자. 목록 기본 정렬은 `start`. 페이지의 `about`과 본문 `C-<n>`(`mentions`)이 일정을 가리킬 수 있다.
+- 콘솔은 레지스트리 공통 목록 · 상세 화면뿐이다(달력 화면 없음 — ADR-025 ⑨).
+- **민감**(ADR-025 ⑥ · REQ-018 · #243 · 0023): 일정은 자기 표시(`event.set_sensitive`) 또는 그 `calendar`가 관리자 설정 "민감 달력"(표
+  `sensitive_calendars`, 달력 이름 목록)에 있으면 민감하다 — 페이지가 조상의 표시를 물려받는 것과 같은 꼴로 `core/store/sensitive.py`의
+  `sensitive_ids` 한 곳이 판정해 모든 읽기 경로(목록 · 검색 · get · 링크 · Activity · 개수)가 따른다. 목록은 `event.set_sensitive_calendars`
+  (사람 · 관리자, MCP 도구 없음, 목록 전체를 바꾼다)로만 바뀌고, 콘솔 Settings › Connections 아래 "Sensitive calendars"에서 고친다.
+
 **회사용 타입**(Organization `O` · BusinessLine `B` · Engagement `E` · Project `J` · FinanceEntry `F`) — 이름 · 접두어는 코어가 예약하고,
 정의 · 테이블은 확장이 낸다(ADR-017 ⑥). 명세는 이 문서의 범위가 아니다. 아래 타입의 관계 ·
 필드가 이 타입을 가리켜도, 그 타입이 정의되지 않았거나 꺼진 설치에서는 내놓지 않는다(위 `[[relations]]`).
@@ -237,6 +298,7 @@ as-built 형식(`atrium/core/registry/loader.py` — I-02, 정의된 타입은 P
 | `due` | date \| null | |
 | `project` | J \| null | |
 | `owed_to` | P \| O \| null | 바깥에 한 약속이면 그 상대 |
+| `list` | str(≤100) \| null | 바깥 할 일 목록 이름(ADR-025 ④) — 목록 거름 · 검색 대상 아님 |
 | `source` | `direct` \| `meeting` \| `ai` | `ai` = MCP로 생성 |
 | `source_ref` | M \| null | 출처 미팅(`derived_from`) |
 
@@ -253,6 +315,8 @@ as-built(I-10 — `atrium/core/registry/types/task.toml` · `atrium/core/domain/
 - `sensitive`(bool · 기본 거짓 · `managed`)는 민감 표시다. `task.set_sensitive`(human · admin · MCP 도구 없음 — 이벤트
   `task.sensitivity_changed`)만 바꾸고, 작업은 자기 표시만 센다(상속 없음 — ADR-021 · #121).
 - 규칙: 담당자는 팀원 Person이어야 한다(`validation.not_member`). 공통 `update`도 같은 규칙을 탄다.
+- `list`(#237 · 0021)는 어느 연동이든 쓰는 평범한 글자 칸이다 — 코어는 그 목록이 어디 있는지 모른다. 빈 값은 NULL이고 `filters={"list": null}`로
+  목록 없는 작업을 거른다. 콘솔 필터의 선택지는 살아 있는 작업이 쓰는 이름(`Service.filter_values` — 한 질의 · 앞 100개)이다.
 - 이름 붙은 동작 `task.set_status`(`status`) · `task.assign`(`assignee` — 팀원 id 또는 null. Claim = 행위자 자신)은 작업 하나(`target`) 또는
   목록(`tasks` — 최대 100, 중복 제거)을 받는다. 어느 쪽이든 명령 하나 = 커밋 하나이고, 바뀌는 작업마다 이벤트 하나
   (`task.status_changed` · `task.assigned` — 필드의 before/after)를 남긴다. 이미 그 상태인 작업은 건너뛰고, 하나도 안 바뀌면 `no_change`.
@@ -398,7 +462,8 @@ as-built(I-21 — `atrium/core/registry/types/page.toml` · `atrium/core/service
 | `derived_from` | T · D · K → M | 출처 미팅 |
 | `owed_to` | T → P · O | 바깥에 한 약속 |
 | `child_of` | W → W | 상위 페이지 — Page.`parent` 필드와 같은 값(#65) |
-| `mentions` | W → W · T | 본문이 가리키는 페이지 · 작업 — Page.`body`에서 나온다(#66) |
+| `mentions` | W → W · T · C | 본문이 가리키는 페이지 · 작업 · 일정 — Page.`body`에서 나온다(#66 · `C-<n>`은 #242) |
+| `with` | C → P | 일정의 참석자 중 이메일이 같은 기존 사람(ADR-013 ④ Amendment 2026-12-13) — 새 사람은 만들지 않는다 |
 
 - 필드로도 있는 관계(`part_of` · `for_business` · `derived_from` · `owed_to` · `child_of`)는 필드가 정본이고, 쓰기 함수가 같은 트랜잭션에서
   `links` 행을 맞춘다 — 관계 조회를 한 테이블로 하기 위해서다.
@@ -445,7 +510,7 @@ as-built(I-21 — `atrium/core/registry/types/page.toml` · `atrium/core/service
 
 스키마 버전은 `PRAGMA user_version`이다. 테이블은 레지스트리에서 자동 생성하지 않고 마이그레이션으로 만든다.
 as-built: `0001_initial.sql`이 `persons` · `commits` · `commit_events` · `id_counters` · `links` · `external_refs` · `search` ·
-`user_prefs`를 만들고, `0002_relation_removal.sql`이 `links`·`external_refs`에 `removed_seq`를 더하며 외부 참조 유일 색인을 살아 있는 행으로 좁힌다. `0003_auth.sql`이 `credentials`(팀원당 scrypt 해시 하나) · `sessions`(쿠키의 SHA-256 · 마지막 사용 시각 · 폐기 시각) · `invites`(링크의 SHA-256 · `invite`|`reset` · 만든 관리자 · 만료 · 사용·폐기 시각)를 만든다 — 행은 폐기 시각을 채울 뿐 지우지 않고, 정리는 housekeeping이 한다. `0004_personal_tokens.sql`이 `personal_tokens`(토큰의 SHA-256 · 팀원 · 이름 · 범위 `read`|`write` · 만료(없으면 NULL) · 마지막 사용 · 폐기 시각)를 만든다(I-08). `0005_tasks.sql`이 `tasks`와 `task_notes`(`id` `T-42.3` · `task_id` · 작업 안 번호 `n` · `body` · `author` · `via` · `client` · `at` · `created_seq` · `retracted` · `retracted_reason` · `retracted_seq`)를 만든다(I-10). `0006_pages.sql`이 `pages`와 `page_revisions`를 만든다(I-21). `0007_oauth.sql`이 `oauth_clients`(동적 등록 — 비밀값 없는 공개 클라이언트의 메타데이터 · 이름) · `oauth_requests`(동의 화면을 기다리는 인가 요청의 SHA-256 · 10분 · 한 번 결정) · `oauth_grants`(연결 = 팀원 · 클라이언트 · 범위 · 마지막 사용 · 폐기 시각 — id는 재사용하지 않는다) · `oauth_codes`(코드의 SHA-256 · 5분 · 한 번 · 연 연결) · `oauth_tokens`(액세스·갱신 토큰의 SHA-256 · 범위 · 만료 · 회전 시각)를 만든다(I-09). `0008_personal_token_ids.sql`이 `personal_tokens`를 같은 열의 `AUTOINCREMENT` 테이블로 다시 만들어, 정리된 토큰의 id가 새 토큰에 다시 쓰이지 않게 한다 — 기존 행은 id·해시를 그대로 옮기므로 발급된 토큰이 계속 동작한다(#29). `0009_page_kind_summary.sql`이 `pages`에 `kind`(7종 CHECK · NULL 허용) · `summary`(NULL 허용) 열과 `kind` 색인을 더한다 — 기존 행은 값이 그대로이고 두 열은 NULL이다(#43). `0012_mcp_response_sizes.sql`이 `mcp_response_sizes`와 `at` 색인을 더한다 — 표와 색인만 더하고 기존 행은 그대로다(#98). `0017_mcp_response_args.sql`이 그 표에 NULL 허용 열 `args`(호출 인자 요약)를 더한다 — 열만 더하므로 기존 행은 NULL이다(#183). `0018_commit_event_sets_kind.sql`이 `commit_events`에 `sets_kind`(0/1 · 기본 0) 열 · 색인 `commit_events_routine` · 그 열을 채우는 트리거를 더하고, 기존 행의 값을 `after`에서 한 번 채운다 — 다른 열 · 행은 그대로다(#195). `0015_capture_scope.sql`이 `personal_tokens`를 다시 만들어 범위 CHECK에 `capture`를 더한다 — 행 · id · 해시 · 민감 스위치와 id 카운터(`sqlite_sequence`)를 그대로 옮겨 기존 토큰이 계속 쓰이고 정리된 id도 다시 나오지 않는다(#133 · ADR-022). `0014_sensitive.sql`이 `pages` · `tasks`에 `sensitive`(0/1 · 기본 0)를, `personal_tokens` · `oauth_grants`에 연결별 민감 읽기 스위치 `sensitive_read`(0/1 · 기본 0) · `sensitive_read_until`(NULL = 계속)을 더한다 — 열만 더하므로 기존 페이지 · 작업은 표시가 없고 기존 연결은 모두 끔이다(#121 · ADR-021). `0013_search_summary.sql`이 `search`를 `summary` 열(`title`과 `body` 사이)을 가진 표로 다시 만든다 — FTS5는 열을 더할 수 없어 빈 표로 만들고, 색인은 변경 기록 밖의 파생 데이터이므로 `atrimem serve`(`atrium/app/wiring.py`)와 `atrimem init`이 마이그레이션 직후 저장된 행에서 다시 채운다(`atrium/core/service/search_rebuild.py` — 쓰기와 같은 `records.index_row` · 철회된 객체는 빈 행 · 트랜잭션 하나 · 색인이 비어 있을 때만 돌므로 중단되면 다음 시작이 다시 한다)(#108). 나머지 타입 테이블과 인증 테이블(서비스 토큰)은 그 타입·기능을 구현하는 이슈의 마이그레이션이 더한다. 마이그레이션 하나는
+`user_prefs`를 만들고, `0002_relation_removal.sql`이 `links`·`external_refs`에 `removed_seq`를 더하며 외부 참조 유일 색인을 살아 있는 행으로 좁힌다. `0003_auth.sql`이 `credentials`(팀원당 scrypt 해시 하나) · `sessions`(쿠키의 SHA-256 · 마지막 사용 시각 · 폐기 시각) · `invites`(링크의 SHA-256 · `invite`|`reset` · 만든 관리자 · 만료 · 사용·폐기 시각)를 만든다 — 행은 폐기 시각을 채울 뿐 지우지 않고, 정리는 housekeeping이 한다. `0004_personal_tokens.sql`이 `personal_tokens`(토큰의 SHA-256 · 팀원 · 이름 · 범위 `read`|`write` · 만료(없으면 NULL) · 마지막 사용 · 폐기 시각)를 만든다(I-08). `0005_tasks.sql`이 `tasks`와 `task_notes`(`id` `T-42.3` · `task_id` · 작업 안 번호 `n` · `body` · `author` · `via` · `client` · `at` · `created_seq` · `retracted` · `retracted_reason` · `retracted_seq`)를 만든다(I-10). `0006_pages.sql`이 `pages`와 `page_revisions`를 만든다(I-21). `0007_oauth.sql`이 `oauth_clients`(동적 등록 — 비밀값 없는 공개 클라이언트의 메타데이터 · 이름) · `oauth_requests`(동의 화면을 기다리는 인가 요청의 SHA-256 · 10분 · 한 번 결정) · `oauth_grants`(연결 = 팀원 · 클라이언트 · 범위 · 마지막 사용 · 폐기 시각 — id는 재사용하지 않는다) · `oauth_codes`(코드의 SHA-256 · 5분 · 한 번 · 연 연결) · `oauth_tokens`(액세스·갱신 토큰의 SHA-256 · 범위 · 만료 · 회전 시각)를 만든다(I-09). `0008_personal_token_ids.sql`이 `personal_tokens`를 같은 열의 `AUTOINCREMENT` 테이블로 다시 만들어, 정리된 토큰의 id가 새 토큰에 다시 쓰이지 않게 한다 — 기존 행은 id·해시를 그대로 옮기므로 발급된 토큰이 계속 동작한다(#29). `0009_page_kind_summary.sql`이 `pages`에 `kind`(7종 CHECK · NULL 허용) · `summary`(NULL 허용) 열과 `kind` 색인을 더한다 — 기존 행은 값이 그대로이고 두 열은 NULL이다(#43). `0012_mcp_response_sizes.sql`이 `mcp_response_sizes`와 `at` 색인을 더한다 — 표와 색인만 더하고 기존 행은 그대로다(#98). `0017_mcp_response_args.sql`이 그 표에 NULL 허용 열 `args`(호출 인자 요약)를 더한다 — 열만 더하므로 기존 행은 NULL이다(#183). `0018_commit_event_sets_kind.sql`이 `commit_events`에 `sets_kind`(0/1 · 기본 0) 열 · 색인 `commit_events_routine` · 그 열을 채우는 트리거를 더하고, 기존 행의 값을 `after`에서 한 번 채운다 — 다른 열 · 행은 그대로다(#195). `0019_list_indexes.sql`이 색인 `pages_recent(retracted, updated_at)` · `commits_undone(undo_of)`(부분) · `commits_ts(ts)`만 더한다 — 목록 화면이 요청마다 페이지 본문 전부 · `commits` 전부를 읽던 정렬 · 셈 · 되돌림 찾기를 색인으로 답한다(#218). `0021_task_list.sql`이 `tasks`에 NULL 허용 열 `list`(바깥 할 일 목록 이름)를 더한다 — 열만 더하므로 기존 작업은 빈 값이다(#237 · ADR-025 ④). `0020_feed_scope.sql`이 `personal_tokens`를 다시 만들어 범위 CHECK에 `feed`를 더하고 피드 거름 열 `feed_assignee`(`me_or_none`|`me`|`anyone` CHECK · NULL 허용) · `feed_priority`(쉼표로 이은 우선순위 · NULL = 모두) · `feed_agent_mail`(`exclude`|`include`|`only` CHECK · NULL 허용) · `mask_titles`(0/1 · 기본 0)를 더한다 — 0015와 같은 방식으로 행 · id · 해시 · 민감 스위치와 id 카운터를 그대로 옮기고, 다른 범위의 토큰은 거름 열이 NULL · 0이다(ADR-023). `0015_capture_scope.sql`이 `personal_tokens`를 다시 만들어 범위 CHECK에 `capture`를 더한다 — 행 · id · 해시 · 민감 스위치와 id 카운터(`sqlite_sequence`)를 그대로 옮겨 기존 토큰이 계속 쓰이고 정리된 id도 다시 나오지 않는다(#133 · ADR-022). `0014_sensitive.sql`이 `pages` · `tasks`에 `sensitive`(0/1 · 기본 0)를, `personal_tokens` · `oauth_grants`에 연결별 민감 읽기 스위치 `sensitive_read`(0/1 · 기본 0) · `sensitive_read_until`(NULL = 계속)을 더한다 — 열만 더하므로 기존 페이지 · 작업은 표시가 없고 기존 연결은 모두 끔이다(#121 · ADR-021). `0013_search_summary.sql`이 `search`를 `summary` 열(`title`과 `body` 사이)을 가진 표로 다시 만든다 — FTS5는 열을 더할 수 없어 빈 표로 만들고, 색인은 변경 기록 밖의 파생 데이터이므로 `atrimem serve`(`atrium/app/wiring.py`)와 `atrimem init`이 마이그레이션 직후 저장된 행에서 다시 채운다(`atrium/core/service/search_rebuild.py` — 쓰기와 같은 `records.index_row` · 철회된 객체는 빈 행 · 트랜잭션 하나 · 색인이 비어 있을 때만 돌므로 중단되면 다음 시작이 다시 한다)(#108). 나머지 타입 테이블과 인증 테이블(서비스 토큰)은 그 타입·기능을 구현하는 이슈의 마이그레이션이 더한다. 마이그레이션 하나는
 `user_version` 올림과 함께 트랜잭션 하나로 적용되어, 실패하면 이전 버전 그대로 남는다. 번호는 0001부터 빈틈없이 이어져야 한다.
 
 **확장 마이그레이션**(ADR-017 ⑥ · #147). `0016_schema_versions.sql`이 `schema_versions(namespace, version)`을 만든다 — 코어는 계속
@@ -460,7 +525,8 @@ as-built: `0001_initial.sql`이 `persons` · `commits` · `commit_events` · `id
 
 **검색 질의**(ADR-014 — 한국어 필수). 검색어를 NFC로 정규화하고 공백으로 나눈다. 3글자 이상 낱말은 `MATCH`(따옴표 구 —
 사용자 입력의 FTS5 연산자는 문자 그대로), 1~2글자 낱말은 같은 `search` 테이블의 `LIKE '%낱말%'`(ESCAPE)로 찾고, 낱말 사이는
-AND다. 순위는 낱말이 든 필드 순이다 — 제목 > 요약 > 본문(#108 · 아래 as-built). 앱과 `atrimem init`은 시작 때 SQLite ≥ 3.34와 `trigram` 사용
+AND다. 같은 낱말은 한 번만 센다. 500자를 넘거나 서로 다른 낱말이 16개를 넘는 질의는 `invalid`(`query` `too_long`)로 거절한다 —
+낱말 하나가 색인 훑기 한 번이다(`MAX_QUERY_LENGTH` · `MAX_QUERY_WORDS`, 2026-12-12 내부 보안 점검 C6). 순위는 낱말이 든 필드 순이다 — 제목 > 요약 > 본문(#108 · 아래 as-built). 앱과 `atrimem init`은 시작 때 SQLite ≥ 3.34와 `trigram` 사용
 가능 여부를 확인하고, 안 되면 시작하지 않는다.
 
 as-built(`atrium/core/service/search.py` · `atrium/core/store/search_index.py`): 3글자 이상 낱말은 따옴표 구를 `AND`로 이은 `MATCH` 하나로,
@@ -573,6 +639,8 @@ atrium/core/service.apply()    ── BEGIN IMMEDIATE (SQLite가 쓰기를 한 �
 | `overview.get` · `schema.describe` · `activity.list` | read | member | `get_overview` · `describe_schema` · `list_activity` |
 | `activity.get` | read | member | — (콘솔 커밋 상세 SCR-051) |
 | `graph.overview` | read | member | — (웹 전용 — 콘솔 기억 지도 데이터, #159) |
+| `external_ref.list` | read | member | `list_external_refs`(#222 — 콘솔 Links SCR-078 · 상세의 역조회도 이 동작, #221) |
+| `agenda.list` | read | member | `agenda`(#244 — 일정 타입이 켜졌을 때만. 며칠 치 일정 + 열린 마감 작업을 현지 시각 순 한 줄씩, `[company] timezone`의 날짜, 최대 31일 · 200항목, 5분 넘은 `pending`이면 `notice` — `core/service/agenda.py`) |
 | `link.add` · `link.remove` · `external_ref.add` · `external_ref.remove` | write(양 끝 타입의 update 등급 중 높은 것) | member | `link` · `unlink` · `add_external_ref` · `remove_external_ref` |
 | `task.set_status` · `task.assign` · `task.add_note` | write | member | `set_task_status` · `assign_task` · `add_task_note` |
 | `meeting.set_agenda` · `meeting.revise_notes` · `meeting.record_outcome` · `meeting.cancel` | write | member | `set_meeting_agenda` · `revise_meeting_notes` · `record_meeting_outcome` · `cancel_meeting` |
@@ -607,12 +675,20 @@ atrium/core/service.apply()    ── BEGIN IMMEDIATE (SQLite가 쓰기를 한 �
   `"People"`. 제목이 같은 최상위 page 둘은 다른 영역이다. 답 최상위의 `areas`가 영역마다 한 번 `key` · `title`(뿌리 page의 제목,
   민감이면 빈 글자 · `Tasks` · `People`은 키와 같은 글자) · `count`(자르기 전 노드 수)를 count 내림차순 · key 오름차순으로 준다. MCP 도구로
   열지 않는다 — 3,000 노드 답이 에이전트 호출 하나에 너무 크다.
+- **`external_ref.list`(#221)**: 외부 참조를 참조 단위로 묶어 돌려준다 — 같은 System의 같은 `ext_id`인 살아 있는 행들, `ext_id`가 없으면
+  같은 `url`(`atrium/core/domain/external_refs.py`). 철회되지 않은 · 켜진 타입의 항목에 단 행만 세고, `ctx.hidden`의 항목에 단 행은 질의에서
+  뺀다. 인자(모두 선택, 함께 걸림): `host`(링크의 호스트, 대소문자 무시) · `label`(라벨 일부, 대소문자 무시) · `ext_id_prefix` · `ext_id` ·
+  `url`(정확히) · `object`(그 참조를 단 항목) · `limit`(1~100, 기본 50) · `cursor`. 답: `items`(각 `host` · `url` · `ext_id` · `system_id` ·
+  `label` · `objects` — 오래된 행 먼저 20개까지 `id` · `type` · `title` · `sensitive` · `object_count`) · `total` · `next_cursor` · `hosts`(나머지
+  인자가 남기는 참조의 호스트와 수, 100개까지). 순서는 호스트 이름(링크 없는 참조는 맨 뒤) → 이름(라벨 · 링크 · 외부 id, 대소문자 무시) →
+  키로 고정이다. 본문은 싣지 않는다. 서버는 링크를 열지 않는다. MCP 도구 `list_external_refs`(#222)는 같은 답에서 참조마다 객체를
+  5개까지만 남긴다(`ext_id`나 `url`로 참조 하나를 고르면 그대로) — SCREENS §11.
 - 카탈로그 테스트는 세 가지를 확인한다. 하나라도 어긋나면 실패한다(REQ-007).
   - 모든 콘솔 POST 라우트와 모든 MCP 도구(공통 도구는 타입×동작 조합마다)가 카탈로그 동작 하나에 매핑된다.
   - 모든 카탈로그 동작에 처리기가 있다.
   - `human` 동작은 어떤 MCP 경로로도 실행되지 않는다.
 - as-built(`atrium/core/service/catalog.py`): 카탈로그는 켜진 타입의 공통 동작 8개와, 필요한 타입이 모두 켜진 이름 붙은 동작을 합친다.
-  지금 `actions.py`에 선언된 이름 붙은 동작은 `schema.describe` · `activity.list` · `activity.get` · `graph.overview`(read · MCP 도구 없음 — #159) · `link.add` · `link.remove` · `external_ref.add` ·
+  지금 `actions.py`에 선언된 이름 붙은 동작은 `schema.describe` · `activity.list` · `activity.get` · `graph.overview`(read · MCP 도구 없음 — #159) · `external_ref.list`(read — 콘솔 #221 · MCP `list_external_refs` #222) · `link.add` · `link.remove` · `external_ref.add` ·
   `external_ref.remove` · `commit.undo`(human — I-07) · `task.set_status` · `task.assign` · `task.add_note` · `task.retract_note`(human — I-10) ·
   `page.revise` · `page.history`(read · MCP 도구 없음 — I-21) · `page.edit` · `page.append`(#54) · `page.fill_mentions`(human · admin — #66) · `page.import`(write · admin · MCP 도구 없음 — #82) · `page.set_sensitive` · `task.set_sensitive`(human · admin · MCP 도구 없음 — #121 · ADR-021) · `connection.set_sensitive_read`(human · admin · MCP 도구 없음 — #124) · `person.set_locale`(human · member · MCP 도구 없음 — #170: 대상은 호출자 본인 사람 기록만, 인자는 `locale` 하나(타입 필드 규칙 · 빈 값 거절 — 콘솔이 내놓는 언어만 보내는 것은 라우트 `POST /nav/language`의 몫), 이벤트는 `person.updated` — 팀원 Person의 `person.update`는 human · admin이라 일반 팀원이 자기 언어를 바꿀 수 없어서 둔 좁은 동작)이고, 나머지는 그 타입을 정의하는 이슈가 더한다. `<타입>.purge`는 카탈로그에 있지만 `atrium/core/store/purge.py`(I-23)
   전까지 `not_available`로 거절한다 — 다만 표시된 페이지 아래에 살아 있는 페이지가 있으면 그 전에 `marked_parent`로 거절한다(ADR-021 ④). 콘솔 POST 라우트는 실행할 동작을 라우트 대장(`atrium/app/web/routes.py` `RouteSpec.action`)에 선언한다(I-06). `tests/test_action_catalog.py`가 모든 카탈로그 동작에
@@ -638,12 +714,18 @@ atrium/core/service.apply()    ── BEGIN IMMEDIATE (SQLite가 쓰기를 한 �
   하고(쓰기 함수도 `page.create`만 — `CAPTURE_ACTIONS`), `/mcp`(`TokenCheck`가 없는 토큰과 같은 401)와 콘솔 화면(세션만 받음 — 401)에
   들어가지 못한다. OAuth 연결은 이 범위를 갖지 않는다(`OAUTH_SCOPES` — 동의 화면도 거절).
   화면이 생기기 전에는 CLI(`atrimem token create`)로 발급한다.
+- **달력 앱 — 개인 액세스 토큰 `feed`**(ADR-023): 같은 PAT의 넷째 범위. 읽기 전용 작업 피드 `GET /feeds/<토큰>/tasks.ics`의 주소 속
+  토큰으로만 쓰이고, `/mcp`(`TokenCheck` — 없는 토큰과 같은 401) · `/capture`(없는 토큰과 같은 401) · 콘솔 화면(세션만 — 401)에 들어가지
+  못한다. 쓰기 함수는 이 범위에 어떤 동작도 허락하지 않는다. 피드 거름(담당 · 우선순위 · 에이전트 우편 · 제목 가리기)은 발급 때 토큰 행에
+  저장되고, 민감 읽기 스위치는 없다(피드는 늘 민감 작업을 뺀다). OAuth 연결은 이 범위를 갖지 않는다. 발급은 CLI(`atrimem token create
+  --scope feed`)다.
 - **AI(MCP) — OAuth**: Claude 앱·ChatGPT 웹 커넥터용. MCP 공식 SDK의 인가 서버 구성 요소에 Atrium 로그인과 동의 화면을
   연결한다. 액세스 토큰 1시간, 갱신 토큰 30일 회전.
 - **다른 시스템 — 서비스 토큰**(ADR-012 ⑤): 관리자가 System 객체에 발급한다. 범위 = 쓸 수 있는 타입 목록 + `read`|`write`,
   만료 필수(최대 1년). 행위자는 그 System(`S-<n>`), 경로는 `mcp`, 클라이언트 이름은 System 이름이다. System이 `retired`가 되면
   토큰은 즉시 무효다. `[미결]` 범위 표기와 발급 화면의 세부는 4단계 이슈에서 as-built로 정한다.
-- PAT·OAuth 토큰의 행위자는 발급받은 팀원이다. 비활성 팀원의 토큰은 즉시 무효다.
+- PAT·OAuth 토큰의 행위자는 발급받은 팀원이다. 비활성 팀원의 토큰은 즉시 무효다. 비활성화 · 철회는 같은 커밋에서
+  그 팀원의 세션 · 링크 · 개인 토큰 · OAuth 연결을 폐기하고, 재설정 링크 사용은 개인 토큰 · OAuth 연결도 폐기한다 — 다시 활성화해도 되살아나지 않는다(ADR-006 Amendment 2026-12-13).
 - **연결과 민감 읽기 스위치(ADR-021 · #121)**: PAT 하나(`pat-<n>`) · OAuth 연결 하나(`oauth-<n>`)가 연결 하나다. 연결마다 민감 읽기
   스위치(끔 · 1시간 켬 · 켬 — `sensitive_read` · `sensitive_read_until`, 기본 끔)가 있고, 관리자가 콘솔에서만 바꾼다(#124 — CLI ·
   MCP 도구 없음). `TokenCheck`가 요청마다 토큰을 확인하면서 연결 키와 그 순간의 스위치 값(지난 1시간은 끔)을 클레임
@@ -678,6 +760,10 @@ atrium/core/service.apply()    ── BEGIN IMMEDIATE (SQLite가 쓰기를 한 �
   `size_warning`도 없다 — #185, 숨기지 않은 대상은 그 연결로 `page.get`을 다시 읽어 길이와 종류를 본다). 같은 키의
   되풀이(`_replay` — 모든 AI 연결이 같은 사람이라 키 공간을 함께 쓴다)도 숨긴 커밋은 위 두 쓰기(`BLIND_WRITES`)를 같은 곳에
   (같은 페이지 · 같은 부모, `_same_place`) 할 때만 최소 답으로 주고 나머지는 이름 없는 `not_found`다.
+- **연결별 쓰기 예산**(2026-12-12 내부 보안 점검 C8 · `atrium/app/mcp/write_budget.py`): 쓰기 도구 호출은 인자를 JSON으로 적은
+  UTF-8 바이트만큼 그 연결(`pat-<n>` · `oauth-<n>`)의 예산을 쓴다. 지난 한 시간(미끄러지는 창)에 32 MiB 또는 3,000회를 넘으면 실행하지
+  않고 `too_many_writes`로 거절한다. 읽기는 세지 않는다. 메모리에만 두므로 재시작하면 새로 센다. 리비전이 본문 전체를 저장하므로
+  새거나 고장 난 연결이 DB를 몇 시간 만에 기가바이트로 키우는 것을 막는다. [미결] 리비전을 차이(diff)로 저장하기 · 설치별 예산 설정.
 - as-built(I-08 — `atrium/core/auth/personal.py` · `atrium/app/mcp/server.py` · `atrium/cli/tokens.py`):
   - 토큰 = `atr_pat_` + 랜덤 32바이트(URL-safe). 저장은 SHA-256과 이름(1~80자 — 커밋의 `client`가 된다) · 범위 · 만료 · 마지막 사용 시각이다.
     원문은 발급 때 한 번 출력된다. 마지막 사용 시각은 5분 넘게 묵었을 때만 고친다.
@@ -704,6 +790,21 @@ atrium/core/service.apply()    ── BEGIN IMMEDIATE (SQLite가 쓰기를 한 �
   id는 `Idempotency-Key`(없으면 필드 `key`)가 있으면 `capture:<P-n>:<키>`, 없으면 새 UUID다. 쓰기 함수의 거절은 비밀값이면 422
   `{error: secret_found, kinds}`, 그 밖의 필드 오류는 422 `{error: invalid, fields}`, 범위 · 역할 · 행위자는 403, 나머지는 409
   `{error: <거절 코드>}`다. 답은 `{id, url}`뿐(새로 만들면 201, 같은 키면 200) — 민감 수집함(ADR-021 판단 2 = C)도 같다.
+- as-built(ADR-023 — `atrium/app/web/feed.py` · `atrium/core/domain/feed.py` · `atrium/core/domain/ics.py`): `GET /feeds/{token}/tasks.ics`
+  (HEAD 포함 · 라우트 대장 접근 수준 `feed` · REQ-010 공개 목록)는 주소 속 토큰만 본다 — 세션 · `Authorization` 머리글 · CSRF 쿠키 없음.
+  `feed` 범위의 살아 있는 토큰(폐기 · 만료 아님 · 주인이 활성 팀원)이 아니면 어떤 경우든 같은 404 `Not found`(`text/plain` ·
+  `WWW-Authenticate` 없음 · `Cache-Control: no-store`)다. 통과하면 마지막 사용 시각을 갱신하고(5분 단위 — 다른 PAT와 같다), 토큰
+  (`pat-<n>`)마다 1분에 30건(`SlidingWindow` — 메모리, 31번째는 429 `Retry-After: 60`). 내용은 주인 팀원으로 `task.list`를 읽은 것이다
+  (`via=web` · 연결 = 그 토큰, 민감 읽기는 늘 끔 — 행의 스위치 값과 상관없이 · 거름 `status ≠ done` · `due` 있음 · 토큰의 우선순위 ·
+  `due` 오름차순 · 최대 1,000행). 담당(`me_or_none` 기본 · `me` · `anyone`)과 에이전트 우편(제목이 `[to:`로 시작 — 대소문자 무시 ·
+  `exclude` 기본 · `include` · `only`) 거름은 `core/domain/feed.py`가 적용한다. 작업 하나 = 종일 VEVENT 하나: `UID` `T-<n>@<base_url
+  호스트>` · `DTSTAMP` = `updated_at`(UTC) · `DTSTART;VALUE=DATE` = 마감일 · `DTEND;VALUE=DATE` = 다음 날 · `SUMMARY` `[p1] <제목>`(가림이면
+  `[p1] Atrium task T-<n>` — 주인의 언어, 카탈로그 `feed.masked_title`) · `PRIORITY` p1 → 1 · p2 → 5 · p3 → 9 · `URL` = `DESCRIPTION` =
+  `<base_url>/tasks/T-<n>` · `TRANSP:TRANSPARENT`. 순서는 마감일, 같은 날은 작업 번호. 달력 머리는 `VERSION:2.0` ·
+  `PRODID:-//AtriMem//Atrium task feed//EN` · `CALSCALE:GREGORIAN` · `METHOD:PUBLISH` · `X-WR-CALNAME` = 토큰 이름. 텍스트는 RFC 5545로
+  이스케이프하고(`\\` `;` `,` 줄바꿈 → `\n`, 그 밖 제어 문자는 뺀다) 줄은 75옥텟에서 접는다(UTF-8 문자를 자르지 않음 · CRLF). 답은
+  `text/calendar; charset=utf-8` · `Cache-Control: private, max-age=900`. 접근 기록(`RedactLinkTokens`)은 `/feeds/` 뒤의 토큰을
+  `[redacted]`로 가린다.
 - as-built(I-09 — `atrium/core/auth/oauth.py` · `atrium/core/auth/redirects.py` · `atrium/app/mcp/server.py` · `atrium/app/web/server.py`):
   - 켜기: `[mcp] oauth = true`(`[mcp] enabled`도 켜져 있어야 한다). 끄면 OAuth 경로는 404이고 401에 `resource_metadata`가 없다.
   - SDK가 맡는 것: 인가 서버 메타데이터(`/.well-known/oauth-authorization-server`) · 보호 자원 메타데이터(`/.well-known/oauth-protected-resource/mcp`) ·
@@ -721,6 +822,10 @@ atrium/core/service.apply()    ── BEGIN IMMEDIATE (SQLite가 쓰기를 한 �
   - 범위: `read` | `write`(`write`가 `read`를 포함 — 토큰 응답의 `scope`는 `read` 또는 `read write`). 동의 화면은 클라이언트가 요청한 만큼만 보이고
     기본 선택은 `read`다. 호출은 `via=mcp` · `client` = 등록 이름(`client_name`, 공백 정리 · 80자 · 없으면 `OAuth client`) · `scope` = 토큰 범위로 간다.
   - 동의 화면(`/oauth/authorize`)은 세션이 필요하다. 로그인 전이면 401 화면의 [Sign in]이 요청 id를 담아 돌아온다(`next`가 GET의 쿼리를 유지).
+    동의 화면은 **그 인가를 시작한 브라우저에서만** 답한다: SDK의 `/authorize`가 동의 화면으로 보내는 302에 요청별 쿠키
+    (`atrium_consent_<요청 id 해시 16자>` · `Path=/oauth/authorize` · `HttpOnly` · `SameSite=Lax` · https면 `Secure` · 10분 — `ConsentBinding`)를 붙이고,
+    화면과 답은 그 쿠키가 없으면 403 "Open this from the app"이다 — 누군가 자기 브라우저에서 시작한 동의 링크를 팀원에게 보내 허용을 받아 내지 못한다
+    (2026-12-12 내부 보안 점검 C4). 클라이언트 이름은 스스로 등록한 이름이라 "검증되지 않음"을 함께 보인다.
     허용·거부 모두 303으로 리디렉션 주소에 돌아가고 `state`와 `iss`(RFC 9207 — 메타데이터의 issuer와 같은 문자열)를 단다. 거부는 `access_denied`.
     브라우저는 폼 제출 뒤의 리디렉션에도 `form-action`을 적용하므로(issue #37), 대기 중인 동의 화면 응답만 CSP를
     `form-action 'self' <리디렉션 origin>`으로 바꾼다. origin은 저장된(검증된) 요청의 리디렉션 주소에서 스킴·호스트·포트만 다시 만든 값이고
@@ -730,7 +835,8 @@ atrium/core/service.apply()    ── BEGIN IMMEDIATE (SQLite가 쓰기를 한 �
     등록 뒤 하루가 지나도록 연결·코드·대기 요청이 없는 클라이언트를 지운다(회전된 갱신 토큰은 만료까지 남겨 재사용을 잡는다). 시작 때 한 번,
     실행 중에는 `/register`·`/authorize`가 쓰일 때 5분에 한 번까지(`OAuthSweep` → `prune_oauth_rows`) 돈다. `/authorize`는 요청을 저장한 뒤에
     정리하므로 그 요청의 클라이언트는 지워지지 않는다.
-  - 로그인 없는 표면의 상한(issue #32): 본문은 콘솔이 1 MiB에서 413으로 끊는다(아래 I-05 · `/mcp`만 SDK의 4 MiB). 등록 클라이언트는 쓰는 필드
+  - 로그인 없는 표면의 상한(issue #32): 본문은 콘솔이 1 MiB에서 413으로 끊는다(아래 I-05). `/mcp`는 2 MiB(`MCP_MAX_BODY_BYTES` — 가장 큰 페이지
+    본문을 JSON으로 이스케이프해도 약 300 KB)에서 같은 방식으로 끊는다 — SDK의 4 MiB보다 먼저, SDK 버전과 상관없이(2026-12-12 내부 보안 점검 C7). 등록 클라이언트는 쓰는 필드
     (`client_id` · `client_id_issued_at` · `client_name` · `redirect_uris` · `grant_types` · `response_types` · `token_endpoint_auth_method` · `scope`)만
     저장·응답하고 그 JSON이 4096바이트를 넘으면 `invalid_client_metadata`다. `/register`는 주소당 1시간에 10번, 연결 없는 클라이언트가 200개
     이상이면 누구도 등록하지 못한다(둘 다 본문을 읽기 전 429 `too_many_requests` · `Retry-After`). `/authorize`는 `state` 512자 · `code_challenge`
@@ -754,7 +860,8 @@ atrium/core/service.apply()    ── BEGIN IMMEDIATE (SQLite가 쓰기를 한 �
     1시간에 10회 실패하면 실패 기록이 없는 IP도 429다. 예외는 기기 표지(`atrium_device` = `<팀원 id>.<HMAC-SHA256(세션 키, "device|" + id)>`,
     `HttpOnly` · `SameSite=Lax` · https면 `Secure` · 1년)가 입력한 이메일의 팀원 것인 브라우저다 — IP별 · 이메일별 규칙만 받는다. 표지는
     로그인 성공 · 링크로 비밀번호를 정했을 때 · 로그인한 채 콘솔을 쓸 때(없거나 다른 팀원 것이면) 준다. 콘솔은 scrypt 검사를 작업 스레드에서 돌린다(`sign_in_async` —
-    DB는 이벤트 루프 스레드에서만 만진다).
+    DB는 이벤트 루프 스레드에서만 만진다). 한 번에 도는 scrypt 검사는 `MAX_PARALLEL_PASSWORD_CHECKS`(2)개까지이고 나머지는 기다린다.
+    254자를 넘는 이메일은 시도 제한 키도 비밀번호 검사도 없이 틀린 로그인이다(2026-12-12 내부 보안 점검 C9).
   - 접근 로그: uvicorn 접근 로그 줄의 `/invite/<token>`과 동의 화면의 `request=<id>`(인코딩된 `next` 안 포함)를 `[redacted]`로 바꾼다
     (`RedactLinkTokens`).
   - 세션: 쿠키 `atrium_session` = 랜덤 32바이트(URL-safe), 저장 = SHA-256. 마지막 사용 뒤 14일, 또는 로그인(`created_at`) 뒤
@@ -934,6 +1041,9 @@ role = "admin"
 | python-multipart | 폼 파싱(starlette 요구) | 직접 import 없음 | ADR-007 |
 | httpx2 (dev 전용) | starlette `TestClient`가 요구 — 테스트만 쓴다 | 직접 import 없음(테스트 타입 표기만) | TEST-PLAN §2 |
 | mcp (+ mcp_types) | MCP Streamable HTTP · 도구 등록 · Bearer 검사 · (OAuth 단계) 인가 서버 구성 요소 | `atrium/app/mcp/server.py` | ADR-010 |
+| google-auth[requests] (선택 설치 `gcal`) | 코어 밖 구글 캘린더 브리지의 OAuth 토큰 갱신 세션 — 서버는 쓰지 않는다 | `integrations/gcal_sync/google_session.py` | ADR-024 |
+| google-auth-oauthlib (선택 설치 `gcal`) | 브리지 `gcal-sync auth`의 설치형 앱 OAuth 흐름 — 서버는 쓰지 않는다 | `integrations/gcal_sync/google_oauth.py` | ADR-024 |
+| keyring (선택 설치 `gcal`) | 브리지 토큰의 OS 키체인 보관 — 서버는 쓰지 않는다 | `integrations/gcal_sync/secret_store.py` | ADR-024 |
 
 as-built(I-04 · I-08 · I-09): starlette · uvicorn · jinja2 · python-multipart, 이어서 `mcp`(2.x — `>=2.3.0,<3`)가 들어왔고(I-09는 새 의존 없이 같은 SDK의 `mcp.server.auth`를 쓴다) `THIRD_PARTY_ALLOWED`가 위 파일만 허용한다(starlette는 SDK 인증 미들웨어를 끼우는 `atrium/app/mcp/server.py`에도 허용). 그 밖은 stdlib(`sqlite3` · `tomllib` · `hashlib.scrypt` · `secrets` · `urllib` · `json` · `subprocess`)이다. 백업 봉인은 파이썬 라이브러리가 아니라 외부 명령 `age`(1.1 이상)를 `atrium/core/store/seal.py`에서만 부른다(ADR-020) — recipients를 쓰는 설치만 필요하다. 의존을 늘리려면 TEST-PLAN §3의 사유
 주석과 ADR이 필요하다.
@@ -944,7 +1054,8 @@ as-built(I-04 · I-08 · I-09): starlette · uvicorn · jinja2 · python-multipa
 - **콘솔 실행**: `uv run python -m atrium.cli [--data DIR] serve [--host 127.0.0.1] [--port 8000]` — 시작 때 마이그레이션(스냅샷 먼저)을 적용하고
   uvicorn 프로세스 1개 · worker 1개로 띄운다. 로그인하지 않으면 `/healthz` · 정적 파일 · `/login` · `/invite/*` 말고 모두 401이다.
 - **백업**: 앱 안 스케줄러가 매일 `VACUUM INTO`로 DB 스냅샷을 만들고, 설정·비밀값과 함께 `backups/atrium-<요일>.tar.gz`로
-  묶는다. 슬롯은 요일 이름이라 같은 요일 파일을 덮어쓰며 순환한다. CLI는 `atrimem backup` · `atrimem restore <archive> [--force]`다
+  묶는다. 슬롯은 요일 이름이라 같은 요일 파일을 덮어쓰며 순환한다. CLI는 `atrimem backup` · `atrimem restore <archive> [--force] [--allow-plaintext]`다
+  (봉인하는 설치는 평문 아카이브를 `--allow-plaintext` 없이 거절한다 — ADR-020 Amendment 2026-12-13)
   (as-built 실행: `uv run python -m atrium.cli [--data DIR] <명령>` — 데이터 폴더 기본값은 `$ATRIUM_DATA`, 없으면 `./data`).
   as-built(I-11): 스케줄러는 `atrimem serve` 안의 스레드 하나다(`atrium/app/backup_schedule.py`). 5분마다 마지막 아카이브의 만든 시각(매니페스트)과
   가장 최근의 `[backup] daily_at`(회사 시간대)을 비교해, 그 시각 뒤의 아카이브가 없으면 자기 DB 연결로 만든다 — 꺼져 있거나 잠들었던 시각은
@@ -980,7 +1091,7 @@ as-built(I-04 · I-08 · I-09): starlette · uvicorn · jinja2 · python-multipa
 - **실행 형태**: macOS 호스트 첫 단계는 소스 실행(`uv run` + launchd), 이후 컨테이너 이미지(ADR-005 · ADR-016). 코어는 wheel 하나로도 빌드된다(`uv build` —
   hatchling, `atrium/` 패키지만 · 콘솔 스크립트 `atrium` = `atrium.cli.main:main` · ADR-017 ⑦ C1 · #145). 체크아웃에서는 `uv sync`가 프로젝트를 editable로
   깔아 `uv run python -m atrium.cli …`(plist)과 `uv run atrium …`이 같은 CLI다. wheel 빌드 · 스모크는 RUNBOOK §6.18. as-built(I-11): `ops/deploy/macos/` —
-  launchd plist 템플릿(서버 · 백업 복사 · 주간 `lint` 보고 — 매주 월요일 05:00, `--lint-page`로 켬 · 주간 영역 색인 — 매주 월요일 04:50, `--index-by`로 켬, #94) · `install.sh` · `uninstall.sh` · `restart.sh` · `copy-backups.sh`(`install`·`uninstall`은 `bootout` 뒤 에이전트가 사라질 때까지 기다리고, `install`은 안 올라온 에이전트를 이름으로 알리고 exit 1 — #59). 데이터 폴더 · 포트 · 로그 위치는 인자로 받고, 체크아웃 안의 데이터 폴더는 거절한다(RUNBOOK §6).
+  launchd plist 템플릿(서버 · 백업 복사 · 주간 `lint` 보고 — 매주 월요일 05:00, `--lint-page`로 켬 · 주간 영역 색인 — 매주 월요일 04:50, `--index-by`로 켬, #94 · 구글 캘린더 브리지 `gcal-sync run` — `--gcal-sync`로 켬, 일부러 멈추면 다시 띄우지 않음, ADR-024) · `install.sh` · `uninstall.sh` · `restart.sh` · `copy-backups.sh`(`install`·`uninstall`은 `bootout` 뒤 에이전트가 사라질 때까지 기다리고, `install`은 안 올라온 에이전트를 이름으로 알리고 exit 1 — #59). 데이터 폴더 · 포트 · 로그 위치는 인자로 받고, 체크아웃 안의 데이터 폴더는 거절한다(RUNBOOK §6).
 - **컨테이너 이미지**(#177 · ADR-005 ①): `ops/deploy/Dockerfile` — 1단계가 wheel을 빌드하고(`uv build`) `uv.lock`의 런타임 의존을 해시째
   가상 환경 `/opt/atrium`(pip 없음 · 바이트코드 미리 컴파일)에 깐다. 2단계는 `python:3.11-slim` + `age` + 그 가상 환경이고, 비루트 사용자 `atrium`(uid · gid 10001)이
   `ATRIUM_DATA=/data`(볼륨 하나)에서 `atrimem serve --host 0.0.0.0 --port 8080`을 돌린다(`ENTRYPOINT ["atrium"]` — `docker run <이미지> init`도 된다).

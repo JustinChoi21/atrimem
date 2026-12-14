@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Google Calendar sync bridge (ADR-024) — rendered by install.sh with its gcal-sync flag; a separate program
+     outside the server that talks to it over MCP. `gcal-sync run` syncs every 60 seconds and retries
+     errors itself. When it stops on purpose (Google access lost, or a cycle over the change limit)
+     it exits 0 and launchd leaves it down until someone looks (RUNBOOK); any other exit restarts it. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>@@LABEL@@.gcal-sync</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@@UV@@</string>
+    <string>run</string>
+    <string>--frozen</string>
+    <string>--extra</string>
+    <string>gcal</string>
+    <string>python</string>
+    <string>-m</string>
+    <string>integrations.gcal_sync</string>
+    <string>--data</string>
+    <string>@@DATA@@</string>
+    <string>run</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>@@REPO@@</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>@@PATH@@</string>
+    <key>PYTHONUNBUFFERED</key>
+    <string>1</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>60</integer>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StandardOutPath</key>
+  <string>@@LOG_DIR@@/gcal-sync.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>@@LOG_DIR@@/gcal-sync.err.log</string>
+</dict>
+</plist>

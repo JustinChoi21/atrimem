@@ -1,7 +1,9 @@
 # Atrium daily backup copy on a Linux host (RUNBOOK §7.8) — rendered by install-backup-copy.sh.
 # Runs the same copy-backups.sh as the macOS agent (ops/deploy/macos/), as root: the data volume's
-# backups/ belongs to the container user and Docker's volume folder is root-only. The script hands
-# offsite-status.json back to the owner of backups/, so the app can read it.
+# backups/ belongs to the container user and Docker's volume folder is root-only. The script reads
+# and writes inside backups/ only as that owner (setpriv), so the app can read offsite-status.json
+# and a symlink planted there reaches nothing root could. The Protect*/NoNewPrivileges lines are a
+# second wall: the copy never writes under /usr, /boot or /etc.
 [Unit]
 Description=Atrium backup copy (copy-backups.sh)
 After=docker.service network-online.target
@@ -13,3 +15,6 @@ Environment=HOME=/root
 ExecStart=/bin/bash @@LIB@@/copy-backups.sh --data @@DATA@@@@ARGS@@
 Nice=10
 IOSchedulingClass=idle
+ProtectSystem=full
+PrivateTmp=true
+NoNewPrivileges=true

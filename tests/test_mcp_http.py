@@ -4,6 +4,7 @@ The app is assembled the way `atrium serve` does (`atrium.app.wiring.assemble`) 
 folder.
 """
 
+import json
 from collections.abc import Iterator
 from datetime import timedelta
 from pathlib import Path
@@ -22,6 +23,7 @@ from page_samples import (
 )
 from starlette.testclient import TestClient
 
+from atrium.app.web.server import MCP_MAX_BODY_BYTES
 from atrium.app.wiring import Assembled, app_distribution, app_version, assemble
 from atrium.cli.main import main
 from atrium.core.contracts.datafolder import DataFolder
@@ -202,3 +204,54 @@ def test_a_foreign_host_header_is_refused(client: TestClient, assembled: Assembl
     headers = {**JSON_RPC, "Authorization": f"Bearer {token(assembled)}", "Host": "evil.test"}
     body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
     assert client.post("/mcp", json=body, headers=headers).status_code == 421
+
+
+# -- body ceiling (2026-12-12 internal security audit C7) ---------------------------------------
+
+
+def _create_page_body(body: str) -> bytes:
+    params = {
+        "name": "create",
+        "arguments": {"type": "page", "fields": {"title": "Big", "body": body}},
+    }
+    call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params}
+    return json.dumps(call, ensure_ascii=True).encode()  # every Hangul syllable is `\\uXXXX`
+
+
+def test_a_full_page_body_fits_under_the_mcp_ceiling(
+    client: TestClient, assembled: Assembled
+) -> None:
+    sent = _create_page_body("가" * 50_000)  # the page body's max_length, 6 bytes each escaped
+    assert len(sent) < MCP_MAX_BODY_BYTES
+    headers = {**JSON_RPC, "Authorization": f"Bearer {token(assembled)}"}
+    response = client.post("/mcp", content=sent, headers=headers)
+    assert response.status_code == 200, response.text
+    assert response.json()["result"]["isError"] is False
+
+
+def test_an_mcp_body_over_the_ceiling_gets_413_and_writes_nothing(
+    client: TestClient, assembled: Assembled
+) -> None:
+    sent = _create_page_body("x" * (MCP_MAX_BODY_BYTES + 1))
+    headers = {**JSON_RPC, "Authorization": f"Bearer {token(assembled)}"}
+    before = assembled.service.conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0]
+    assert client.post("/mcp", content=sent, headers=headers).status_code == 413
+    after = assembled.service.conn.execute("SELECT COUNT(*) FROM pages").fetchone()[0]
+    assert after == before
+
+
+def test_a_streamed_mcp_body_stops_at_the_ceiling(client: TestClient, assembled: Assembled) -> None:
+    """No `Content-Length`: counted as it arrives and cut at the ceiling (a stranger's body is
+    never read — the bearer check answers 401 first)."""
+    chunk = b"x" * (64 * 1024)
+    sent = 0
+
+    def endless() -> Iterator[bytes]:
+        nonlocal sent
+        while sent <= MCP_MAX_BODY_BYTES + 8 * len(chunk):  # under the SDK's own 4 MiB
+            sent += len(chunk)
+            yield chunk
+
+    headers = {**JSON_RPC, "Authorization": f"Bearer {token(assembled)}"}
+    response = client.post("/mcp", content=endless(), headers=headers)
+    assert response.status_code == 413

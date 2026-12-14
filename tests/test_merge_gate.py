@@ -20,6 +20,7 @@ def _facts(**over: object) -> Any:
     base = dict(
         number=1,
         base="dev",
+        head_sha="a" * 40,
         draft=False,
         mergeable="MERGEABLE",
         checks=["SUCCESS"],
@@ -172,17 +173,55 @@ class _FakeGh:
         self.calls.append(args)
         if args[:2] == ["pr", "view"]:
             pr = {"number": 9, "baseRefName": "dev", "isDraft": False, "mergeable": "MERGEABLE"}
+            pr["headRefOid"] = HEAD_SHA
             pr.update(statusCheckRollup=[{"conclusion": "SUCCESS"}], changedFiles=self._changed)
             return json.dumps({**pr, "body": "Closes #7\n\nDocs: 해당 없음\n"})
         if args[:2] == ["api", "--paginate"]:
             return "".join(f"{path}\n" for path in self._files)
         if args[:2] == ["issue", "view"]:
             return json.dumps({"labels": [], "body": "- [x] done"})
+        if args[:2] == ["pr", "merge"]:
+            return ""
         if args[:2] == ["api", "graphql"]:
             page = sum(1 for a in args if a.startswith("cursor="))
             cursor = f"c{page + 1}" if page + 1 < len(self._pages) else None
             return _thread_page(self._pages[page], cursor)
         raise AssertionError(f"unexpected gh call: {args}")
+
+
+HEAD_SHA = "b" * 40
+
+
+def test_the_merge_pins_the_head_the_gate_judged(monkeypatch: pytest.MonkeyPatch) -> None:
+    """2026-12-12 internal security audit C11: a push between the check and the merge must not
+    land a head the gate never saw."""
+    fake = _FakeGh([[]])
+    monkeypatch.setattr(merge_gate, "_gh", fake)
+    assert merge_gate.main(["9"]) == 0
+    merges = [c for c in fake.calls if c[:2] == ["pr", "merge"]]
+    assert merges == [["pr", "merge", "9", "--merge", "--match-head-commit", HEAD_SHA]]
+
+
+def test_a_dry_run_never_merges(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _FakeGh([[]])
+    monkeypatch.setattr(merge_gate, "_gh", fake)
+    assert merge_gate.main(["9", "--dry-run"]) == 0
+    assert not [c for c in fake.calls if c[:2] == ["pr", "merge"]]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "ops/deploy/linux/atrium-backup-copy.service.template",
+        "ops/release/export-public.sh",
+        ".github/scripts/merge_gate.py",
+        ".github/workflows/ci.yml",
+    ],
+)
+def test_ops_and_github_changes_need_preapproval(path: str) -> None:
+    assert merge_gate.judge(_facts(files=[path])) == "decision-area"
+    preapproved = _facts(files=[path], issue_labels={7: ["decision-preapproved"]})
+    assert merge_gate.judge(preapproved) is None
 
 
 def _json_fields(call: list[str]) -> set[str]:

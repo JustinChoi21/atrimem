@@ -205,7 +205,8 @@ class TodayPages:
             "since": since_yesterday(moment, self.zone),
             "limit": AGENT_LIMIT,
         }
-        found = self._read(viewer, "activity.list", args)
+        # Only what each commit touched is counted: no event values, so no page bodies (issue 218).
+        found: Any = self.service.activity_brief(viewer.id, Via.WEB, args)
         groups = [
             AgentGroup(
                 who=Shown(text=g["name"])

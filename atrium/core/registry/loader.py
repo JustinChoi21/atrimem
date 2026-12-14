@@ -2,7 +2,9 @@
 
 Each `types/<name>.toml` has these tables:
 
-- `[type]`: `name` · `prefix` · `table` · `route` · `always_on` · `title_field` · `status_field`
+- `[type]`: `name` · `prefix` · `table` · `route` · `always_on` · `title_field` · `status_field` ·
+  `mirror` (a copy of an outside system: only the `[mirror] connection` writes its managed fields —
+  ADR-025 ③)
 - `[[fields]]`: `name` · `kind` (see `FieldKind`) · `required` · `max_length` · `values` (enum) ·
   `to` and `link` (ref) · `default` (text and enum; `false` for a bool) · `when = { field, in }` ·
   `managed` (set by the write function, never by a client)
@@ -11,11 +13,11 @@ Each `types/<name>.toml` has these tables:
 - `[search]`: `title` · `body` · `summary` (optional, #108) — the fields that fill the search
   index's `title`, `body` and `summary` columns
 - `[list]`: `columns` · `filters` · `sort` · `descending` · `then` (tie-breakers; `-name` sorts
-  descending)
+  descending) · `hide = { field, in }` (rows a list leaves out unless that field is filtered)
 - `[actions.<common action>]`: `grade` · `role` · `escalate = [{ when, grade, role }]`
 
 The loader checks every file and reports every problem as `<file>: <where>: <why>` before giving up,
-so one run shows all mistakes. Names in `to` may be any of the twelve planned types; a type that
+so one run shows all mistakes. Names in `to` may be any of the thirteen planned types; a type that
 is not defined yet is simply not offered until it is.
 """
 
@@ -51,7 +53,7 @@ _TEXT_KINDS = frozenset({FieldKind.STR, FieldKind.MARKDOWN, FieldKind.EMAIL})
 _SECTIONS = frozenset({"type", "fields", "relations", "search", "list", "actions"})
 _SEARCH_KEYS = frozenset({"title", "body", "summary"})
 _TYPE_KEYS = frozenset({"name", "prefix", "table", "route", "title_field"})
-_OPTIONAL_TYPE_KEYS = frozenset({"always_on", "status_field"})
+_OPTIONAL_TYPE_KEYS = frozenset({"always_on", "status_field", "mirror"})
 _FIELD_KEYS = frozenset(
     {"name", "kind", "required", "max_length", "values", "to", "link", "default", "when", "managed"}
 )
@@ -279,9 +281,13 @@ def _header(raw: Any, problems: _Problems) -> dict[str, Any]:
     if not isinstance(always_on, bool):
         problems.add("type.always_on", "must be true or false")
     header["always_on"] = always_on is True
+    mirror = raw.get("mirror", False)
+    if not isinstance(mirror, bool):
+        problems.add("type.mirror", "must be true or false")
+    header["mirror"] = mirror is True
     name, prefix = header["name"], header["prefix"]
     if name and name not in TYPE_PREFIXES:
-        problems.add("type.name", f"{name!r} is not one of the twelve types (ADR-013 ③)")
+        problems.add("type.name", f"{name!r} is not one of the thirteen types (ADR-013 ③)")
     elif name and prefix != TYPE_PREFIXES[name].value:
         problems.add("type.prefix", f"{name} uses prefix {TYPE_PREFIXES[name].value!r}")
     return header
@@ -302,15 +308,17 @@ def _listing(raw: Any, problems: _Problems) -> ListSpec:
     if not isinstance(raw, dict):
         problems.add("list", "missing [list] table")
         return ListSpec((), (), "")
-    allowed = frozenset({"columns", "filters", "sort", "descending", "then"})
+    allowed = frozenset({"columns", "filters", "sort", "descending", "then", "hide"})
     _unknown_keys(raw, allowed, "list", problems)
     then = _names(raw, "then", "list", problems)
+    hide = _condition(raw["hide"], "list.hide", problems) if "hide" in raw else None
     return ListSpec(
         columns=_names(raw, "columns", "list", problems),
         filters=_names(raw, "filters", "list", problems),
         sort=_str(raw, "sort", "list", problems),
         descending=raw.get("descending", False) is True,
         then=tuple((name.removeprefix("-"), name.startswith("-")) for name in then),
+        hide=hide,
     )
 
 
@@ -339,6 +347,7 @@ def parse_type(raw: Mapping[str, Any], source: str) -> tuple[TypeDef | None, lis
         table=header.get("table", ""),
         route=header.get("route", ""),
         always_on=header.get("always_on", False),
+        mirror=header.get("mirror", False),
         title_field=header.get("title_field", ""),
         status_field=header.get("status_field"),
         fields=tuple(f for f in fields if f is not None),
@@ -381,6 +390,12 @@ def _cross_check(typedef: TypeDef, problems: _Problems) -> None:
 
 def _check_conditions(typedef: TypeDef, problems: _Problems) -> None:
     conditions = [(f"fields.{f.name}.when", f.when) for f in typedef.fields if f.when]
+    if typedef.listing.hide is not None:
+        conditions.append(("list.hide", typedef.listing.hide))
+        if len(typedef.listing.hide.values) != 1:
+            problems.add("list.hide", "must name exactly one value")
+        if typedef.listing.hide.field not in typedef.listing.filters:
+            problems.add("list.hide", "must test a list filter, so a caller can ask for those rows")
     for action, rule in typedef.actions.items():
         conditions += [(f"actions.{action}.escalate", e.when) for e in rule.escalations]
     for where, condition in conditions:

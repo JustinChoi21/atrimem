@@ -1,7 +1,7 @@
 # Task (T) — work with status, priority, assignee and a timeline of progress notes
 # (ARCHITECTURE §4.3 · REQ-030~033 · ADR-013 ③). Format: atrium/core/registry/loader.py.
-# The tables are made by atrium/core/store/migrations/0005_tasks.sql (`tasks` · `task_notes`) and
-# 0014_sensitive.sql (`sensitive`);
+# The tables are made by atrium/core/store/migrations/0005_tasks.sql (`tasks` · `task_notes`),
+# 0014_sensitive.sql (`sensitive`) and 0021_task_list.sql (`list`);
 # tests/test_registry_schema.py fails when the two disagree (REQ-016).
 # Progress notes are child records (`T-42.3`), not fields: atrium/core/service/task_writes.py.
 
@@ -65,6 +65,13 @@ kind = "ref"
 to = ["person", "organization"]
 link = "owed_to"
 
+# The name of the outside to-do list the task belongs to (ADR-025 ④ · REQ-030), e.g. "Work". Plain
+# text any integration may use; the core knows nothing of where the list lives.
+[[fields]]
+name = "list"
+kind = "str"
+max_length = 100
+
 # Where the task came from — set by the write function: `ai` over MCP, `meeting` from a meeting
 # outcome (I-13), `direct` otherwise. Clients cannot set or change it.
 [[fields]]
@@ -109,7 +116,7 @@ body = ["description"]
 # SCR-010: priority, then due date, then most recently updated.
 [list]
 columns = ["title", "status", "priority", "assignee", "due", "project", "owed_to", "source"]
-filters = ["status", "assignee", "priority", "source", "due", "project", "owed_to"]
+filters = ["status", "assignee", "priority", "source", "due", "project", "owed_to", "list"]
 sort = "priority"
 then = ["due", "-updated_at"]
 

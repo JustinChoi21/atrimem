@@ -112,7 +112,7 @@ def test_a_switched_off_type_has_no_screens(tmp_path: Path, catalog: Catalog) ->
 
 
 def test_every_post_route_is_a_catalog_action_or_declared_as_not_data(tmp_path: Path) -> None:
-    service = make_service(tmp_path, enabled=(*ALL_TYPES, "page"))
+    service = make_service(tmp_path, enabled=(*ALL_TYPES, "page", "event"))
     try:
         for spec in ROUTES:
             if "POST" not in spec.methods or spec.path == "/mcp":

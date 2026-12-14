@@ -9,7 +9,7 @@ detail (kind badge · summary · markdown body · "Revision 4 · 1d ago by Dana"
 a newer one. History lists every revision and shows the one picked (`?rev=n`).
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -168,12 +168,18 @@ class PagePages:
             args |= {"sort": sort, "descending": descending}
         return args
 
-    def _row(self, viewer: Viewer, item: Mapping[str, Any]) -> dict[str, Any]:
-        row = self.entities.row(viewer, self.typedef, item)
-        found = self._get(viewer, str(item["id"]))
-        row["about"] = () if found is None else self._about(viewer, found)
-        row["updated"] = relative_time(str(item["updated_at"]), self.service.now())
-        return row
+    def _rows(self, viewer: Viewer, items: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+        """The list's rows, with what each page is about (`_about`) — read for all the rows at
+        once, not one `page.get` per row with its links, revisions and path (issue 218)."""
+        rows = self.entities.rows(viewer, self.typedef, items)
+        ids = [str(item["id"]) for item in items]
+        about = self.service.outgoing(viewer.id, Via.WEB, ids, ABOUT)
+        titles = self.entities.titles(viewer, (to for ends in about.values() for to in ends))
+        now = self.service.now()
+        for row, item in zip(rows, items, strict=True):
+            row["about"] = tuple(titles[to] for to in about.get(str(item["id"]), ()))
+            row["updated"] = relative_time(str(item["updated_at"]), now)
+        return rows
 
     def list_page(self, request: Request) -> Render:
         viewer = request.viewer
@@ -190,7 +196,7 @@ class PagePages:
             "spec": self.spec,
             "type_key": type_label("page"),
             "view": view,
-            "rows": [self._row(viewer, item) for item in found["items"]],
+            "rows": self._rows(viewer, found["items"]),
         }
         return Render("page_list.html", context)
 

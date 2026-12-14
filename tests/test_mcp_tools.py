@@ -105,7 +105,7 @@ def test_every_mcp_path_maps_to_a_catalog_action_and_every_mcp_action_has_its_to
 def test_the_tool_list_is_the_common_set_and_the_task_tools(tmp_path: Path) -> None:
     assert set(make_tools(tmp_path).tools) == {
         "describe_schema", "search", "get", "list", "list_activity", "create", "update",
-        "link", "unlink", "add_external_ref", "remove_external_ref",
+        "link", "unlink", "add_external_ref", "remove_external_ref", "list_external_refs",
         "set_task_status", "assign_task", "add_task_note",
     }  # fmt: skip
 

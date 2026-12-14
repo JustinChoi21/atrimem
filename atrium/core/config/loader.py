@@ -36,6 +36,7 @@ from atrium.core.config.schema import (
     McpConfig,
     MeetingsConfig,
     MetricsConfig,
+    MirrorConfig,
     ReviewConfig,
     SearchConfig,
     ServerConfig,
@@ -62,6 +63,8 @@ MAX_SEARCH_WEIGHT = 100.0  # a search column weight (#108): 0 (not counted) up t
 _CURRENCY = re.compile(r"[A-Z]{3}")
 _BASE_URL = re.compile(r"https?://[^\s/]+(/[^\s]*)?")
 _PAGE_ID = re.compile(r"W-[1-9][0-9]*")
+# An AI connection's key: a personal access token or an OAuth grant (`[mirror] connection`).
+_CONNECTION = re.compile(r"(pat|oauth)-[1-9][0-9]*")
 PAGE_TYPE = "page"
 _CLOCK = re.compile(r"([01][0-9]|2[0-3]):[0-5][0-9]")
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
@@ -82,7 +85,7 @@ PROXY_NETWORKS: tuple[_Network, ...] = tuple(
 _IPV4_MAPPED = ipaddress.IPv6Network("::ffff:0:0/96")
 CORE_SECTIONS = (
     "company", "server", "types", "meetings", "skins", "auth", "mcp", "backup", "bootstrap",
-    "docs", "lint", "index", "metrics", "search", "capture", "review", "console",
+    "docs", "lint", "index", "metrics", "search", "capture", "review", "console", "mirror",
 )  # fmt: skip
 # Sections the core read once and an extension owns now (ADR-017 ⑦ C4 · #148). With no installed
 # extension claiming one, it is ignored with a warning — an existing config still starts. Any other
@@ -443,6 +446,9 @@ def parse_config(
         search=_search(readers["search"]),
         review=_review(readers["review"], types),
         console=ConsoleConfig(theme=readers["console"].string("theme", "light", choices=THEMES)),
+        mirror=MirrorConfig(
+            readers["mirror"].string("connection", "", pattern=_CONNECTION) or None
+        ),
         always_on=types.always_on,
         extensions=_extension_sections(raw, sections, problems),
     )

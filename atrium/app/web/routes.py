@@ -25,6 +25,9 @@ class Access(StrEnum):
     # answers 404 unless `[capture] inbox` is set. `GET /capture` is the one-field screen
     # (issue 134): a signed-in member only — a stranger is sent to sign in and back.
     CAPTURE = "capture"
+    # `GET /feeds/{token}/tasks.ics` (ADR-023): only the `feed` token in the address — no session,
+    # no Authorization header, no cookie. Any other token is the same 404. Listed in REQ_010_PUBLIC.
+    FEED = "feed"
 
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -37,6 +40,8 @@ MCP_PATH = "/mcp"
 CONSENT_PATH = "/oauth/authorize"  # SCR-092 — the member allows or denies an MCP client
 LANGUAGE_PATH = "/nav/language"  # the sidebar's language switch (issue 170)
 CAPTURE_PATH = "/capture"  # a note saved into the inbox page, and its screen (ADR-022 · REQ-113)
+FEED_PREFIX = "/feeds/"
+FEED_PATH = FEED_PREFIX + "{token}/tasks.ics"  # the read-only task feed (ADR-023)
 
 # The SDK's OAuth endpoints (`mcp.server.auth.routes` — paths fixed by the SDK, I-09). A test checks
 # that the SDK still serves exactly these paths and methods.
@@ -61,6 +66,7 @@ REQ_010_PUBLIC: dict[str, str] = {
     OAUTH_TOKEN_PATH: "OAuth token — code + PKCE or refresh token (I-09)",
     OAUTH_REGISTER_PATH: "OAuth dynamic client registration (I-09)",
     OAUTH_REVOKE_PATH: "OAuth token revocation (I-09)",
+    FEED_PATH: "read-only task feed — only a `feed` token in the address, else 404 (ADR-023)",
 }
 
 
@@ -77,7 +83,7 @@ class RouteSpec:
     @property
     def needs_csrf(self) -> bool:
         """Every state-changing browser request carries the CSRF token (cookie-authenticated)."""
-        cookieless = self.access in (Access.BEARER, Access.OAUTH)
+        cookieless = self.access in (Access.BEARER, Access.OAUTH, Access.FEED)
         return not cookieless and bool(self.methods - SAFE_METHODS)
 
 
@@ -135,11 +141,15 @@ TYPE_ROUTES: tuple[RouteSpec, ...] = (
 
 TASKS = "/tasks"
 TASK = TASKS + "/{entity_id}"
+TASK_CALENDAR = TASKS + "/calendar"  # SCR-013 (issue 220) — open tasks by due date
 
-# Tasks' work-flow posts (SCR-010 · 011 — I-10): quick add, bulk Set status / Assign / Claim (one
-# command = one commit) and the detail screen's status, assignee and progress notes. Tasks draw
-# their list and detail over the common routes (`EntityPages.add_flow`); these come before them.
+# Tasks' calendar (SCR-013) and work-flow posts (SCR-010 · 011 — I-10): quick add, bulk Set
+# status / Assign / Claim (one command = one commit) and the detail screen's status, assignee and
+# progress notes. Tasks draw their list and detail over the common routes
+# (`EntityPages.add_flow`); these come before them, so `/tasks/calendar` is never a task id.
 TASK_ROUTES: tuple[RouteSpec, ...] = (
+    # The due-date calendar (SCR-013) — a screen, not a post; it reads with `task.list`.
+    RouteSpec(TASK_CALENDAR, "task_calendar", Access.SESSION),
     RouteSpec(TASKS + "/quick", "task_quick", Access.SESSION, _POST, "task.create"),
     RouteSpec(TASKS + "/bulk/status", "task_bulk_status", Access.SESSION, _POST, "task.set_status"),
     RouteSpec(TASKS + "/bulk/assign", "task_bulk_assign", Access.SESSION, _POST, "task.assign"),
@@ -207,6 +217,12 @@ MAP_ROUTES: tuple[RouteSpec, ...] = (
     RouteSpec(MAP_PATH + "/data", "map_data", Access.SESSION),
 )
 
+LINKS_PATH = "/links"
+
+# Links (SCR-078 · issue 221): every external reference grouped by host, read only — like the map it
+# needs the service; without one it answers 404 and the sidebar shows no Links.
+LINKS_ROUTES: tuple[RouteSpec, ...] = (RouteSpec(LINKS_PATH, "links", Access.SESSION),)
+
 SYSTEM_PATH = "/settings/system"
 CONNECTIONS_PATH = "/settings/connections"
 
@@ -226,6 +242,14 @@ CONNECTION_ROUTES: tuple[RouteSpec, ...] = (
         _POST,
         "connection.set_sensitive_read",
     ),
+    # The calendars whose events are sensitive (ADR-025 ⑥ · issue 243) — an admin's list.
+    RouteSpec(
+        CONNECTIONS_PATH + "/sensitive-calendars",
+        "sensitive_calendars",
+        Access.SESSION,
+        _POST,
+        "event.set_sensitive_calendars",
+    ),
 )
 
 # Console routes built so far. The static mount is listed so the ledger covers it too.
@@ -243,10 +267,12 @@ ROUTES: tuple[RouteSpec, ...] = (
     # MCP Streamable HTTP (ADR-010) — the SDK's bearer middleware checks the token (I-08).
     RouteSpec(MCP_PATH, "mcp", Access.BEARER, frozenset({"GET", "POST", "DELETE"})),
     RouteSpec(CAPTURE_PATH, "capture", Access.CAPTURE, _GET_POST, "page.create"),
+    RouteSpec(FEED_PATH, "feed", Access.FEED),
     *OAUTH_ROUTES,
     RouteSpec(CONSENT_PATH, "oauth_consent", Access.SESSION, _GET_POST),
     *ACTIVITY_ROUTES,
     *MAP_ROUTES,
+    *LINKS_ROUTES,
     *DOCS_ROUTES,
     *SYSTEM_ROUTES,
     *CONNECTION_ROUTES,

@@ -30,6 +30,7 @@
 <nav class="view-switch" aria-label="{{ t('tasks.view.label') }}">
   <a href="{{ list_url }}"{% if not board %} aria-current="page"{% endif %}>{{ t('tasks.view.list') }}</a>
   <a href="{{ board_url }}"{% if board %} aria-current="page"{% endif %}>{{ t('tasks.view.board') }}</a>
+  <a href="{{ calendar_url }}">{{ t('tasks.view.calendar') }}</a>
 </nav>
 
 {% if not board %}

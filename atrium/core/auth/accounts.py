@@ -4,9 +4,14 @@ An account is a `member` Person (ARCHITECTURE §7). People live in company data,
 `Members` lookup for them (the wiring passes the service's); the passwords, sessions and links live
 in the auth tables (`AuthStore`). A member who is not active — deactivated or retracted — cannot
 sign in, keep a session or use a link.
+
+Sign-in cost limits (2026-12-12 internal security audit C9): an email past `MAX_EMAIL_LENGTH` is a
+wrong sign-in before it becomes a rate-limit key or costs a password check, and at most
+`MAX_PARALLEL_PASSWORD_CHECKS` scrypt checks (64 MiB each) run at once — the rest wait their turn.
 """
 
 import asyncio
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -70,6 +75,18 @@ class PasswordError(ValueError):
         self.code = code
 
 
+MAX_EMAIL_LENGTH = 254  # RFC 5321's longest address path, less the angle brackets
+MAX_PARALLEL_PASSWORD_CHECKS = 2  # scrypt checks at once, across all sign-ins
+
+_password_checks = threading.BoundedSemaphore(MAX_PARALLEL_PASSWORD_CHECKS)
+
+
+def _checked_password(password: str, stored: str) -> bool:
+    """`verify_password`, waiting for one of the `MAX_PARALLEL_PASSWORD_CHECKS` slots."""
+    with _password_checks:
+        return verify_password(password, stored)
+
+
 def normalize_email(email: str) -> str:
     return email.strip().lower()
 
@@ -113,11 +130,13 @@ class Accounts:
         """`known_device`: the browser has signed in to this email before — the account lock does
         not hold it (atrium/core/auth/ratelimit.py · issue #199)."""
         email = normalize_email(email)
+        if len(email) > MAX_EMAIL_LENGTH:
+            return SignIn(SignInOutcome.WRONG)
         keys = self.limiter.keys(email, ip)
         if self.limiter.blocked(keys, known_device):
             return SignIn(SignInOutcome.LIMITED)
         member, stored = self._lookup(email)
-        return self._finish(keys, member, verify_password(password, stored))
+        return self._finish(keys, member, _checked_password(password, stored))
 
     async def sign_in_async(
         self, email: str, password: str, ip: str | None, known_device: bool = False
@@ -125,11 +144,13 @@ class Accounts:
         """`sign_in` for the console: scrypt runs in a worker thread so the event loop keeps
         serving other requests (issue #32). The database is touched only on the loop's thread."""
         email = normalize_email(email)
+        if len(email) > MAX_EMAIL_LENGTH:
+            return SignIn(SignInOutcome.WRONG)
         keys = self.limiter.keys(email, ip)
         if self.limiter.blocked(keys, known_device):
             return SignIn(SignInOutcome.LIMITED)
         member, stored = self._lookup(email)
-        matches = await asyncio.to_thread(verify_password, password, stored)
+        matches = await asyncio.to_thread(_checked_password, password, stored)
         return self._finish(keys, member, matches)
 
     def session_member(self, token: str) -> Member | None:

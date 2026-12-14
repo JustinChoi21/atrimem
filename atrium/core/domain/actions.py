@@ -31,11 +31,16 @@ class NamedAction:
 NAMED_ACTIONS: tuple[NamedAction, ...] = (
     NamedAction("schema.describe", Grade.READ, Role.MEMBER, "describe_schema", writes=False),
     NamedAction("activity.list", Grade.READ, Role.MEMBER, "list_activity", writes=False),
+    # A few days of events and open tasks in one short answer (ADR-025 · REQ-035 · issue 244).
+    NamedAction("agenda.list", Grade.READ, Role.MEMBER, "agenda", writes=False, needs=("event",)),
     # One commit with its events — the console's commit detail (SCR-051); no MCP tool.
     NamedAction("activity.get", Grade.READ, Role.MEMBER, None, writes=False),
     # Every live page, task and person with its area and the links between them, capped — the
     # console's memory map (#159). No MCP tool: a whole-store answer is too large per agent call.
     NamedAction("graph.overview", Grade.READ, Role.MEMBER, None, writes=False),
+    # Every external reference with the objects that carry it — the console's `/links`, its
+    # reverse lookup on detail screens (#221) and the agents' "what links to this folder" (#222).
+    NamedAction("external_ref.list", Grade.READ, Role.MEMBER, "list_external_refs", writes=False),
     NamedAction("link.add", Grade.WRITE, Role.MEMBER, "link", writes=True),
     NamedAction("link.remove", Grade.WRITE, Role.MEMBER, "unlink", writes=True),
     NamedAction("external_ref.add", Grade.WRITE, Role.MEMBER, "add_external_ref", writes=True),
@@ -63,6 +68,9 @@ NAMED_ACTIONS: tuple[NamedAction, ...] = (
     # Sensitive marking (ADR-021 · #121): only an admin, never an AI — no MCP tool.
     NamedAction("page.set_sensitive", Grade.HUMAN, Role.ADMIN, None, True, ("page",)),
     NamedAction("task.set_sensitive", Grade.HUMAN, Role.ADMIN, None, True, ("task",)),
+    NamedAction("event.set_sensitive", Grade.HUMAN, Role.ADMIN, None, True, ("event",)),
+    # The calendars whose events are all sensitive (ADR-025 ⑥ · #243): the same — an admin only.
+    NamedAction("event.set_sensitive_calendars", Grade.HUMAN, Role.ADMIN, None, True, ("event",)),
     # A connection's sensitive read switch (ADR-021 ⑥ · #124): an admin in the console only — no
     # MCP tool and no CLI command (tests/test_sensitive_switch_policy.py).
     NamedAction("connection.set_sensitive_read", Grade.HUMAN, Role.ADMIN, None, writes=True),

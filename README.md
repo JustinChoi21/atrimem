@@ -5,6 +5,8 @@ server that you run yourself. You read and edit them in a web console; Claude, C
 and write the same pages over [MCP](https://modelcontextprotocol.io) (Model Context Protocol). Every change,
 by a person or an AI, is recorded and can be reviewed and undone.
 
+Website: [atrimem.com](https://atrimem.com)
+
 > Status: early (v0.1). The command is `atrimem`. The project's code name is **Atrium**: the Python module
 > (`atrium`), the config file and the deploy files keep that name, and `atrium` works as a second name for
 > the same command.

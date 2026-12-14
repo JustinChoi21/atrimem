@@ -46,7 +46,9 @@ def test_minimal_config_takes_documented_defaults() -> None:
     assert config.company.timezone == "UTC"
     assert config.meetings.agenda_limit == 3
     assert config.backup.slots == 7
-    assert config.enabled_types == frozenset({"person", "task", "page"})  # every defined type
+    assert config.enabled_types == frozenset(
+        {"person", "task", "page", "event"}
+    )  # every defined type
     assert config.extensions == {}
     assert config.warnings == ()
     assert config.bootstrap_users == ()

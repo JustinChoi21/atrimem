@@ -5,6 +5,7 @@ deleting rows is reserved for the purge and housekeeping modules (ADR-004 ③). 
 (`removed_seq IS NULL`) count. Only `atrium/core/service` writes here.
 """
 
+import json
 import sqlite3
 from collections.abc import Collection
 from dataclasses import dataclass
@@ -62,6 +63,29 @@ def links_of(conn: sqlite3.Connection, object_id: str, hidden: Collection[str] =
         (object_id, object_id, *from_ids, *to_ids),
     )
     return [Link(f, r, t, int(s)) for f, r, t, s in rows]
+
+
+def outgoing(
+    conn: sqlite3.Connection, from_ids: Collection[str], rel: str, hidden: Collection[str] = ()
+) -> dict[str, list[str]]:
+    """The `to` ends of each object's live `rel` links, in `links_of` order — for many objects in
+    one query (#218). A link with an end in `hidden` is left out, as `links_of` leaves it out."""
+    wanted = sorted(set(from_ids))
+    if not wanted:
+        return {}
+    from_kept, from_hidden = leave_out("from_id", hidden)
+    to_kept, to_hidden = leave_out("to_id", hidden)
+    marks = ", ".join("?" for _ in wanted)
+    rows = conn.execute(
+        "SELECT from_id, to_id FROM links "
+        f"WHERE from_id IN ({marks}) AND rel = ? AND removed_seq IS NULL "
+        f"AND {from_kept} AND {to_kept} ORDER BY created_seq, rel, from_id, to_id",
+        (*wanted, rel, *from_hidden, *to_hidden),
+    )
+    found: dict[str, list[str]] = {}
+    for from_id, to_id in rows:
+        found.setdefault(str(from_id), []).append(str(to_id))
+    return found
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,3 +191,28 @@ def objects_with_ref(conn: sqlite3.Connection, system_id: str | None, ext_id: st
         (system_id, ext_id),
     )
     return [str(object_id) for (object_id,) in rows]
+
+
+def live_external_refs(conn: sqlite3.Connection, hidden: Collection[str] = ()) -> list[StoredRef]:
+    """Every live reference, oldest first — those on an object in `hidden` (sensitive items a
+    connection may not read — ADR-021 ⑧) left out in the query (#221)."""
+    kept, hidden_ids = leave_out("object_id", hidden)
+    rows = conn.execute(
+        f"SELECT {_REF_COLUMNS} FROM external_refs WHERE removed_seq IS NULL AND {kept} "
+        "ORDER BY id",
+        hidden_ids,
+    )
+    return [_stored_ref(row) for row in rows]
+
+
+def live_titles(
+    conn: sqlite3.Connection, table: str, title_column: str, ids: Collection[str]
+) -> dict[str, str | None]:
+    """The title of each row of `table` with one of `ids` that is not retracted — one query."""
+    wanted = json.dumps(sorted(set(ids)))
+    rows = conn.execute(
+        f"SELECT id, {ident(title_column)} FROM {ident(table)} "
+        "WHERE id IN (SELECT value FROM json_each(?)) AND retracted = 0",
+        (wanted,),
+    )
+    return {str(i): None if t is None else str(t) for i, t in rows}

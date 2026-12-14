@@ -40,6 +40,7 @@ from atrium.core.auth.oauth import (
     OPEN_REQUESTS_PER_CLIENT,
     REFRESH_PREFIX,
     UNUSED_CLIENT_CAP,
+    consent_cookie,
 )
 from atrium.core.auth.redirects import CHATGPT_CALLBACK, CLAUDE_CALLBACK
 from atrium.core.contracts.datafolder import DataFolder
@@ -333,6 +334,54 @@ def test_the_consent_screen_names_client_member_return_host_and_scopes(
     assert page.headers["x-frame-options"] == "DENY"
     read_only = consent_page(client, authorize_path(client_id, pkce()[1], scope="read"))
     assert 'value="write"' not in read_only.text
+
+
+def test_the_consent_redirect_binds_the_request_to_this_browser(client: TestClient) -> None:
+    client_id = register(client)["client_id"]
+    sent = client.get(authorize_path(client_id, pkce()[1]), follow_redirects=False)
+    token = query_of(sent.headers["location"])["request"]
+    cookie = sent.headers["set-cookie"]
+    assert cookie.startswith(f"{consent_cookie(token)}=1; ")
+    for attribute in ("Path=/oauth/authorize", "HttpOnly", "SameSite=Lax", "Secure", "Max-Age=600"):
+        assert attribute in cookie
+
+
+def test_a_consent_link_from_another_browser_cannot_be_answered(
+    assembled: Assembled, client: TestClient
+) -> None:
+    """Someone registers a client, starts `/authorize` in their own browser and sends the consent
+    link to a member (2026-12-12 internal security audit C4): the member's browser lacks the
+    request's cookie, so the screen says so and an Allow is refused; the request stays open."""
+    client_id = register(client, client_name="ChatGPT")["client_id"]
+    sent = client.get(authorize_path(client_id, pkce()[1]), follow_redirects=False)
+    link = sent.headers["location"].removeprefix(BASE_URL)
+    token = query_of(link)["request"]
+    client.cookies.delete(consent_cookie(token))  # the stranger's browser kept it
+    sign_in(client)
+    page = client.get(link)
+    assert page.status_code == 403
+    assert "This request was started in another browser." in page.text
+    assert 'name="decision"' not in page.text
+    form = {
+        CSRF_FIELD: client.cookies[CSRF_COOKIE],
+        "request": token,
+        "decision": "allow",
+        "scope": "write",
+    }
+    refused = client.post("/oauth/authorize", data=form, follow_redirects=False)
+    assert refused.status_code == 403
+    assert assembled.oauth.pending(token) is not None
+    assert assembled.oauth.connections() == []
+
+
+def test_the_client_name_is_shown_as_unverified(client: TestClient) -> None:
+    client_id = register(client)["client_id"]
+    sign_in(client)
+    page = consent_page(client, authorize_path(client_id, pkce()[1]))
+    assert (
+        f"&#34;{CLIENT_NAME}&#34; is the name the app gave itself when it registered." in page.text
+        or f"&quot;{CLIENT_NAME}&quot; is the name the app gave itself" in page.text
+    )
 
 
 def test_deny_sends_access_denied_back_with_the_state_and_issuer(client: TestClient) -> None:

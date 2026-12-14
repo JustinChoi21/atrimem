@@ -57,7 +57,7 @@ def test_person_grades_contacts_write_members_human_admin() -> None:
     assert person.actions["purge"].resolve({}) == (Grade.HUMAN, Role.ADMIN)
 
 
-def test_registry_type_names_are_the_reserved_twelve() -> None:
+def test_registry_type_names_are_the_reserved_thirteen() -> None:
     assert set(TYPE_PREFIXES) == RESERVED_TYPES
     registry = load_registry()
     assert {t.name for t in registry.types if t.always_on} == {"person", "task"}
@@ -143,7 +143,7 @@ def test_unknown_type_name_and_relation_target_are_refused(tmp_path: Path) -> No
     with pytest.raises(RegistryError) as caught:
         load_registry(types_dir_with(tmp_path, client=bad))
     problems = "\n".join(caught.value.problems)
-    assert "type.name: 'client' is not one of the twelve types" in problems
+    assert "type.name: 'client' is not one of the thirteen types" in problems
     assert "relations[0].to: unknown type 'galaxy'" in problems
 
 
@@ -171,7 +171,7 @@ def test_two_types_cannot_share_a_table(tmp_path: Path) -> None:
 def test_page_mentions_are_drawn_from_the_body_and_owned_by_the_write_function() -> None:
     registry = load_registry()
     mentions = next(r for r in registry.get("page").relations if r.rel == "mentions")
-    assert (mentions.to, mentions.from_text) == (("page", "task"), "body")
+    assert (mentions.to, mentions.from_text) == (("page", "task", "event"), "body")
     assert registry.owned("page", "mentions") and registry.owned("page", "child_of")
     assert not registry.owned("page", "about")
 

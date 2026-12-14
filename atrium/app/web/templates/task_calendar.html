@@ -1,0 +1,81 @@
+{# SCR-013 — Tasks' due-date calendar (SCREENS §5 · issue 220): a month (default) or a week of open
+   tasks by due date, overdue ones grouped above. No JS (ADR-007): views, periods and filters are
+   links and a GET form, and every link keeps the filters (`TaskPages._calendar_links`). #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% block topbar_action %}<a class="btn btn-primary btn-sm" href="{{ spec.form.new_path }}">{{ t('tasks.new') }}</a>{% endblock %}
+{% macro task_line(row) -%}
+<li class="cal-task">
+  {{ ui.badge('types.task.values.priority.' ~ row.priority, 'accent' if row.priority == 'p1' else 'neutral') }}
+  <a href="{{ row.href }}">{{ ent.label(row.cells.title) }}</a>
+  {% if not row.cells.assignee.empty %}<span class="cal-meta">{{ ent.label(row.cells.assignee) }}</span>{% else %}<span class="cal-meta muted">{{ t('tasks.unassigned') }}</span>{% endif %}
+  {% if row.source and row.source != 'direct' %}{{ ui.badge('types.task.values.source.' ~ row.source) }}{% endif %}
+  {% if row.overdue %}{{ ui.badge('tasks.overdue', 'err') }}{% endif %}
+</li>
+{%- endmacro %}
+{% block content %}
+{% call ui.page_head(screen.title_key, 'task_calendar') %}<a class="btn btn-primary" href="{{ spec.form.new_path }}">{{ t('tasks.new') }}</a>{% endcall %}
+
+<nav class="view-switch" aria-label="{{ t('tasks.view.label') }}">
+  <a href="{{ links.list }}">{{ t('tasks.view.list') }}</a>
+  <a href="{{ links.board }}">{{ t('tasks.view.board') }}</a>
+  <a href="{{ links.today }}" aria-current="page">{{ t('tasks.view.calendar') }}</a>
+</nav>
+
+<div class="cal-tools">
+  <h2 class="cal-period">{% if query.span == 'week' %}{{ t('tasks.calendar.week_title', start=first.isoformat(), end=last.isoformat()) }}{% else %}{{ t('tasks.calendar.month_title', month=t(month_key), year=anchor.year) }}{% endif %}</h2>
+  <nav class="cal-nav" aria-label="{{ t('tasks.calendar.period') }}">
+    <a class="btn btn-sm" href="{{ links.previous }}" rel="prev">{{ t('tasks.calendar.previous') }}</a>
+    <a class="btn btn-sm" href="{{ links.today }}">{{ t('tasks.calendar.today') }}</a>
+    <a class="btn btn-sm" href="{{ links.next }}" rel="next">{{ t('tasks.calendar.next') }}</a>
+  </nav>
+  <nav class="view-switch cal-span" aria-label="{{ t('tasks.calendar.span') }}">
+    <a href="{{ links.month }}"{% if query.span == 'month' %} aria-current="page"{% endif %}>{{ t('tasks.calendar.month') }}</a>
+    <a href="{{ links.week }}"{% if query.span == 'week' %} aria-current="page"{% endif %}>{{ t('tasks.calendar.week') }}</a>
+  </nav>
+</div>
+
+<details class="list-filters cal-filters"{% if query.filters %} open{% endif %}>
+  <summary>{{ t('list.filters') }}</summary>
+  <form method="get" action="{{ screen.path }}">
+    {% if query.span != 'month' %}<input type="hidden" name="view" value="{{ query.span }}">{% endif %}
+    {% if query.anchor %}<input type="hidden" name="date" value="{{ query.anchor.isoformat() }}">{% endif %}
+    {% for f in filters %}
+    <label>{{ t(f.label_key) }}
+      <select name="{{ f.name }}">
+        <option value="">{{ t('tasks.calendar.any_open') if f.name == 'status' else t('list.any') }}</option>
+        {% for option in f.options %}
+        <option value="{{ option.value }}"{% if query.filters.get(f.name) == option.value %} selected{% endif %}>{{ option.text if option.text is not none else t(option.label_key) }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endfor %}
+    <button class="btn" type="submit">{{ t('list.apply') }}</button>
+    {% if query.filters %}<a href="{{ links.clear }}">{{ t('list.clear_filters') }}</a>{% endif %}
+  </form>
+</details>
+
+{% if overdue %}
+<section class="cal-overdue" aria-labelledby="cal-overdue-head">
+  <h2 id="cal-overdue-head">{{ t('tasks.calendar.overdue', count=overdue_total) }}</h2>
+  <ul class="cal-tasks">{% for row in overdue %}{{ task_line(row) }}{% endfor %}</ul>
+  {% if overdue_total > overdue|length %}<p class="hint"><a href="{{ links.overdue }}">{{ t('tasks.calendar.more_overdue', count=overdue_total - overdue|length) }}</a></p>{% endif %}
+</section>
+{% endif %}
+
+{% if empty %}<p class="hint cal-empty">{{ t('tasks.calendar.empty_week' if query.span == 'week' else 'tasks.calendar.empty_month') }}</p>{% endif %}
+{% if total > shown %}<p class="hint">{{ t('tasks.calendar.truncated', shown=shown, total=total) }}</p>{% endif %}
+
+<div class="calendar calendar-{{ query.span }}">
+  <div class="cal-head" aria-hidden="true">{% for key in weekdays %}<span>{{ t(key) }}</span>{% endfor %}</div>
+  <ol class="cal-days">
+    {% for day in days %}
+    <li class="cal-day{% if not day.in_period %} cal-out{% endif %}{% if day.is_today %} cal-today{% endif %}{% if day.tasks %} cal-has{% endif %}"{% if day.is_today %} aria-current="date"{% endif %}>
+      <h3 class="cal-date"><time datetime="{{ day.iso }}"><span class="visually-hidden">{{ t(day.weekday_key) }} {{ day.iso }}</span><span aria-hidden="true"><span class="cal-wd">{{ t(day.weekday_key) }} </span>{{ day.day.day }}</span></time>{% if day.is_today %} <span class="cal-today-label">{{ t('tasks.calendar.today') }}</span>{% endif %}</h3>
+      {% if day.tasks %}<ul class="cal-tasks">{% for row in day.tasks %}{{ task_line(row) }}{% endfor %}</ul>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+{% endblock %}

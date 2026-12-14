@@ -78,6 +78,12 @@ WEEKDAY_SLOTS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 _ALLOWED_TOP = frozenset({MANIFEST_NAME, DB_NAME, *ARCHIVED_DIRS})
 
 
+PLAINTEXT_REFUSED = (
+    "{name} is not encrypted, but this install seals its backups ([backup] recipients) — "
+    "restore a sealed archive, or pass --allow-plaintext if you made this one yourself"
+)
+
+
 class BackupError(RuntimeError):
     """A backup could not be made or an archive could not be restored. The message says why."""
 
@@ -523,6 +529,7 @@ def restore_archive(
     force: bool = False,
     identity: str | None = None,
     namespaces: Sequence[Namespace] = (),
+    require_sealed: bool = False,
 ) -> RestoreResult:
     """Restore `archive` into `folder`. An existing database is replaced only with `force`.
 
@@ -530,7 +537,12 @@ def restore_archive(
     restore's temporary folder — in the system's temporary folder, not the data folder (0700) —
     which is removed afterwards. `namespaces` are the installed extensions' migrations: a database
     newer than one of them is refused before anything is replaced (`SchemaTooNewError`).
+    `require_sealed` (an install that seals its backups) refuses a plaintext archive before
+    anything is read or replaced — someone who can write to the backup store but cannot decrypt
+    it must not be able to plant an archive of their own.
     """
+    if require_sealed and not seal.is_sealed(archive):
+        raise BackupError(PLAINTEXT_REFUSED.format(name=archive.name))
     if folder.db.exists() and not force:
         raise BackupError(
             f"{folder.db} already exists — pass --force to replace it "

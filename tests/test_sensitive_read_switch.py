@@ -250,6 +250,7 @@ def _calls(service: Service) -> list[tuple[str, Mapping[str, Any]]]:
         ("unlink", {"from": page, "rel": "about", "to": task}),
         ("add_external_ref", {"object": page, "ext_id": "X-1"}),
         ("remove_external_ref", {"object": page, "ref": 1}),
+        ("list_external_refs", {"ext_id_prefix": "X-"}),
         ("set_task_status", {"id": task, "status": "ready"}),
         ("assign_task", {"id": task, "assignee": MEMBER}),
         ("add_task_note", {"id": task, "body": "Progress."}),

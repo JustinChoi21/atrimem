@@ -6,8 +6,9 @@ No Starlette here: `server.py` takes the request apart (who is calling, the fiel
 - **Who.** A personal access token of scope `capture` in `Authorization: Bearer` (a phone
   shortcut), or a signed-in member whose request carries the CSRF token (the web screen). A `read`
   or `write` token is refused here (403) just as a `capture` token is refused at `/mcp` (401) —
-  each door takes its own tokens. The token is a connection (`pat-<n>` — ADR-021), so a note under a
-  sensitive inbox is the same blind write as an MCP page under a sensitive parent (decision C).
+  each door takes its own tokens; a `feed` token (ADR-023) gets the 401 of an unknown token. The
+  token is a connection (`pat-<n>` — ADR-021), so a note under a sensitive inbox is the same blind
+  write as an MCP page under a sensitive parent (decision C).
 - **What.** `text` (required), `url` and `source` (optional), as JSON or form fields. The page is
   `atrium/core/domain/capture.py`'s: a child of `[capture] inbox`, kind `note`, made by
   `page.create` through the write function, so the boundary check (REQ-008), the change log and the
@@ -175,9 +176,10 @@ class CaptureDesk:
     # -- who ------------------------------------------------------------------------------------
 
     def bearer(self, token: str) -> Capturer | CaptureAnswer:
-        """The member a `capture` token belongs to; 401 for no live token, 403 for another scope."""
+        """The member a `capture` token belongs to; 401 for no live token or a `feed` token (it
+        opens only the task feed — ADR-023 ②), 403 for another scope."""
         found = self.tokens.verify(token)
-        if found is None:
+        if found is None or found.scope is TokenScope.FEED:
             return UNAUTHORIZED_ANSWER
         if found.scope is not TokenScope.CAPTURE:
             return refusal(FORBIDDEN, "insufficient_scope")

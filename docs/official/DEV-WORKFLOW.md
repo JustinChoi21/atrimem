@@ -1,6 +1,6 @@
 # DEV-WORKFLOW — 개발 환경 · Git · 기여 흐름
 
-> **유형**: 운영-런북 · **정본여부**: 정본 · **갱신**: 2026-12-11
+> **유형**: 운영-런북 · **정본여부**: 정본 · **갱신**: 2026-12-13
 
 이 문서는 `AGENTS.md`의 「Environment and commands」「Git, issues and PRs」 절이 가리키는 정본이다. 사람 기여자와 AI 코딩 세션이
 같은 절차를 따른다(영어 요약은 `CONTRIBUTING.md`).
@@ -66,8 +66,9 @@ dev 머지는 메인테이너가 `python .github/scripts/merge_gate.py <PR#>`로
 | 2~5 | 사람 판단 필요 — main 대상 · 결정·불변식 경로 변경 · `AC 밖 판단` 표기 · AC 미완료 | 우회하지 않고 보고 |
 | 10~16 | 기계 조건 미달 — base · draft · mergeable · checks · 리뷰 · 이슈 참조 · `Docs:` 줄 | 고친 뒤 다시 호출 |
 
-결정·불변식 경로(`docs/decisions/` · REQUIREMENTS · import 규칙·정책 스캔 테스트 · CI 설정)를 바꾸는 PR은 사람이 머지한다.
+결정·불변식 경로(`docs/decisions/` · REQUIREMENTS · import 규칙·정책 스캔 테스트 · `ops/` · `.github/`)를 바꾸는 PR은 사람이 머지한다.
 참조 이슈에 `decision-preapproved` 라벨이 있으면 예외다 — 메인테이너가 그 변경을 미리 승인했다는 표시다(ADR-018 ④).
+게이트는 판정한 head 커밋만 머지한다(`gh pr merge --match-head-commit`) — 판정 뒤에 푸시가 있으면 GitHub가 머지를 거절하니 다시 부른다(ADR-018 Amendment 2026-12-13).
 
 ## 코드→문서 동기
 

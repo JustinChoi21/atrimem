@@ -10,7 +10,8 @@ accounts (sign-in — ADR-006) → personal access tokens and OAuth grants → c
 (ARCHITECTURE §2.1), with the checkout's `docs/` read only at `/docs` when `[docs] enabled` (issue
 #49) — a wheel install has no `docs/`, so there `/docs` stays 404 and the reason is kept on
 `Assembled.docs_problem` for `serve` to print as a warning (#145) — and `POST /capture` into the
-inbox page when `[capture] inbox` is set (ADR-022). The daily backup schedule (`[backup]` — REQ-084)
+inbox page when `[capture] inbox` is set (ADR-022) — and the read-only task feed at
+`/feeds/<token>/tasks.ics` (ADR-023). The daily backup schedule (`[backup]` — REQ-084)
 is built here too and runs while `atrium serve` does; with `[backup] recipients` set, start-up first
 checks that `age` can seal to them. When it cannot, Atrium still starts — refusing would take the
 wiki and MCP down without protecting anything — and the problem is kept on
@@ -67,6 +68,8 @@ from atrium.app.web.connection_pages import ConnectionPages
 from atrium.app.web.docs import DocsLibrary
 from atrium.app.web.entity_pages import EntityPages
 from atrium.app.web.extension_pages import ExtensionScreens
+from atrium.app.web.feed import FeedDesk, FeedSettings
+from atrium.app.web.link_pages import LinkPages
 from atrium.app.web.map_pages import MapPages
 from atrium.app.web.nav import with_extension_items
 from atrium.app.web.page_pages import PagePages
@@ -343,6 +346,7 @@ def build_console(
     review: ReviewConfig | None = None,
     timezone: str = "UTC",
     devices: DeviceMarks | None = None,
+    feed: FeedDesk | None = None,
 ) -> Console:
     """The console; with `service`, every switched-on type gets its common screens (I-06),
     the change log gets Activity and Review (I-07), Tasks get their work-flow screens (I-10) and
@@ -353,8 +357,10 @@ def build_console(
     `POST /capture` saves notes into the inbox page (ADR-022). With `extensions`, their templates,
     menu entries and routes join the console's (#148). `review` is `[review]`: the page kinds whose
     updates Review leaves out (#155). `timezone` is `[company] timezone`: where Today's "since
-    yesterday" starts (#158). With `service`, the memory map is at `/map` (#163). With `devices`, a
-    browser that has signed in carries a device mark the sign-in limit trusts (#199)."""
+    yesterday" starts (#158). With `service`, the memory map is at `/map` (#163) and every external
+    reference at `/links` (#221). With `devices`, a
+    browser that has signed in carries a device mark the sign-in limit trusts (#199). With `feed`,
+    `GET /feeds/<token>/tasks.ics` answers a `feed` token's calendar (ADR-023)."""
     screens = extensions or ExtensionScreens()
     if service is None:
         return Console(
@@ -402,6 +408,8 @@ def build_console(
         today,
         MapPages(service, entities),
         devices,
+        LinkPages(service, entities),
+        feed,
     )
 
 
@@ -422,6 +430,18 @@ def build_capture(
         zone=ZoneInfo(config.company.timezone),
     )
     return CaptureDesk(service, tokens, catalog, inbox, settings, clock)
+
+
+def build_feed(
+    service: Service,
+    tokens: PersonalTokens,
+    catalog: Catalog,
+    config: AtriumConfig,
+    clock: Clock = utc_now,
+) -> FeedDesk:
+    """`GET /feeds/<token>/tasks.ics` (ADR-023) — always built: only a `feed` token opens it."""
+    settings = FeedSettings(config.server.base_url, config.company.default_locale)
+    return FeedDesk(service, tokens, catalog, settings, clock)
 
 
 def build_mcp(
@@ -564,6 +584,8 @@ def assemble(
         config.enabled_types,
         base_url=config.server.base_url,
         search_weights=config.search.weights,
+        mirror_connection=config.mirror.connection,
+        agenda_zone=config.company.timezone,
     )
     accounts = build_accounts(service, clock, lifetime)
     tokens = build_tokens(service, clock)
@@ -596,6 +618,7 @@ def assemble(
         config.review,
         config.company.timezone,
         DeviceMarks(key),
+        build_feed(service, tokens, catalog, config, clock),
     )
     backups = DailyBackups(folder, backup_plan(config, platform), clock)
     warnings = (*config.warnings, *migrated.warnings)

@@ -1,0 +1,66 @@
+{# SCR-078 Links (`/links` — issue 221). `link_pages.LinkPages` reads `external_ref.list` as the viewer:
+   every external reference grouped by host, each with the objects that carry it. Filters are one GET
+   form (host · label · id prefix) and combine; chips remove one; pages of 50. Links open in a new tab
+   with `noopener`; the server never opens them. #}
+{% extends "base.html" %}
+{% import "_macros.html" as ui with context %}
+{% import "_entity.html" as ent with context %}
+{% block content %}
+{{ ui.page_head('links.title', 'links') }}
+<div class="list">
+  <form class="list-tools links-filters" method="get" action="{{ links_path }}" role="search">
+    {% for name in ('ext_id', 'url') %}{% if query.get(name) %}<input type="hidden" name="{{ name }}" value="{{ query[name] }}">{% endif %}{% endfor %}
+    <label>{{ t('links.filter.host') }}
+      <select name="host">
+        <option value="">{{ t('list.any') }}</option>
+        {% for h in hosts %}{% if h.host %}<option value="{{ h.host }}"{% if query.get('host') == h.host %} selected{% endif %}>{{ h.host }} ({{ h.count }})</option>{% endif %}{% endfor %}
+        {% if query.get('host') and query.get('host') not in hosts | map(attribute='host') %}<option value="{{ query.host }}" selected>{{ query.host }}</option>{% endif %}
+      </select>
+    </label>
+    <label>{{ t('links.filter.label') }}<input type="search" name="label" value="{{ query.get('label', '') }}"></label>
+    <label>{{ t('links.filter.prefix') }}<input type="text" name="prefix" value="{{ query.get('prefix', '') }}" placeholder="gdrive:"></label>
+    <button class="btn" type="submit">{{ t('list.apply') }}</button>
+  </form>
+  {% if chips %}
+  <ul class="chips">
+    {% for chip in chips %}
+    <li class="chip">{{ t(chip.label_key) }}: {{ chip.value }}<a href="{{ chip.remove_url }}" aria-label="{{ t('list.remove_filter') }}">×</a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="list-meta"><span>{{ t('links.count', count=total) }}</span></div>
+  {% for group in groups %}
+  <section class="panel" aria-labelledby="links-host-{{ loop.index }}">
+    <h2 id="links-host-{{ loop.index }}">{{ group.host if group.host else t('links.no_host') }}</h2>
+    <ul class="links-list">
+      {% for row in group.rows %}
+      <li>
+        {% if row.url %}<a href="{{ row.url }}" rel="noopener noreferrer" target="_blank">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}
+        {% if row.ext_id %} <code>{{ row.ext_id }}</code>{% endif %}
+        <span class="muted">— {{ t('links.on') }}</span>
+        {% for h in row.holders %}{{ ent.show(h.shown) }} <span class="muted">({{ t(h.type_key) }})</span>{% if h.sensitive %} {{ ui.badge('sensitive.badge', 'warn') }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
+        {% if row.more %} <span class="muted">{{ t('links.more', count=row.more) }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% if pages > 1 %}
+  <nav class="pager" aria-label="{{ t('list.pages') }}">
+    {% if previous_url %}<a class="btn" href="{{ previous_url }}">{{ t('list.previous') }}</a>{% endif %}
+    <span>{{ t('list.page_of', page=page, pages=pages) }}</span>
+    {% if next_url %}<a class="btn" href="{{ next_url }}">{{ t('list.next') }}</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% if not groups %}
+  {% if filtered %}
+  <section class="empty">
+    <h2>{{ t('list.no_matches') }}</h2>
+    <p><a href="{{ clear_url }}">{{ t('list.clear_filters') }}</a></p>
+  </section>
+  {% else %}
+  {{ ui.empty_state('links.empty.title', 'links.empty.body') }}
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -3,15 +3,18 @@
    the client's redirect URI, whose host is shown. `pending` is None when the request was already
    answered or expired. The screen is in the member's own language, so it has no language links.
    Anyone can register a client and send a member here, so the screen asks them to allow only a
-   connection they just started and shows when the client registered (issue #32). #}
+   connection they just started and shows when the client registered (issue #32). The client's name
+   is what it registered itself and is marked unverified; the screen answers only in the browser
+   that started the authorization (`elsewhere` otherwise — 2026-12-12 internal security audit C4). #}
 {% extends "_auth.html" %}
 {% import "_entity.html" as ent with context %}
-{% block title %}{{ t('oauth.title') if pending else t('oauth.expired_title') }}{% endblock %}
+{% block title %}{{ t('oauth.title') if pending else (t('oauth.elsewhere_title') if elsewhere else t('oauth.expired_title')) }}{% endblock %}
 {% block card %}
 {% if pending %}
 <h1>{{ t('oauth.title') }}</h1>
 <p class="auth-lead">{{ t('oauth.lead', client=pending.client_name, company=company, name=viewer.name) }}</p>
 <p class="notice notice-warn" role="note">{{ t('oauth.only_if_you_started', client=pending.client_name) }}</p>
+<p class="auth-hint">{{ t('oauth.unverified', client=pending.client_name) }}</p>
 <p class="auth-hint">{{ t('oauth.registered') }} {{ ent.show(registered) }}</p>
 <form class="auth-form" method="post" action="/oauth/authorize">
   <input type="hidden" name="{{ csrf_field }}" value="{{ csrf_token }}">
@@ -30,6 +33,9 @@
     <button class="btn" type="submit" name="decision" value="deny">{{ t('oauth.deny') }}</button>
   </div>
 </form>
+{% elif elsewhere %}
+<h1>{{ t('oauth.elsewhere_title') }}</h1>
+<p class="auth-lead">{{ t('oauth.elsewhere_body') }}</p>
 {% else %}
 <h1>{{ t('oauth.expired_title') }}</h1>
 <p class="auth-lead">{{ t('oauth.expired_body') }}</p>

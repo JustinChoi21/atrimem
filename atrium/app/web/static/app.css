@@ -306,6 +306,17 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .rel-list, .ref-list { list-style: none; margin: 0 0 8px; padding: 0; }
 .rel-list li, .ref-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 0; }
 .inline-form { display: inline; margin: 0; }
+/* Links (SCR-078 · issue 221) and the detail screen's "also on" line under an external ref. */
+.links-filters { align-items: flex-end; }
+.links-filters label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text-2); }
+.links-filters input, .links-filters select {
+  min-height: 32px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface);
+  color: var(--text-1); font: inherit; padding: 4px 8px;
+}
+.links-list { list-style: none; margin: 0; padding: 0; }
+.links-list li { padding: 6px 0; border-top: 1px solid var(--border); }
+.links-list li:first-child { border-top: 0; }
+.ref-also { flex-basis: 100%; font-size: 13px; color: var(--text-2); }
 .rel-search { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .rel-search input[type="search"], .stack-form input, .stack-form select,
 .entity-form input:not([type="checkbox"]), .entity-form select, .entity-form textarea {
@@ -374,6 +385,29 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
   min-height: 72px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
   background: var(--surface); color: var(--text-1); font: inherit; resize: vertical;
 }
+/* Calendar (SCR-013): seven columns from 768px; below, a list of days. */
+.cal-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
+.cal-period { margin: 0; font-size: 16px; }
+.cal-nav { display: flex; gap: 4px; }
+.cal-span { margin: 0; }
+.cal-filters { margin: 0 0 12px; }
+.cal-overdue { margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--err); border-radius: 8px; background: var(--err-bg); }
+.cal-overdue h2 { margin: 0 0 8px; font-size: 14px; color: var(--err); }
+.cal-empty { margin: 0 0 12px; }
+.cal-head, .cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-head { margin: 0 0 4px; font-size: 12px; color: var(--text-2); text-align: center; }
+.cal-days { list-style: none; margin: 0; padding: 0; }
+.cal-day { min-height: 96px; min-width: 0; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.calendar-week .cal-day { min-height: 200px; }
+.cal-out { background: var(--surface-2); }
+.cal-out .cal-date { color: var(--text-3); }
+.cal-today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.cal-date { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.cal-today-label { font-weight: 400; color: var(--accent); }
+.cal-tasks { list-style: none; margin: 0; padding: 0; }
+.cal-task { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 4px; font-size: 13px; overflow-wrap: anywhere; }
+.cal-meta { color: var(--text-2); font-size: 12px; }
+.cal-wd { display: none; }
 
 @media (max-width: 1023.98px) {
   .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -381,6 +415,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 @media (max-width: 767.98px) {
   .board { grid-template-columns: 1fr; }
   .quick-add { flex-wrap: wrap; }
+  .cal-head { display: none; }
+  .cal-days { grid-template-columns: 1fr; }
+  .cal-day, .calendar-week .cal-day { min-height: 0; }
+  .cal-out { display: none; }
+  .cal-wd { display: inline; }
+  .calendar-month .cal-day:not(.cal-has):not(.cal-today) { display: none; }
 }
 
 /* Pages (SCR-077): the rendered body, the revision line and History. */
@@ -426,6 +466,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1
 /* Settings › Connections (SCR-061 · issue 124): the list and each connection's three-way switch. */
 .connections-lead { margin: 0 0 14px; color: var(--text-2); }
 .connection-name { display: block; overflow-wrap: anywhere; }
+/* A task feed token's stored filters (ADR-023) under its access. */
+.feed-filters { margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
 .switch-form { margin: 0 0 6px; }
 .switch { display: inline-flex; max-width: 100%; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
 .switch-option {

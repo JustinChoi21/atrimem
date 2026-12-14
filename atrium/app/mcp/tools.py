@@ -4,11 +4,11 @@ A tool exists only for a catalog action that names it, so a human-grade action n
 common tools (`search` · `get` · `list` · `create` · `update`) take a `type` argument and run
 `<type>.<verb>`; their input schemas come from the registry (`atrium/core/registry/mcp.py`). The
 named tools (`describe_schema` · `list_activity` · `link` · `unlink` · `add_external_ref` ·
-`remove_external_ref` · the task tools · `revise_page`) map one to one onto their catalog
-actions. Every call goes through `atrium/core/service` as the token's member with `via=mcp`, the
-token name as `client`, the token's scope and its connection (`pat-<n>` · `oauth-<n>` with the
-sensitive read switch — ADR-021), so the write function checks grade, role and scope again on every
-call (REQ-007).
+`remove_external_ref` · `list_external_refs` · the task tools · `revise_page`) map one to one onto
+their catalog actions. Every call goes through `atrium/core/service` as the token's member with
+`via=mcp`, the token name as `client`, the token's scope and its connection (`pat-<n>` ·
+`oauth-<n>` with the sensitive read switch — ADR-021), so the write function checks grade, role and
+scope again on every call (REQ-007).
 
 With a `sizes` recorder (`[metrics] mcp_response_sizes` — #98) every answer of a known tool is
 measured after it is made: its text as `response_text` gives it to the client, in UTF-8 bytes,
@@ -30,6 +30,9 @@ caller, so a target the connection may not read gets no warning; the write is ne
 `type` · `target` · `ver`, without `before` / `after`. `detail=true` gives the commits exactly as
 the core's `activity.list` does (the console's shape), at most `DETAIL_PAGE` at a time.
 
+Write tools spend the calling connection's hourly write budget (`atrium/app/mcp/write_budget.py` —
+2026-12-12 internal security audit C8); past it the call is refused (`too_many_writes`) unrun.
+
 No MCP SDK import here — `atrium/app/mcp/server.py` is the only adapter file (ADR-010 ①).
 """
 
@@ -48,6 +51,7 @@ from atrium.app.mcp.longtext import (
     window_of,
     without_bodies,
 )
+from atrium.app.mcp.write_budget import WriteBudget, call_bytes
 from atrium.core.contracts.ids import InvalidIdError, parse_entity_id
 from atrium.core.contracts.metrics import McpResponseSize
 from atrium.core.contracts.records import AiConnection, Command, JsonValue, TokenScope, Via
@@ -81,6 +85,9 @@ SUMMARY_COMMIT_FIELDS = (
     "summary",
 )
 SUMMARY_EVENT_FIELDS = ("type", "target", "ver")
+REF_FILTERS = ("host", "ext_id_prefix", "ext_id", "url", "label", "object")  # list_external_refs
+REF_EXACT = ("ext_id", "url")  # filters that name one reference: its objects up to the core's cap
+REF_OBJECTS = 5  # objects per reference in a list_external_refs answer otherwise (#222)
 MESSAGE_LOCALE = "en"  # tool descriptions and refusal sentences the AI reads
 
 Text = Callable[[str, Mapping[str, object] | None], str]
@@ -109,6 +116,11 @@ NAMED_TOOL_INPUTS: dict[str, JsonSchema] = {
             "detail": {
                 "type": "boolean",
                 "description": f"true: events with before/after in full (limit <= {DETAIL_PAGE})",
+            },
+            "exclude_client": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "leave out this connection's commits, e.g. a calendar sync bridge",
             },
             "cursor": {"type": "string"},
             "limit": {"type": "integer", "minimum": 1, "maximum": MAX_PAGE},
@@ -140,8 +152,36 @@ NAMED_TOOL_INPUTS: dict[str, JsonSchema] = {
         "required": ["object", "ref"],
         "additionalProperties": False,
     },
+    # #222 — the same filters as the console's `/links` (`external_ref.list`).
+    "list_external_refs": {
+        "type": "object",
+        "properties": {
+            "host": {"type": "string", "description": "a link's host such as drive.google.com"},
+            "ext_id_prefix": {"type": "string", "description": "how ext_id starts: gdrive:"},
+            "ext_id": {"type": "string", "description": "one ext_id, exactly"},
+            "url": {"type": "string", "description": "one link, exactly"},
+            "label": {"type": "string", "description": "a part of the label (case ignored)"},
+            "object": _ID | {"description": "only references this object carries"},
+            "cursor": {"type": "string"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": MAX_PAGE},
+        },
+        "additionalProperties": False,
+    },
 }
 NAMED_TOOL_INPUTS["unlink"] = NAMED_TOOL_INPUTS["link"]
+_DAY = {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"}
+# A few days of events and open tasks (issue 244) — the core's `agenda.list` checks the window.
+NAMED_TOOL_INPUTS["agenda"] = {
+    "type": "object",
+    "properties": {
+        "from": _DAY | {"description": "first local day, YYYY-MM-DD (default today)"},
+        "to": _DAY
+        | {"description": "last local day, included (default from + 6; 31 days at most)"},
+        "calendars": {"type": "array", "items": {"type": "string"}, "maxItems": 50},
+        "include_tasks": {"type": "boolean", "description": "open tasks due then (default true)"},
+    },
+    "additionalProperties": False,
+}
 _TASK_ID = {"type": "string", "pattern": "^T-[1-9][0-9]*$", "description": "a task id such as T-42"}
 _BASE_VER = {"base_ver": {"type": "integer", "minimum": 1}}
 NAMED_TOOL_INPUTS |= {
@@ -411,9 +451,15 @@ class McpTools:
     """The tool table and the calls behind it, bound to one workspace's service."""
 
     def __init__(
-        self, service: Service, base_url: str, text: Text, sizes: SizeRecorder | None = None
+        self,
+        service: Service,
+        base_url: str,
+        text: Text,
+        sizes: SizeRecorder | None = None,
+        budget: WriteBudget | None = None,
     ) -> None:
         self.service = service
+        self.budget = WriteBudget() if budget is None else budget
         self.base_url = base_url.rstrip("/")
         self.text = text
         self.sizes = sizes  # `[metrics] mcp_response_sizes` (#98); None records nothing
@@ -428,10 +474,12 @@ class McpTools:
             "update": self._update,
             "describe_schema": self._describe,
             "list_activity": self._activity,
+            "agenda": self._agenda,
             "link": self._relation,
             "unlink": self._relation,
             "add_external_ref": self._relation,
             "remove_external_ref": self._relation,
+            "list_external_refs": self._refs,
             "set_task_status": self._task,
             "assign_task": self._task,
             "add_task_note": self._task,
@@ -460,6 +508,8 @@ class McpTools:
         try:
             if tool is None or runner is None:
                 raise Rejected(RejectCode.UNKNOWN_ACTION, params={"action": name})
+            if not tool.read_only and not self.budget.take(caller.connection.key, call_bytes(args)):
+                raise Rejected(RejectCode.TOO_MANY_WRITES)
             result = runner(name, args, caller)
         except Rejected as refused:
             return ToolResult(self._refusal(refused), error=True)
@@ -580,13 +630,38 @@ class McpTools:
     def _describe(self, tool: str, args: Mapping[str, JsonValue], caller: Caller) -> JsonValue:
         return self._read(caller, self.action_for(tool, args), {})
 
+    def _refs(self, tool: str, args: Mapping[str, JsonValue], caller: Caller) -> JsonValue:
+        """External references with the objects that carry them (#222) — the filters as sent,
+        paged like `list`. Objects carry no body; past `REF_OBJECTS` per reference they are cut
+        (`object_count` keeps the number) unless `ext_id` or `url` names the one reference."""
+        query: dict[str, JsonValue] = self._page_args(args)
+        for name in REF_FILTERS:
+            value = _text_arg(args, name, required=False)
+            if value is not None:
+                query[name] = value
+        found = self._read(caller, self.action_for(tool, args), query)
+        if any(name in query for name in REF_EXACT):
+            return found
+        assert isinstance(found, dict) and isinstance(found["items"], list)
+        items: list[JsonValue] = [
+            {**item, "objects": item["objects"][:REF_OBJECTS]}
+            if isinstance(item, dict) and isinstance(item["objects"], list)
+            else item
+            for item in found["items"]
+        ]
+        return {**found, "items": items}
+
+    def _agenda(self, tool: str, args: Mapping[str, JsonValue], caller: Caller) -> JsonValue:
+        """Events and open tasks of a few days, one line each (issue 244) — the core's answer."""
+        return self._read(caller, self.action_for(tool, args), dict(args))
+
     def _activity(self, tool: str, args: Mapping[str, JsonValue], caller: Caller) -> JsonValue:
         """Recent commits in summary, or with `detail=true` in full (#183); `since` · `until`
         bound the time as the core takes them."""
         detail = _bool_arg(args, "detail")
         query: dict[str, JsonValue] = {
             k: args[k]
-            for k in ("actor", "via", "target", "since", "until")
+            for k in ("actor", "via", "target", "since", "until", "exclude_client")
             if args.get(k) is not None
         }
         limit = _int_arg(args, "limit")

@@ -27,7 +27,14 @@ from atrium.core.service.context import StoreLookup, WriteContext
 from atrium.core.service.errors import RejectCode, Rejected
 from atrium.core.service.page_writes import PAGE, UPDATE_EVENTS
 from atrium.core.service.records import entity_json, entity_of
-from atrium.core.service.search import DEFAULT_LIMIT, MAX_LIMIT, excerpt, named_id, prepare
+from atrium.core.service.search import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    excerpt,
+    named_id,
+    prepare,
+    query_problem,
+)
 from atrium.core.service.task_writes import note_json
 from atrium.core.store import (
     changelog,
@@ -227,6 +234,9 @@ def _filters(ctx: WriteContext) -> dict[str, JsonValue]:
     bad = sorted(name for name, value in given.items() if not _filter_ok(value))
     if bad:
         raise Rejected(RejectCode.INVALID, tuple(FieldError(n, "not_filter") for n in bad))
+    hide = ctx.typedef.listing.hide  # e.g. cancelled events, unless `status` is filtered (#242)
+    if hide is not None and hide.field not in given:
+        return {**given, hide.field: {"ne": hide.values[0]}}
     return dict(given)
 
 
@@ -255,6 +265,13 @@ def _named(ctx: WriteContext, query: str, types: Sequence[str]) -> tuple[TypeDef
     return (typedef, str(entity)) if typedef.name in types else None
 
 
+def _check_query(query: str) -> None:
+    """Refuse a query past the search cost limits (`query_problem` — audit C6)."""
+    problem = query_problem(query)
+    if problem is not None:
+        raise Rejected(RejectCode.INVALID, (problem,))
+
+
 def _matching_ids(ctx: WriteContext) -> tuple[list[str] | None, str | None]:
     """Ids of this type the `query` words find, best rank first (ADR-014 · #108), led by the id the
     whole query names when it is of this type (#115); and that id. (None, None) without a query."""
@@ -263,6 +280,7 @@ def _matching_ids(ctx: WriteContext) -> tuple[list[str] | None, str | None]:
         return None, None
     if not isinstance(query, str):
         raise Rejected(RejectCode.INVALID, (FieldError("query", "not_text"),))
+    _check_query(query)
     prepared = prepare(query, [ctx.typedef.name], weights=ctx.search_weights)
     if prepared is None:
         return None, None
@@ -317,6 +335,7 @@ def search(ctx: WriteContext, types: list[str]) -> JsonValue:
     query = args.get("query")
     if not isinstance(query, str):
         raise Rejected(RejectCode.INVALID, (FieldError("query", "not_text"),))
+    _check_query(query)
     limit, offset = _limit(args), _offset(args)
     named = _named_hit(ctx, query, types)
     prepared = prepare(query, types, limit, offset, ctx.search_weights)
@@ -444,7 +463,7 @@ def _commit_filter(ctx: WriteContext) -> changelog.CommitFilter:
     """`actor` (P-n · S-n) · `actor_kind` (person · system) · `via` (web · mcp · cli · system) ·
     `target` (an object id) · `type` (a switched-on type) · `since` · `until` (UTC ISO times,
     `until` exclusive) · `after` (commits newer than this seq) · `query` (text in the summary) ·
-    `skip_page_kinds` (`_routine`).
+    `skip_page_kinds` (`_routine`) · `exclude_client` (not this client's commits — issue 244).
     """
     args = ctx.command.args
     vias = {v.value: v.value for v in Via}
@@ -461,19 +480,21 @@ def _commit_filter(ctx: WriteContext) -> changelog.CommitFilter:
         after_seq=_optional_int(args, "after"),
         text=_optional_text(args, "query") or None,
         routine=_routine(ctx),
+        exclude_client=_optional_text(args, "exclude_client") or None,
     )
 
 
-def activity(ctx: WriteContext) -> JsonValue:
+def activity(ctx: WriteContext, values: bool = True) -> JsonValue:
     """Commits newest first (REQ-070). `before` (a seq) or `cursor` (an offset) pages; `total`
     counts every commit the filters match. A call that may not read sensitive items finds no
-    commit touching one — left out whole, in the query, by the marks as they are now (#123)."""
+    commit touching one — left out whole, in the query, by the marks as they are now (#123).
+    Without `values` (the console's Today — #218) each event's `before` · `after` is None."""
     args = ctx.command.args
     limit, offset = _limit(args), _offset(args)
     before = _optional_int(args, "before")
     left_out = touching_commits(ctx.conn, ctx.hidden)  # once, for the page and its `total`
     only = replace(_commit_filter(ctx), left_out=left_out)
-    commits = changelog.recent_commits(ctx.conn, limit, before, only, offset)
+    commits = changelog.recent_commits(ctx.conn, limit, before, only, offset, values)
     items = [_commit_json(c) for c in commits]
     next_before = commits[-1].seq if len(commits) == limit else None
     page = _page(items, limit, offset)
@@ -489,3 +510,42 @@ def commit(ctx: WriteContext) -> JsonValue:
     if found is None:
         raise Rejected(RejectCode.NOT_FOUND, params={"seq": seq})
     return _commit_json(found)
+
+
+# -- the console's lists, many rows at once (#218) ------------------------------------------------
+# Each answers, for every id given, what one `<type>.get` or `activity.list` call answers about
+# it — the parts a list row shows — in one or two queries. `Service` authorizes the call as that
+# action first. A person's path only; an id in `ctx.hidden` is left out all the same.
+
+
+def titles(ctx: WriteContext, ids: Sequence[str]) -> dict[str, JsonValue]:
+    """The title field of each object of `ctx.typedef` that `get` finds — `fields[title_field]`.
+    An id it would not find is not in the answer."""
+    typedef = ctx.typedef
+    kept = [object_id for object_id in ids if object_id not in ctx.hidden]
+    found = entities.column_values(ctx.conn, typedef.table, typedef.title_field, kept)
+    return {str(object_id): value for object_id, value in found.items()}
+
+
+def filter_values(ctx: WriteContext, name: str, limit: int) -> list[JsonValue]:
+    """The distinct values `name` holds on the objects `list` would show (live, not hidden), in
+    order, at most `limit`. `name` must be one of the type's list filters."""
+    if name not in ctx.typedef.listing.filters:
+        raise Rejected(RejectCode.INVALID, (FieldError("filters", "unknown_field"),))
+    found = entities.distinct_values(ctx.conn, ctx.typedef.table, name, ctx.hidden, limit)
+    return list(found)
+
+
+def outgoing(ctx: WriteContext, ids: Sequence[str], rel: str) -> dict[str, list[str]]:
+    """The far ends of each object's live `rel` links from it — the `to` of `get`'s `links` whose
+    `from` is the object and `rel` is `rel`, in the same order."""
+    kept = [object_id for object_id in ids if object_id not in ctx.hidden]
+    return relations.outgoing(ctx.conn, kept, rel, ctx.hidden)
+
+
+def last_changes(ctx: WriteContext, targets: Sequence[str]) -> dict[str, JsonValue]:
+    """The newest commit touching each target — the first item `activity.list` with that `target`
+    gives — without its events. A target no commit touches is not in the answer."""
+    left_out = touching_commits(ctx.conn, ctx.hidden)
+    found = changelog.latest_commits(ctx.conn, targets, left_out)
+    return {target: _commit_json(commit) for target, commit in found.items()}

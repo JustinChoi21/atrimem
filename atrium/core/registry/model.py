@@ -151,6 +151,8 @@ class ListSpec:
     # Tie-breakers after `sort`: (column, descending) — fields or the common `created_at` ·
     # `updated_at` columns (Task: priority, then due, then most recently updated).
     then: tuple[tuple[str, bool], ...] = ()
+    # Rows a list leaves out unless the caller filters `hide.field` itself (Event: `cancelled`).
+    hide: Condition | None = None
 
     def order(self) -> tuple[tuple[str, bool], ...]:
         return ((self.sort, self.descending), *self.then)
@@ -174,6 +176,9 @@ class TypeDef:
     search: SearchSpec
     listing: ListSpec
     actions: Mapping[str, ActionRule]
+    # A copy of an outside system (ADR-025 ③): its managed fields but `sensitive` are written only
+    # by the server's `[mirror] connection`; another caller's write marks the copy `pending`.
+    mirror: bool = False
 
     def field(self, name: str) -> FieldDef:
         for candidate in self.fields:
