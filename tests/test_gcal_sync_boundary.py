@@ -83,7 +83,8 @@ def test_google_libraries_are_only_in_the_optional_extra() -> None:
     assert not any(name in default for name in GOOGLE_PACKAGES)
     assert any(dep.startswith("google-auth") for dep in project["optional-dependencies"]["gcal"])
     lock = tomllib.loads((REPO_ROOT / "uv.lock").read_text(encoding="utf-8"))
-    (atrium,) = [p for p in lock["package"] if p["name"] == "atrium"]
+    # the distribution name from pyproject: `atrium` here, `atrimem` in the public export
+    (atrium,) = [p for p in lock["package"] if p["name"] == project["name"]]
     default_names = {d["name"] for d in atrium["dependencies"]}
     assert not default_names & set(GOOGLE_PACKAGES)
     extra = {d["name"] for d in atrium["optional-dependencies"]["gcal"]}
